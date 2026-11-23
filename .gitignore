@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large model files (share via download links in README)
+*.gguf
+*.onnx
+*.engine
+*.trt
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# Arduino / misc
+build/
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
