@@ -293,7 +293,8 @@ def main():
             raise SystemExit(f"요청 실패가 {streak}상황 연속 — 서버를 확인하고 --resume으로 이어서 돌린다 (지금까지 {log})")
     if any(map(failed, res)):
         print(f"주의: 요청 실패가 있는 상황 {sum(map(failed, res))}개 — --resume으로 다시 돌린다")
-    sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()[:16]
+    # 줄바꿈을 CRLF로 통일한 뒤 해시: GitHub·젯슨(LF)에서 받은 같은 파일도 튜닝 전 기록(Windows, CRLF)과 같은 값
+    sha = lambda p: hashlib.sha256(Path(p).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")).hexdigest()[:16]
     summ = {"tag": args.tag, "prompt": args.prompt, "model": props.get("model_path"), "상황 수": len(items),
             "test_sha256": sha(args.data), "cube_tools_sha256": sha(Path(__file__).with_name("cube_tools.py")),
             **summarize(res), "걸린 분": round((time.time() - t0) / 60, 1)}

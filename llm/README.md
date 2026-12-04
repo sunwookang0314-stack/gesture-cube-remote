@@ -11,6 +11,7 @@
 | `test_rules.py` | 4.3 표 25행 + 시연 장면 + 실패 처리 자체 검사. `python test_rules.py` → "통과" |
 | `make_data.py` | 상황 800개 → `data/train.jsonl`(학습 1,216줄) + `data/test.jsonl`(평가 160 상황). 정답은 rules.py가 낸다 |
 | `eval_fc.py` | test 160 상황을 llama-server에 단계별로 물어 채점(5.3 지표). 결과는 `results/` |
+| `colab/` | Colab 튜닝 노트북 2개(모델마다 하나)와 그 생성기 `make_notebooks.py`. 아래 "Colab 튜닝" |
 
 ## 실행
 
@@ -36,7 +37,7 @@ python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short
   - 문장 내용은 사람이 `results/<이름>_report_sheet.csv`의 마지막 칸에 O/X로 채점한다.
   - 채점표에는 보고 문장 40건(5.3)과 호출 불필요 상황의 답 16건이 들어 있다.
   - 보고서에는 이 기준을 같이 적는다.
-- 서버 프롬프트 캐시는 끈다(`cache_prompt: false`). 켜면 서버가 앞서 본 프롬프트에 따라 같은 모델·온도 0이어도 출력이 달라진다. 그래서 노트북 CPU에서는 한 번 측정에 Qwen이 약 30~60분 걸린다.
+- 서버 프롬프트 캐시는 끈다(`cache_prompt: false`). 켜면 서버가 앞서 본 프롬프트에 따라 같은 모델·온도 0이어도 출력이 달라진다. 그래서 노트북 CPU에서는 한 번 측정에 Qwen이 짧은 문구 약 42분, 규칙 문구 약 80분 걸린다(FG는 8분·17분).
 
 ## 꼭 알아야 할 것
 
@@ -49,38 +50,44 @@ python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short
 3. 도구 결과(성공·실패·범위 자르기)는 `cube_tools.tool_result()` 하나로만 만든다. 실행 코드도 장치 ACK를 확인한 뒤 이 함수로 결과를 만든다. ACK가 없으면 `error`를 넣는다.
 4. LLM에는 호출마다 `[system, user(context)]`와 그 턴의 앞 호출·결과만 보낸다. 이전 대화는 넣지 않는다(P3).
 
-## Colab 튜닝 노트북(14주차 `Finetune_Colab.ipynb`)에서 고칠 곳
+## Colab 튜닝
 
-1. **셀 2:** `fc_c_arduino_agent.py` 확인과 git clone을 뺀다. 대신 `cube_tools.py`, `data/train.jsonl`, `data/test.jsonl`, `eval_fc.py`를 올린다.
-2. **셀 3:**
-   - `from fc_c_arduino_agent import TOOLS, SYSTEM_PROMPT`를 `from cube_tools import TOOLS, SYSTEM_PROMPT`로 바꾼다.
-   - `TEMPLATE_KW`(`tools`와 `enable_thinking=False`)는 그대로 둔다.
-   - `OUT_DIR` 이름을 바꾼다(예: `qwen3-0.6b-cube`). 그대로 두면 젯슨 `~/models`에 있는 14주차 파일과 겹친다. `start_server.sh`의 `FT_FILE`도 같이 바꾼다.
-3. **셀 5:** `!python make_train_data.py ...`를 지우고 `train_rows`는 `data/train.jsonl`, `eval_rows`는 `data/test.jsonl`에서 읽는다. 그대로 두면 `eval_set.jsonl`이 없어서 멈춘다.
-4. **셀 9:** **`encode(r["messages"])`는 그대로 쓴다.** 1,216줄 전부 프롬프트와 정답이 제대로 나뉘는 것을 확인했다.
-5. **셀 7·11 (`evaluate`):** `row["text"]`와 첫 호출만 채점하던 방식을 아래처럼 `eval_fc`의 단계별 채점으로 바꾼다.
-   ```python
-   import eval_fc
-   def hf_predict(messages, gold):          # messages = 정답 앞부분 (인자는 dict 그대로)
-       ids = tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt",
-                                     return_dict=True, **TEMPLATE_KW).to(device)
-       out = model.generate(**ids, max_new_tokens=128, do_sample=False)
-       text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=False)
-       return text.split("<end_function_call>")[0], {}     # eval_fc의 stop과 같게 첫 호출 끝에서 자름
-   res = [eval_fc.run_item(s, SYSTEM_PROMPT, lambda m: m, hf_predict) for s in eval_rows]
-   print(eval_fc.summarize(res))
-   ```
+`colab/finetune_qwen3-0.6b.ipynb`, `colab/finetune_functiongemma.ipynb`를 Colab에 올려 `모두 실행`한다. 왼쪽 파일 패널에 `cube_tools.py`, `eval_fc.py`, `data/train.jsonl`, `data/test.jsonl` 4개를 폴더 없이 올린다. 순서와 끝난 뒤 할 일(노트북 PC 재채점, 젯슨)은 노트북 첫 칸과 마지막 칸에 있다.
+
+- **노트북을 직접 고치지 않는다.** `colab/make_notebooks.py`를 고친 뒤 `python colab/make_notebooks.py`로 둘 다 다시 만든다. 두 노트북은 모델 설정만 다르다.
+- 노트북 첫 칸이 올린 파일의 해시를 확인한다. `cube_tools.py`, `train.jsonl`, `test.jsonl`이 다르면 멈추고(튜닝 전 측정과 같은 시험지인지), `eval_fc.py`는 경고만 찍는다. 해시는 줄바꿈을 CRLF로 통일한 뒤 재서 Windows·GitHub 어느 쪽 파일이든 같은 값이다(`eval_fc.py`의 `test_sha256`도 같은 방식).
+- 데이터를 다시 만들면 노트북도 다시 만들고 튜닝 전 측정도 다시 한다.
+
+14주차 `Finetune_Colab.ipynb`에서 바뀐 것:
+
+1. 데이터: git clone과 `make_train_data.py` 대신 위 4개 파일을 쓴다.
+2. `from cube_tools import TOOLS, SYSTEM_PROMPT`. `TEMPLATE_KW`(`tools`, `enable_thinking=False`)와 `encode()`는 그대로다.
+3. `OUT_DIR`은 `qwen3-0.6b-cube`, `functiongemma-cube`다. 젯슨 `~/models`의 14주차 파일과 겹치지 않는다.
+4. 순서: 학습 → 저장 → GGUF 변환 → **GGUF 다운로드 → 학습 후 채점**. 채점(160상황)을 맨 뒤에 둔다. 채점 중에 세션이 끊기면 Colab 디스크도 사라지니 GGUF를 먼저 받는다.
+5. 채점은 `eval_fc.run_item()`의 단계별 채점이다. 서버 대신 노트북의 `hf_predict()`가 예측한다.
+   - 서버 출력과 같게 만든다: FunctionGemma는 `<end_function_call>`에서 멈추고, 마지막 토큰이 끝 토큰(EOS)이면 글자에서 뺀다. 튜닝 전 측정 1,216단계의 서버 출력에도 끝 토큰 글자는 0건이었다.
+   - 학습 전은 40상황(4개마다 1개)만 잰다. 채점 경로가 도는지 보는 확인용이다.
+   - 학습 후는 160상황 전부 잰다. 요약은 `<OUT_DIR>_hf_eval.json`으로 저장해 내려받는다.
    - 노트북 수치는 참고용이다. 공식 전후 비교는 GGUF + `eval_fc.py`로 한다.
-6. **셀 0·14 설명:** `fc_eval.py`를 `eval_fc.py --tag ft-... --prompt short`로 바꾼다.
+6. BATCH 2×ACCUM 8을 1×16으로 바꿨다(한 번에 보는 줄 수 16은 같다). 줄 길이가 중간 Qwen 1,172토큰, FG 889토큰이라 14주차(Qwen 최대 639토큰)보다 훨씬 길다. 그래서 학습도 14주차보다 오래 걸린다. 학습 칸이 남은 시간을 찍는다.
+7. 라이브러리는 `transformers==5.12.1`, `peft==0.22.0`으로 고정했다(아래 CPU 확인 때와 같은 판). llama.cpp(GGUF 변환)는 14주차처럼 최신을 받는다.
+
+노트북 PC CPU에서 두 노트북을 줄여 돌려 확인했다(2026-12-04, transformers 5.12.1, fp32, 학습 2스텝·채점 3~4상황). Colab T4는 bf16 autocast로 돌아서 출력 글자가 조금 다를 수 있다.
+
+- 해시 확인, 1,216줄 encode, 학습(가중치가 움직임), LoRA 병합, 저장이 모두 통과했다.
+- `eval_fc` 렌더러로 그린 프롬프트가 HF `apply_chat_template`과 304/304단계 같았다(두 모델). 튜닝한 GGUF를 `eval_fc.py`로 잴 때도 학습 때와 같은 프롬프트가 들어간다.
+- 같은 3상황에서 노트북 채점 판정이 GGUF 기준 측정 판정과 전 단계 같았다(두 모델).
+- GGUF 변환 칸은 돌리지 않았다. 14주차와 같은 코드라 Colab에서 확인한다.
 
 ## 젯슨에서 다시 잴 것
 
 - 이 폴더의 튜닝 전 수치는 **노트북 CPU**(llama.cpp b12855, Windows)에서 잰 것이다. 정확도는 같은 GGUF·같은 프롬프트면 거의 같다. 다만 계산 장치가 다르면 몇 문항이 갈릴 수 있으니, 보고서에 쓰는 숫자는 젯슨에서 다시 잰다(9장).
 - **속도·메모리·전력 수치는 젯슨 값만 쓴다.**
+- 튜닝한 GGUF 이름은 `qwen3-0.6b-cube-Q8_0.gguf`, `functiongemma-cube-Q8_0.gguf`다. 14주차 `start_server.sh`의 `FT_FILE`은 `*-arduino-Q8_0.gguf`를 찾으니 이름을 바꿔서 띄운다.
 - 젯슨 llama.cpp 빌드에서도 `/props`의 템플릿으로 `renderer()`가 돌아가는지, 첫 몇 상황으로 먼저 확인한다.
 - 서버 로그의 `n_ctx_slot`이 2,400 이상인지 본다. 규칙 문구 프롬프트가 최대 약 2,200토큰이고 생성 128토큰이 더 붙기 때문이다. 모자라면 `-np 1`을 붙인다. 프롬프트가 잘리면 `eval_fc.py`가 그 단계를 `error`로 남긴다.
 - 메모리(LLM + 동작 모델 동시)와 전력은 `eval_fc.py`가 재지 않는다. tegrastats나 jtop으로 따로 잰다.
-- 결과 요약의 `test_sha256`이 같아야 같은 시험지로 잰 것이다. 튜닝 전 2조건과 튜닝 후 1조건, 모델 2개, 모두 6회가 같아야 한다.
+- 결과 요약의 `test_sha256`이 같아야 같은 시험지로 잰 것이다. 튜닝 전 2조건과 튜닝 후 1조건, 모델 2개, 모두 6회가 같아야 한다. 줄바꿈을 CRLF로 통일해 재므로 젯슨에서 git으로 받은 파일(LF)도 노트북 PC 기록(`52ae51fb2e499db6`)과 같은 값이 나온다.
 
 ## 튜닝 전 측정 결과 (노트북 CPU 참고값, 2026-11-30)
 
