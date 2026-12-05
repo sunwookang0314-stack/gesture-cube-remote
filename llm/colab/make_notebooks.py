@@ -1,6 +1,6 @@
 """Colab 튜닝 노트북 생성기. 14주차 Finetune_Colab.ipynb를 큐브 데이터에 맞게 고친 판을 모델마다 하나씩 만든다.
 
-    python colab/make_notebooks.py            # llm 폴더에서 실행 → colab/finetune_<모델>.ipynb
+    python colab/make_notebooks.py            # llm 폴더에서 실행 → colab/finetune_<모델>.ipynb, finetune_<모델>_kaggle.ipynb
 
 두 노트북은 모델 설정만 다르고 나머지 셀은 같다. 노트북을 직접 고치지 말고 여기를 고친 뒤 다시 만든다.
 올릴 파일의 해시는 만들 때의 llm 폴더 파일로 박는다. 데이터를 다시 만들면 노트북도 다시 만들고 튜닝 전 측정도 다시 한다.
@@ -12,6 +12,10 @@ from pathlib import Path
 LLM = Path(__file__).resolve().parent.parent
 FILES = {"cube_tools.py": LLM / "cube_tools.py", "eval_fc.py": LLM / "eval_fc.py",
          "train.jsonl": LLM / "data" / "train.jsonl", "test.jsonl": LLM / "data" / "test.jsonl"}
+# v2: 학습 데이터만 다르고(train_v2.jsonl) 체크포인트 고르기용 dev.jsonl이 붙는다. test.jsonl은 v1과 같은 파일
+FILES_V2 = {"cube_tools.py": LLM / "cube_tools.py", "eval_fc.py": LLM / "eval_fc.py",
+            "train_v2.jsonl": LLM / "data" / "train_v2.jsonl", "dev.jsonl": LLM / "data" / "dev.jsonl",
+            "test.jsonl": LLM / "data" / "test.jsonl"}
 
 MODELS = {
     "qwen3-0.6b": dict(
@@ -26,6 +30,13 @@ MODELS = {
         base_short=1.9, base_rules=3.1, old_file="functiongemma-arduino-Q8_0.gguf", jetson_mode="ft-functiongemma",
         how="전체 학습 (단어 사전만 고정)", size="약 280MB",
         w14="187스텝에 약 15분(가장 긴 줄 447토큰)"),
+    # v2: v1 튜닝(67.5%)이 평가 전용 문장에서 무너진 것을 고친 판. 모델·LoRA 설정은 v1과 같고 데이터·체크포인트 고르기·정밀도만 다르다
+    "qwen3-0.6b-v2": dict(
+        title="Qwen3 0.6B (v2 데이터)", model_id="Qwen/Qwen3-0.6B", lora=True, lr=2e-4,
+        out_dir="qwen3-0.6b-cube-v2", tag="ft-qwen3-0.6b-v2", server_extra=" --reasoning-budget 0",
+        base_short=18.1, base_rules=18.8, old_file="qwen3-0.6b-arduino-Q8_0.gguf", jetson_mode="ft-qwen3-0.6b",
+        how="LoRA (원래 가중치는 고정하고 층마다 붙인 작은 보조 행렬만 학습한 뒤 합친다)", size="약 610MB",
+        w14="187스텝에 약 47분(가장 긴 줄 639토큰)", v2=True),
 }
 
 
@@ -43,8 +54,58 @@ def code(text):
             "source": text.strip("\n").splitlines(keepends=True)}
 
 
-def cells(m):
-    need = {name: sha(p) for name, p in FILES.items()}
+def cells(m, kaggle=False):
+    v2 = m.get("v2", False)
+    files = FILES_V2 if v2 else FILES
+    need = {name: sha(p) for name, p in files.items()}
+    train_file = "train_v2.jsonl" if v2 else "train.jsonl"
+    n_rows = sum(1 for _ in open(files[train_file], encoding="utf-8"))
+    n_files = len(files)
+    plat = "Kaggle" if kaggle else "Colab"
+    if kaggle:
+        run_how = f'''**실행**: Kaggle `Code → New Notebook → File → Import Notebook`으로 이 파일을 연다. 오른쪽 `Settings`에서 `Accelerator → GPU T4 x2`, `Internet → On`(휴대폰 인증한 계정만 켜진다). P100은 고르지 않는다(최신 PyTorch가 지원을 끊어 실패할 수 있다). GPU 2장 중 1장만 쓴다. ① 설명대로 파일 4개를 올린 뒤 오른쪽 위 `Save Version → Save & Run All (Commit)`으로 돌린다. 이렇게 돌리면 Kaggle 서버가 혼자 끝까지 돌리므로 **탭을 닫거나 PC를 재워도 안 끊긴다.** 진행 상황은 버전 페이지의 로그에서 본다. 14주차 Colab T4에서는 학습이 {m["w14"]} 걸렸다(같은 T4다). 이번 데이터는 스텝이 152개로 적지만 줄이 훨씬 길어서 더 오래 걸린다. 학습 칸이 10스텝마다 남은 시간을 찍는다.'''
+        upload = '''오른쪽 패널 `Input`에서 **새 데이터셋으로 업로드**해 아래 4개를 올린다(이름은 아무거나, 예: `cube-llm`). 폴더 없이 그냥 올리면 된다. 아래 칸이 `/kaggle/input` 아래에서 찾아 작업 폴더로 복사한다.'''
+        find = '''
+import glob
+for name in NEED:   # 올린 데이터셋(/kaggle/input 아래)에서 찾아 작업 폴더로 복사한다. 같은 이름이 여럿이면 판이 맞는 것을 고른다
+    found = sorted(glob.glob(f"/kaggle/input/**/{name}", recursive=True), key=lambda p: sha(p) != NEED[name])
+    if found and not os.path.exists(name):
+        shutil.copy(found[0], name)'''
+        missing = "오른쪽 Input에 올린 데이터셋에 없다"
+        clone_dest, llama = " /tmp/llama.cpp", "/tmp/llama.cpp"   # /kaggle/working에 두면 llama.cpp 소스가 출력으로 같이 저장된다
+        dl_md = '''GGUF는 `/kaggle/working`(출력 폴더)에 저장된다. `Save & Run All`로 돌렸으면 끝난 뒤 버전 페이지 `Output`에서 **`{out}-Q8_0.gguf` 파일 하나만** 내려받는다. 전체 받기는 zip으로 묶여 와서 노트북 PC의 자동 재채점이 못 알아본다. 편집기에서 직접 돌렸으면 아래 칸이 찍는 링크를 누른다.'''
+        dl = 'from IPython.display import FileLink, display\ndisplay(FileLink(f"{OUT_DIR}-Q8_0.gguf"))   # 편집기에서 돌렸을 때 누르는 링크. Save & Run All이면 버전 페이지 Output에서 받는다'
+        dl_json = 'display(FileLink(f"{OUT_DIR}_hf_eval.json"))'
+        keep_nb = "**출력이 찍힌 이 노트북을 내려받아 둔다**(버전 페이지 또는 편집기 `File` 메뉴)."
+    else:
+        run_how = f'''**런타임**: `런타임 → 런타임 유형 변경 → T4 GPU`. 그다음 `런타임 → 모두 실행`. 14주차 같은 노트북에서는 학습이 {m["w14"]} 걸렸다. 이번 데이터는 스텝이 152개로 적지만 줄이 훨씬 길어서 더 오래 걸린다(줄 길이는 ④ 칸이 찍는다). 학습 칸이 10스텝마다 남은 시간을 찍는다. **탭을 닫거나 PC를 재우면 세션이 끊긴다.**'''
+        upload = '''왼쪽 **파일** 패널(폴더 아이콘)에 아래 4개를 끌어 놓는다. 폴더 없이 그냥 올리면 된다.'''
+        find = ""
+        missing = "왼쪽 파일 패널에 올린다"
+        clone_dest, llama = "", "llama.cpp"
+        dl_md = '''`{out}-Q8_0.gguf`를 내려받는다. 다운로드가 멈추면 왼쪽 파일 패널에서 파일 우클릭 → 다운로드. 채점 전에 받아 두는 이유는 맨 위 순서 설명에 있다.'''
+        dl = 'from google.colab import files\nfiles.download(f"{OUT_DIR}-Q8_0.gguf")'
+        dl_json = 'files.download(f"{OUT_DIR}_hf_eval.json")'
+        keep_nb = "**이 노트북을 `파일 → 다운로드 → .ipynb`로 받아 둔다.**"
+    data_desc, v2_note = "`train.jsonl` 1,216줄", ""
+    file_rows = "| `train.jsonl` | `llm/data/train.jsonl` |"
+    data_files = "데이터 3개(`cube_tools.py`, `train.jsonl`, `test.jsonl`)"
+    if v2:
+        steps_v2 = 2 * n_rows // 16
+        run_how = run_how.replace("파일 4개", f"파일 {n_files}개").replace(
+            "이번 데이터는 스텝이 152개로 적지만 줄이 훨씬 길어서 더 오래 걸린다",
+            f"v2 데이터는 {n_rows:,}줄·{steps_v2}스텝이고 반 epoch마다 dev 채점(100상황)이 끼어서 v1(T4에서 학습 1시간 28분)보다 "
+            f"오래 걸릴 수 있다. 정밀도도 v1과 달라서(아래) 속도는 ④ 칸이 찍는 남은 시간을 본다")
+        upload = upload.replace("아래 4개", f"아래 {n_files}개")
+        data_desc = (f"`train_v2.jsonl` {n_rows:,}줄 (`make_data.py --v2`: v1 학습 문장에 새 문장을 더하고 v1 튜닝 뒤 틀린 상황을 더 넣었다). "
+                     f"체크포인트 고르기용 `dev.jsonl` 100상황은 학습에도 평가에도 없는 문장만 쓴다")
+        v2_note = '''
+- **v1과 다른 점** (v1 튜닝 결과 67.5%: 평가 전용 문장에서 무너졌다 — 의도마다 학습 문장 10개를 외웠다)
+  1. 데이터: 위 `train_v2.jsonl`. 평가 전용 낱말은 학습 문장에 넣지 않았다(`make_data.BAN`, 코드로 검사). `test.jsonl`은 v1과 같은 파일이다.
+  2. 반 epoch마다 `dev.jsonl`로 채점해 dev 상황 정확도가 가장 높은 체크포인트를 GGUF로 만든다. 고르는 데 test를 쓰지 않는다.
+  3. 정밀도: bf16을 진짜로 지원하는 GPU(A100 등)에서만 bf16을 쓴다. T4는 bf16을 흉내만 내서 느리므로 fp32로 돌린다.'''
+        file_rows = "| `train_v2.jsonl` | `llm/data/train_v2.jsonl` |\n| `dev.jsonl` | `llm/data/dev.jsonl` |"
+        data_files = "데이터 4개(`cube_tools.py`, `train_v2.jsonl`, `dev.jsonl`, `test.jsonl`)"
     lora_setup = '''
 torch.manual_seed(0)                      # LoRA 보조 행렬 초기값 고정 (다시 돌려도 같은 출발점)
 from peft import LoraConfig, get_peft_model
@@ -59,37 +120,87 @@ model = model.merge_and_unload()          # LoRA 보조 가중치를 원래 가�
                              # eval_fc.ask()의 stop과 같게 첫 호출 끝에서 멈춘다 (안 멈추면 128토큰까지 헛생성)
                              stop_strings=["<end_function_call>"], tokenizer=tok''' if not m["lora"] else ""
 
+    bf16_line = "use_bf16 = torch.cuda.is_bf16_supported()"
+    data_cell = '''
+train_rows = [json.loads(l) for l in open("train.jsonl", encoding="utf-8")]
+eval_rows = [json.loads(l) for l in open("test.jsonl", encoding="utf-8")]
+assert all(r["messages"][0]["content"] == SYSTEM_PROMPT for r in train_rows + eval_rows), "system 문구가 cube_tools와 다르다"
+print(len(train_rows), "학습 줄 /", len(eval_rows), "평가 상황")
+print(json.dumps(train_rows[0], ensure_ascii=False)[:500])
+'''
+    dev_setup = dev_check = restore = dev_json = ""
+    if v2:
+        bf16_line = ("use_bf16 = torch.cuda.get_device_capability()[0] >= 8   "
+                     "# bf16을 진짜로 지원하는 GPU(8.0 이상)만 쓴다. T4(7.5)는 흉내만 내서 느리다 → fp32")
+        data_cell = '''
+train_rows = [json.loads(l) for l in open("train_v2.jsonl", encoding="utf-8")]
+dev_rows = [json.loads(l) for l in open("dev.jsonl", encoding="utf-8")]      # 체크포인트 고르기용 (학습·평가에 없는 문장)
+eval_rows = [json.loads(l) for l in open("test.jsonl", encoding="utf-8")]
+assert all(r["messages"][0]["content"] == SYSTEM_PROMPT for r in train_rows + dev_rows + eval_rows), "system 문구가 cube_tools와 다르다"
+print(len(train_rows), "학습 줄 /", len(dev_rows), "dev 상황 /", len(eval_rows), "평가 상황")
+print(json.dumps(train_rows[0], ensure_ascii=False)[:500])
+'''
+        dev_setup = '''
+# 반 epoch마다 dev로 채점해 가장 좋은 체크포인트(LoRA 보조 가중치)를 기억해 둔다. 고르는 데 test는 쓰지 않는다.
+CHECK_EVERY = steps // (2 * EPOCHS)
+history, best = [], {"dev": -1.0}
+
+def dev_check(step):
+    model.eval()
+    t = time.time()
+    res = [eval_fc.run_item(s, SYSTEM_PROMPT, lambda msgs: msgs, hf_predict) for s in dev_rows]
+    model.train()
+    summ = eval_fc.summarize(res)
+    acc = summ["상황 정확도(%)"]
+    history.append({"step": step, "dev": acc, "유형별": summ["유형별 상황 정확도(%)"],
+                    "불필요 호출(호출 불필요 상황)": summ["불필요 호출 비율 — 호출 불필요 상황(%)"]})
+    mark = ""
+    if acc >= best["dev"]:      # 같으면 더 학습한 쪽을 고른다
+        best.update(dev=acc, step=step,
+                    state={k: v.detach().cpu().clone() for k, v in model.state_dict().items() if "lora_" in k})
+        mark = "  <- 지금까지 최고"
+    print(f"  [dev] step {step}: 상황 정확도 {acc}% {summ['유형별 상황 정확도(%)']} ({time.time() - t:.0f}s){mark}")
+'''
+        dev_check = '''
+            if step % CHECK_EVERY == 0 or step == steps:
+                dev_check(step)'''
+        restore = '''
+print(f"고른 체크포인트: step {best['step']} (dev {best['dev']}%) / dev 기록:", [(h["step"], h["dev"]) for h in history])
+missing, unexpected = model.load_state_dict(best["state"], strict=False)
+assert not unexpected and not any("lora_" in k for k in missing), "LoRA 가중치를 되돌리지 못했다"'''
+        dev_json = ', "chosen_step": best["step"], "dev_history": history'
+
     return [
         md(f'''
-# 큐브 리모컨 함수 호출 튜닝 — {m["title"]}
+# 큐브 리모컨 함수 호출 튜닝 — {m["title"]}{" (Kaggle판)" if kaggle else ""}
 
 14주차 `Finetune_Colab.ipynb`를 기말 프로젝트 데이터(`llm/`)에 맞게 고친 판이다. 이 노트북은 **{m["title"]}만** 학습한다. 다른 모델은 다른 노트북(`finetune_*.ipynb`)을 쓴다.
 
 - 학습 방법: {m["how"]}
-- 학습 데이터: `train.jsonl` 1,216줄. system 문구는 짧은 것(`cube_tools.SYSTEM_PROMPT`)이다. 규칙은 문구에 넣지 않고 데이터로 가르친다.
-- 채점: `eval_fc`의 단계별 채점(160상황)을 그대로 쓴다. 서버 대신 이 노트북의 모델에 묻는 것만 다르다.
+- 학습 데이터: {data_desc}. system 문구는 짧은 것(`cube_tools.SYSTEM_PROMPT`)이다. 규칙은 문구에 넣지 않고 데이터로 가르친다.
+- 채점: `eval_fc`의 단계별 채점(160상황)을 그대로 쓴다. 서버 대신 이 노트북의 모델에 묻는 것만 다르다.{v2_note}
 
 **순서**: ① 준비 → ② 데이터 → ③ 학습 전 확인 → ④ 학습 → ⑤ 저장 → ⑥ GGUF 변환 → ⑦ GGUF 다운로드 → ⑧ 학습 후 채점
 
-GGUF를 먼저 받고 채점을 맨 뒤에 둔다. 채점 중에 세션이 끊기면 Colab 디스크도 같이 사라지기 때문이다.
+GGUF를 먼저 받고 채점을 맨 뒤에 둔다. 채점 중에 세션이 끊기면 {plat} 디스크도 같이 사라지기 때문이다.
 
-**런타임**: `런타임 → 런타임 유형 변경 → T4 GPU`. 그다음 `런타임 → 모두 실행`. 14주차 같은 노트북에서는 학습이 {m["w14"]} 걸렸다. 이번 데이터는 스텝이 152개로 적지만 줄이 훨씬 길어서 더 오래 걸린다(줄 길이는 ④ 칸이 찍는다). 학습 칸이 10스텝마다 남은 시간을 찍는다. **탭을 닫거나 PC를 재우면 세션이 끊긴다.**
+{run_how}
 
 **이 노트북의 수치는 참고용이다.** 공식 전후 비교는 ⑦에서 받은 GGUF를 `eval_fc.py`로 다시 잰 값으로 한다. 끝나면 **이 노트북도 `파일 → 다운로드 → .ipynb`로 받아 둔다.** 출력(loss, 채점)이 학습 기록이고 보고서 근거다.
 '''),
-        md('''
+        md(f'''
 ## ① 준비
 
-왼쪽 **파일** 패널(폴더 아이콘)에 아래 4개를 끌어 놓는다. 폴더 없이 그냥 올리면 된다.
+{upload}
 
 | 파일 | 레포 위치 |
 |---|---|
 | `cube_tools.py` | `llm/cube_tools.py` |
 | `eval_fc.py` | `llm/eval_fc.py` |
-| `train.jsonl` | `llm/data/train.jsonl` |
+{file_rows}
 | `test.jsonl` | `llm/data/test.jsonl` |
 
-아래 칸이 파일 판을 해시로 확인한다. 데이터 3개(`cube_tools.py`, `train.jsonl`, `test.jsonl`)가 다르면 멈춘다. 판이 다르면 튜닝 전 측정과 다른 시험지로 재게 된다. `eval_fc.py`는 달라도 경고만 찍는다. 줄바꿈(Windows CRLF / GitHub LF)은 상관없다.
+아래 칸이 파일 판을 해시로 확인한다. {data_files}가 다르면 멈춘다. 판이 다르면 튜닝 전 측정과 다른 시험지로 재게 된다. `eval_fc.py`는 달라도 경고만 찍는다. 줄바꿈(Windows CRLF / GitHub LF)은 상관없다.
 
 라이브러리는 노트북 PC CPU 검수(2026-12-04) 때와 같은 판으로 고정한다.
 '''),
@@ -100,11 +211,11 @@ import os, shutil, hashlib
 def sha(name):   # eval_fc.py의 test_sha256과 같은 방식: 줄바꿈을 CRLF로 통일한 뒤 해시
     return hashlib.sha256(open(name, "rb").read().replace(b"\\r\\n", b"\\n").replace(b"\\n", b"\\r\\n")).hexdigest()[:16]
 
-NEED = {json.dumps(need, indent=4)}   # 튜닝 전 측정(README)과 같은 판
+NEED = {json.dumps(need, indent=4)}   # 튜닝 전 측정(README)과 같은 판{find}
 for name, want in NEED.items():
     if not os.path.exists(name) and os.path.exists(f"data/{{name}}"):
         shutil.copy(f"data/{{name}}", name)
-    assert os.path.exists(name), f"{{name}} 이 없다 — 왼쪽 파일 패널에 올린다"
+    assert os.path.exists(name), f"{{name}} 이 없다 — {missing}"
     got = sha(name)
     if name == "eval_fc.py" and got != want:
         print(f"주의: eval_fc.py 판이 다르다 ({{got}}) — 채점 코드가 바뀌었으면 튜닝 전 측정도 같은 판으로 다시 잰다")
@@ -125,7 +236,7 @@ import eval_fc
 transformers.logging.set_verbosity_error()      # 생성할 때마다 뜨는 설정 경고(max_length 등)를 끈다
 
 device = "cuda"
-use_bf16 = torch.cuda.is_bf16_supported()
+{bf16_line}
 print(torch.cuda.get_device_name(0), "| bf16:", use_bf16, "| transformers", transformers.__version__)
 
 tok = AutoTokenizer.from_pretrained(MODEL_ID)
@@ -140,13 +251,7 @@ TEMPLATE_KW = dict(tools=TOOLS, enable_thinking=False)
 
 `make_data.py`가 만든 파일을 그대로 쓴다. 노트북에서 데이터를 새로 만들지 않는다.
 '''),
-        code('''
-train_rows = [json.loads(l) for l in open("train.jsonl", encoding="utf-8")]
-eval_rows = [json.loads(l) for l in open("test.jsonl", encoding="utf-8")]
-assert all(r["messages"][0]["content"] == SYSTEM_PROMPT for r in train_rows + eval_rows), "system 문구가 cube_tools와 다르다"
-print(len(train_rows), "학습 줄 /", len(eval_rows), "평가 상황")
-print(json.dumps(train_rows[0], ensure_ascii=False)[:500])
-'''),
+        code(data_cell),
         md(f'''
 ## ③ 학습 전 확인
 
@@ -227,7 +332,7 @@ opt = torch.optim.AdamW(trainable, lr=LR, weight_decay=0.0)
 steps = EPOCHS * len(data) // (BATCH * ACCUM)
 sched = get_cosine_schedule_with_warmup(opt, int(steps * 0.05), steps)
 pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-
+{dev_setup}
 def batches():
     order = list(range(len(data)))
     random.shuffle(order)
@@ -254,12 +359,12 @@ for epoch in range(EPOCHS):
             if step % 10 == 0 or step == steps:
                 sec = time.time() - t0
                 print(f"epoch {{epoch + 1}} step {{step}}/{{steps}} loss {{loss.item() * ACCUM:.4f}} "
-                      f"({{sec / 60:.0f}}분, 남은 시간 약 {{sec / step * (steps - step) / 60:.0f}}분)")
+                      f"({{sec / 60:.0f}}분, 남은 시간 약 {{sec / step * (steps - step) / 60:.0f}}분)"){dev_check}
 '''),
         md('''
 ## ⑤ 저장
 '''),
-        code(f'''{merge}
+        code(f'''{restore}{merge}
 model.save_pretrained(OUT_DIR)
 
 # 토크나이저는 학습하지 않았으므로 원본 파일을 그대로 복사한다.
@@ -278,22 +383,19 @@ print(sorted(os.listdir(OUT_DIR)))
 
 llama.cpp 변환 스크립트로 Q8_0 GGUF를 만든다({m["size"]}). 튜닝 전 측정도 Q8_0으로 쟀다.
 '''),
-        code('''
-if not os.path.exists("llama.cpp"):
-    !git clone -q --depth 1 https://github.com/ggml-org/llama.cpp.git
+        code(f'''
+if not os.path.exists("{llama}"):
+    !git clone -q --depth 1 https://github.com/ggml-org/llama.cpp.git{clone_dest}
 !pip install -q gguf sentencepiece protobuf
-!python llama.cpp/convert_hf_to_gguf.py {OUT_DIR} --outfile {OUT_DIR}-Q8_0.gguf --outtype q8_0
+!python {llama}/convert_hf_to_gguf.py {{OUT_DIR}} --outfile {{OUT_DIR}}-Q8_0.gguf --outtype q8_0
 !ls -lh *.gguf
 '''),
         md(f'''
 ## ⑦ GGUF 다운로드
 
-`{m["out_dir"]}-Q8_0.gguf`를 내려받는다. 다운로드가 멈추면 왼쪽 파일 패널에서 파일 우클릭 → 다운로드. 채점 전에 받아 두는 이유는 맨 위 순서 설명에 있다.
+{dl_md.format(out=m["out_dir"])}
 '''),
-        code('''
-from google.colab import files
-files.download(f"{OUT_DIR}-Q8_0.gguf")
-'''),
+        code(dl),
         md(f'''
 ## ⑧ 학습 후 채점
 
@@ -305,16 +407,14 @@ quick_ids = {{s["id"] for s in QUICK}}
 after_q = eval_fc.summarize([r for r in after_res if r["id"] in quick_ids])["상황 정확도(%)"]
 print(f"같은 40상황: 학습 전 {{before['상황 정확도(%)']}}% → 학습 후 {{after_q}}%")
 print(f"160상황 학습 후 {{after['상황 정확도(%)']}}% (공식 비교 기준: 튜닝 전 규칙 문구 {m["base_rules"]}%)")
-json.dump({{"model": MODEL_ID, "need": NEED, "before_40": before, "after_40_상황정확도": after_q, "after_160": after}},
+json.dump({{"model": MODEL_ID, "need": NEED, "before_40": before, "after_40_상황정확도": after_q, "after_160": after{dev_json}}},
           open(f"{{OUT_DIR}}_hf_eval.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 '''),
-        code('''
-files.download(f"{OUT_DIR}_hf_eval.json")
-'''),
+        code(dl_json),
         md(f'''
 ## 끝난 뒤
 
-1. **이 노트북을 `파일 → 다운로드 → .ipynb`로 받아 둔다.**
+1. {keep_nb}
 2. 노트북 PC에서 공식 재채점 (`llm` 폴더, 튜닝 후는 짧은 문구 하나):
    ```
    llama-server -m <models 폴더>/{m["out_dir"]}-Q8_0.gguf --jinja -c 4096{m["server_extra"]} --host 127.0.0.1 --port 8080
@@ -328,13 +428,14 @@ files.download(f"{OUT_DIR}_hf_eval.json")
 
 def main(names=tuple(MODELS)):
     for name in names:
-        nb = {"nbformat": 4, "nbformat_minor": 0,
-              "metadata": {"accelerator": "GPU", "colab": {"provenance": []},
-                           "kernelspec": {"name": "python3", "display_name": "Python 3"}},
-              "cells": cells(MODELS[name])}
-        out = Path(__file__).with_name(f"finetune_{name}.ipynb")
-        out.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print("wrote", out.name)
+        for kaggle in (False, True):   # Colab판, Kaggle판 (셀은 같고 파일 올리기·내려받기·안내 문구만 다르다)
+            nb = {"nbformat": 4, "nbformat_minor": 0,
+                  "metadata": {"accelerator": "GPU", "colab": {"provenance": []},
+                               "kernelspec": {"name": "python3", "display_name": "Python 3"}},
+                  "cells": cells(MODELS[name], kaggle)}
+            out = Path(__file__).with_name(f"finetune_{name}{'_kaggle' if kaggle else ''}.ipynb")
+            out.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print("wrote", out.name)
 
 
 if __name__ == "__main__":
