@@ -1,4 +1,4 @@
-# LLM 파트 (A) — 규칙 · 데이터 · 튜닝 전 측정
+# LLM 파트 (A) — 규칙 · 데이터 · 튜닝 · 측정
 
 기준 문서: 방향성 문서 최종 v1.0(레포의 `docs/AIoT_기말프로젝트_방향성_최종.md`) 4장(LLM)·5장(데이터·평가). 조명은 BLE 무드등이지만 LLM 함수·데이터 형식은 v0.3과 같다(v1.0 변경점 2).
 
@@ -9,15 +9,16 @@
 | `cube_tools.py` | 함수 10개(TOOLS), system 문구 2종(짧은 것 / 규칙을 넣은 것), 입력 문자열(`user_content`), 실행 전 검증(`validate`), 도구 결과(`tool_result`). **데이터·학습·평가·실행 코드가 전부 이 파일을 import한다.** 여기를 바꾸면 데이터를 다시 만들고 측정도 다시 한다 |
 | `rules.py` | 4.4-B 정답 규칙(L1~L21)을 코드로 옮긴 것. `decide()`가 정답 호출, `report()`가 도구 결과로 보고 문장을 만든다 |
 | `test_rules.py` | 4.3 표 25행 + 시연 장면 + 실패 처리 자체 검사. `python test_rules.py` → "통과" |
-| `make_data.py` | 상황 800개 → `data/train.jsonl`(학습 1,216줄) + `data/test.jsonl`(평가 160 상황). 정답은 rules.py가 낸다 |
+| `make_data.py` | 상황 800개 → `data/train.jsonl`(학습 1,216줄) + `data/test.jsonl`(평가 160 상황). `--v2`는 `data/train_v2.jsonl`(학습 1,280상황·2,342줄)과 `data/dev.jsonl`(체크포인트 고르기용 100상황)을 만들고 test.jsonl은 바이트까지 그대로 둔다. 정답은 rules.py가 낸다 |
 | `eval_fc.py` | test 160 상황을 llama-server에 단계별로 물어 채점(5.3 지표). 결과는 `results/` |
-| `colab/` | Colab 튜닝 노트북 2개(모델마다 하나)와 그 생성기 `make_notebooks.py`. 아래 "Colab 튜닝" |
+| `colab/` | 튜닝 노트북 6개(FunctionGemma · Qwen3 v1 · Qwen3 v2 × Colab판 · Kaggle판)와 생성기 `make_notebooks.py`. 아래 "튜닝 노트북" |
 
 ## 실행
 
 ```bash
 python test_rules.py                 # 규칙 검사
 python make_data.py                  # 데이터 생성 (seed 0이면 매번 같은 파일)
+python make_data.py --v2             # v2 학습 데이터 + dev (test.jsonl은 그대로)
 python eval_fc.py --selftest         # 채점기 검사 (서버 없이)
 
 # 측정: 서버를 띄우고 모델마다 프롬프트 조건 2개 (튜닝 전 ① short, ② rules)
@@ -25,6 +26,7 @@ llama-server -m <GGUF 경로> --jinja -c 4096 [--reasoning-budget 0] --host 127.
 python eval_fc.py --tag qwen3-0.6b --prompt short
 python eval_fc.py --tag qwen3-0.6b --prompt rules
 python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short 하나 (4.1)
+python eval_fc.py --tag ft-qwen3-0.6b-v2 --prompt short    # v2
 ```
 
 - 필요 패키지: `requests`, `jinja2`
@@ -50,13 +52,15 @@ python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short
 3. 도구 결과(성공·실패·범위 자르기)는 `cube_tools.tool_result()` 하나로만 만든다. 실행 코드도 장치 ACK를 확인한 뒤 이 함수로 결과를 만든다. ACK가 없으면 `error`를 넣는다.
 4. LLM에는 호출마다 `[system, user(context)]`와 그 턴의 앞 호출·결과만 보낸다. 이전 대화는 넣지 않는다(P3).
 
-## Colab 튜닝
+## 튜닝 노트북 (Colab · Kaggle)
 
 `colab/finetune_qwen3-0.6b.ipynb`, `colab/finetune_functiongemma.ipynb`를 Colab에 올려 `모두 실행`한다. 왼쪽 파일 패널에 `cube_tools.py`, `eval_fc.py`, `data/train.jsonl`, `data/test.jsonl` 4개를 폴더 없이 올린다. 순서와 끝난 뒤 할 일(노트북 PC 재채점, 젯슨)은 노트북 첫 칸과 마지막 칸에 있다.
 
 - **노트북을 직접 고치지 않는다.** `colab/make_notebooks.py`를 고친 뒤 `python colab/make_notebooks.py`로 둘 다 다시 만든다. 두 노트북은 모델 설정만 다르다.
 - 노트북 첫 칸이 올린 파일의 해시를 확인한다. `cube_tools.py`, `train.jsonl`, `test.jsonl`이 다르면 멈추고(튜닝 전 측정과 같은 시험지인지), `eval_fc.py`는 경고만 찍는다. 해시는 줄바꿈을 CRLF로 통일한 뒤 재서 Windows·GitHub 어느 쪽 파일이든 같은 값이다(`eval_fc.py`의 `test_sha256`도 같은 방식).
 - 데이터를 다시 만들면 노트북도 다시 만들고 튜닝 전 측정도 다시 한다.
+- **Kaggle판**(`*_kaggle.ipynb`)은 파일을 Kaggle 데이터셋으로 올리고 `Save Version → Save & Run All`로 돌린다. Kaggle 서버가 혼자 끝까지 돌려서 탭을 닫거나 PC를 재워도 안 끊긴다. 자세한 순서는 노트북 첫 칸에 있다. FunctionGemma는 Colab T4, Qwen3 v1·v2는 Kaggle T4로 돌렸다.
+- **v2 노트북**(`finetune_qwen3-0.6b-v2*.ipynb`)은 파일 5개(`train_v2.jsonl`, `dev.jsonl` 포함)를 올린다. 학습 중 반 epoch(73스텝)마다 dev 100상황을 채점해서 가장 좋은 LoRA를 골라 병합한다(같은 점수면 뒤 체크포인트). test는 고르는 데 쓰지 않는다. T4는 bf16을 하드웨어로 지원하지 않아 v2는 T4에서 fp32로 학습한다(compute capability 8 이상일 때만 bf16). 학습 292스텝 약 2시간 25분, dev 채점 4회 약 21분이 걸렸다.
 
 14주차 `Finetune_Colab.ipynb`에서 바뀐 것:
 
@@ -83,7 +87,7 @@ python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short
 
 - 이 폴더의 튜닝 전 수치는 **노트북 CPU**(llama.cpp b12855, Windows)에서 잰 것이다. 정확도는 같은 GGUF·같은 프롬프트면 거의 같다. 다만 계산 장치가 다르면 몇 문항이 갈릴 수 있으니, 보고서에 쓰는 숫자는 젯슨에서 다시 잰다(9장).
 - **속도·메모리·전력 수치는 젯슨 값만 쓴다.**
-- 튜닝한 GGUF 이름은 `qwen3-0.6b-cube-Q8_0.gguf`, `functiongemma-cube-Q8_0.gguf`다. 14주차 `start_server.sh`의 `FT_FILE`은 `*-arduino-Q8_0.gguf`를 찾으니 이름을 바꿔서 띄운다.
+- 튜닝한 GGUF 이름은 `qwen3-0.6b-cube-v2-Q8_0.gguf`(v2), `qwen3-0.6b-cube-Q8_0.gguf`(v1), `functiongemma-cube-Q8_0.gguf`다. GGUF는 용량(각 약 610MB·280MB) 때문에 레포에 올리지 않는다. 14주차 `start_server.sh`의 `FT_FILE`은 `*-arduino-Q8_0.gguf`를 찾으니 이름을 바꿔서 띄운다.
 - 젯슨 llama.cpp 빌드에서도 `/props`의 템플릿으로 `renderer()`가 돌아가는지, 첫 몇 상황으로 먼저 확인한다.
 - 서버 로그의 `n_ctx_slot`이 2,400 이상인지 본다. 규칙 문구 프롬프트가 최대 약 2,200토큰이고 생성 128토큰이 더 붙기 때문이다. 모자라면 `-np 1`을 붙인다. 프롬프트가 잘리면 `eval_fc.py`가 그 단계를 `error`로 남긴다.
 - 메모리(LLM + 동작 모델 동시)와 전력은 `eval_fc.py`가 재지 않는다. tegrastats나 jtop으로 따로 잰다.
@@ -109,3 +113,47 @@ python eval_fc.py --tag ft-qwen3-0.6b --prompt short       # 튜닝 후는 short
   - 비슷한 함수끼리 바꿔 부른 경우는 거의 없다(change_light → set_light 등 한 방향 몇 건).
 - 튜닝 후는 `--prompt short`로 같은 160건을 잰다. 비교 기준은 ②(규칙을 알려 준 튜닝 전)다(4.1).
 - 노트북에서 잰 시간 값(왕복 초·토큰/초)은 쓰지 않는다. 속도는 젯슨 값만 쓴다.
+
+## 튜닝 후 측정 결과 (노트북 CPU 참고값, 2026-12-05)
+
+튜닝 전과 같은 test 160 상황(`test_sha256` `52ae51fb2e499db6`), 같은 측정 조건(llama.cpp CPU, 캐시 끔, 온도 0), `--prompt short`. GGUF는 Q8_0. 보고서 숫자는 젯슨에서 다시 잰다.
+
+| 모델 | 학습 데이터 | 상황 정확도 | 함수 이름 | 이름+인자 | 불필요 호출(호출 불필요 상황) | 매핑 변경 명령 / 변경 후 동작 |
+|---|---|---|---|---|---|---|
+| FunctionGemma 270M 튜닝 | v1 | 53.8% | 76.4% | 67.4% | 81.2% | 55.6 (5/9) / 85.7 (6/7) |
+| Qwen3 0.6B 튜닝 v1 | v1 | 67.5% | 82.6% | 79.9% | 65.6% | 66.7 (6/9) / 85.7 (6/7) |
+| **Qwen3 0.6B 튜닝 v2** | v2 | 76.2% | 84.0% | 79.2% | 21.9% | 22.2 (2/9) / 85.7 (6/7) |
+
+유형별 상황 정확도(%) — test 구성: gesture 56 · command 40 · nocall 32 · multi 16 · remap 16
+
+| 모델 | gesture | command | nocall | multi | remap |
+|---|---|---|---|---|---|
+| Qwen3 0.6B 튜닝 전 ② 규칙 포함 | 0.0 | 50.0 | 31.2 | 0.0 | 0.0 |
+| FunctionGemma 270M 튜닝 | 78.6 | 40.0 | 18.8 | 56.2 | 68.8 |
+| Qwen3 0.6B 튜닝 v1 | 91.1 | 45.0 | 34.4 | 100.0 | 75.0 |
+| **Qwen3 0.6B 튜닝 v2** | 80.4 | 77.5 | 78.1 | 81.2 | 50.0 |
+
+### v2에서 바꾼 것
+
+v1의 실패를 상황별로 나눠 보니 원인은 두 가지였다.
+
+1. **학습 문장 외우기.** v1 학습 데이터는 의도마다 문장 10개였고, test는 학습에 없는 문장 4개로 만들었다. 처음 보는 말투에서 많이 틀렸다(command 45.0%, nocall 34.4%). 예를 들어 평가에만 있는 "불 켜 봐"에 함수를 안 부르고 "이미 꺼져 있어요"라고 답했다.
+2. **모드에 따른 밝기를 덜 배웠다.** 흔들기로 조명을 켤 때 모드와 상관없이 밝기 60을 냈다. 공부·수면 모드이면서 조명이 꺼진 상황이 학습 데이터에 약 2%뿐이었다.
+
+그래서 v2는 test를 그대로 두고 학습 데이터만 바꿨다.
+
+- 의도마다 학습 문장을 새로 더 썼다. **test 문장은 베끼지 않는다.** test에만 있는 단어·표현 목록을 `make_data.py`에 두고, 학습·dev 문장에 하나라도 들어가면 생성기가 멈춘다. 띄어쓰기·문장부호를 빼고 비교해서 train·test·dev 문장이 서로 같지 않은지도 검사한다.
+- 문자열 유사도 0.85 이상으로 test 문장과 닮은 문장은 새로 쓴 학습 문장 370개 중 15개다(v1 원래 학습 문장은 169개 중 21개).
+- 약했던 상황(공부 모드 뒤집기, 잘래+타이머, 확인 답 '응'·'아니', 다이얼 끝, 잡담 등)의 비중을 늘렸다. 유형 비율은 gesture 25 · command 32 · nocall 25 · multi 8 · remap 10%다.
+- `dev.jsonl` 100상황은 train·test 어디에도 없는 문장으로 따로 만들었다. 체크포인트를 고르는 데만 쓴다.
+- v1 데이터와 노트북은 바이트까지 그대로 남겨서 v1 결과를 다시 낼 수 있다.
+
+dev 기록(상황 정확도): 73스텝 61.0% → 146스텝 64.0% → 219스텝 62.0% → 292스텝 67.0%. 마지막 체크포인트가 골라졌다.
+
+- **맞바꿈이 있다.** v1보다 command·nocall은 크게 올랐고, 호출 불필요 상황의 헛호출도 65.6%에서 21.9%로 줄었다. 대신 gesture는 91.1에서 80.4, multi는 100.0에서 81.2, remap은 75.0에서 50.0으로 내려갔다. 시연은 큐브 동작이 중심이라 보고서에 이 값을 그대로 적는다.
+- v1은 맞고 v2만 틀린 상황은 17개, 반대로 v2만 맞은 상황은 31개다. 잃은 17개 중 11개는 해야 할 호출을 안 하고 지금 상태가 이미 그렇다고 답했다.
+  - gesture 7개는 전부 뒤집기(flip)다. 6개는 수면 모드에서 뒤집어 공부 모드로 바꿔야 하는데(또는 그 반대) "이미 수면 모드예요"처럼 지금 모드를 말했고, 1개는 바꿀 모드를 거꾸로 골랐다.
+  - remap 4개는 매핑을 바꾸라는 명령에 "이미 그렇게 돼 있어요"라고 답했다.
+  - multi 3개는 둘째 단계에서 수면 모드로 바꾸지 않고 "타이머를 껐어요"라고만 답했다.
+- v2에서 '이미 그 상태면 부르지 않는다' 상황(`mode_already_*`, `remap_already_*`, `flip_already_*`)을 늘린 게 넘쳐서, 요청 내용보다 지금 상태만 보고 답한 것으로 본다. 고치려면 그 비중을 줄이고 '지금 상태 ≠ 요청' 상황(뒤집기 모드 전환, 매핑 변경)을 늘린 데이터로 다시 학습해야 한다(Kaggle T4 약 2시간 40분).
+- 상황 정확도는 튜닝 전과 같은 기준이다(말 단계는 호출을 안 했으면 맞은 것으로 친다). 보고 문장 내용은 `results/ft-*_report_sheet.csv`에서 사람이 채점한다.
