@@ -1,0 +1,58 @@
+# 동작 데이터 수집 (B 파트)
+
+기준: `docs/AIoT_기말프로젝트_방향성_최종.md` 2.5(핀), 2.6(Serial), 3.2(수집 계획)
+
+## 1. 펌웨어 올리기
+
+1. Arduino IDE → 라이브러리 매니저에서 **Servo** 설치 (Wire는 기본 포함)
+2. `firmware/cube_arduino/cube_arduino.ino` 열기 → 보드 **Arduino UNO** → 업로드
+3. 시리얼 모니터 115200으로 열면 `I,BOOT` → `I,IMU,ok,who=0x68` → `D,...` 줄이 쏟아지면 정상 (확인 후 모니터는 닫는다 — 열려 있으면 수집기가 포트를 못 씀)
+
+배선 (2.5): MPU6050 SDA→A4 · SCL→A5 · VCC→5V · GND, 조도 A0, 스위치 D2(다른 쪽은 GND), 백업 LED D6, 부저 D8, 서보 D9.
+⚠️ 11주차 배선은 스위치가 D6이므로 **스위치를 D2로 먼저 옮긴 뒤** LED를 D6에 꽂는다.
+
+## 2. 점검
+
+```bash
+pip install -r requirements.txt
+python collect.py --check               # 포트는 자동으로 찾음. 안 되면 --port /dev/cu.usbmodemXXXX (Mac) / COM3 (Windows)
+python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐 → 서보 60°→90°
+```
+
+통과 기준: IMU 약 100Hz, 끊김 0, **가만히 두면 가속도 약 1.0g**(1g가 아니면 측정 범위나 배선 문제), PING 응답.
+큐브를 30초 세게 흔들면서 한 번 더 돌려서 끊김이 0인지 본다 (선 접촉).
+
+## 3. 수집
+
+한 번 실행 = 한 사람 · 한 동작 · 한 윗면. **동작할 때 스위치를 누르고 있다가 끝나면 뗀다.**
+
+```bash
+python collect.py --person seungha --label shake --face 1 --count 40
+python collect.py --person seungha --label tap --face 1 --count 40 --audio   # 두드리기는 마이크도 (3.5)
+```
+
+- 동작: `shake` `flip` `tap` `double_tap` `rotate` `idle`
+- `idle`: 누른 채로 집어 들기 · 내려놓기 · **책상에 툭 놓기**(두드리기와 제일 헷갈림) · 들고 걷기를 섞는다. 뒤집지는 않는다
+- 윗면: 클래스마다 **두 면 이상**(가능하면 6면) — 큐브 면 번호 스티커 기준
+- 목표: 3명 × 클래스당 40회 이상 → 클래스당 약 120개
+- 누름 시간이 0.2초보다 짧거나 4초보다 길면 경고가 뜬다. 창은 1.5초라 동작은 그 안에 끝낸다
+- 끝에 `끊김`·`깨진 줄`이 0이 아니면 선을 확인하고 그 동작은 다시 모은다
+- Ctrl+C로 끊어도 그때까지는 저장된다
+
+## 4. 결과 파일
+
+`data/raw/<사람>/<동작>_face<면>_<시각>.csv` (+ `.json`, `--audio`면 `.wav`)
+
+| 칸 | 뜻 |
+|---|---|
+| `t_host` | PC 시각(초) — 마이크 녹음과 맞출 때 씀 |
+| `ms` | Arduino 시각(ms) — 끊김 확인용 |
+| `ax ay az gx gy gz` | 원시 int16 (가속도 4096 = 1g, 자이로 32.8 = 1°/s) |
+| `light` | 조도 0~1023 (5Hz 값을 이어 붙임) |
+| `sw` | 스위치 1/0 |
+| `seg` | 몇 번째 누름인지 (누르고 있지 않으면 0) |
+| `label` | 누르고 있을 때만 동작 이름 |
+
+`.json`에는 누름별 시작·끝 시각, 샘플 수, 끊김, 펌웨어 정보, 녹음 시작 시각이 들어간다.
+창 자르기는 여기서 하지 않는다. 시연과 같은 자동 분할 코드로 자른다(3.2, 3.3).
+`.wav`는 용량이 커서 git에 올리지 않는다(`.gitignore`). 필요하면 드라이브 링크로 공유한다.
