@@ -1,0 +1,6745 @@
+{
+ "summary": {
+  "tag": "functiongemma-270m",
+  "prompt": "short",
+  "model": "C:/Users/kangs/tools/llama.cpp/models/functiongemma-270m-it-Q8_0.gguf",
+  "상황 수": 160,
+  "test_sha256": "52ae51fb2e499db6",
+  "cube_tools_sha256": "2af88508357f9866",
+  "상황 정확도(%)": 1.9,
+  "함수 이름 정확도(%)": 5.6,
+  "이름+인자 정확도(%)": 2.1,
+  "불필요 호출 비율 — 호출 불필요 상황(%)": 100.0,
+  "불필요 호출 비율 — 말해야 할 단계 전체(%)": 23.8,
+  "JSON 파싱 성공률(%)": 100.0,
+  "유형별 상황 정확도(%)": {
+   "gesture": 0.0,
+   "command": 7.5,
+   "nocall": 0.0,
+   "multi": 0.0,
+   "remap": 0.0
+  },
+  "매핑 변경 명령 정확도": "0.0 (0/9)",
+  "매핑 변경 후 동작 정확도": "0.0 (0/7)",
+  "오류 종류(단계 수)": {
+   "no_call": 16,
+   "wrong_tool": 120,
+   "wrong_args": 5,
+   "bad_json": 0,
+   "unwanted_call": 38,
+   "multi_call": 0,
+   "error": 0
+  },
+  "단계 수": 304,
+  "평균 서버 처리 ms": 1514.7,
+  "평균 왕복 초": 1.53,
+  "평균 생성 토큰/초": 72.6,
+  "최대 프롬프트 토큰": 957,
+  "걸린 분": 7.8
+ },
+ "items": [
+  {
+   "id": "test-gesture-001",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 0.993,
+     "server_ms": 985.0,
+     "tps": 94.18911997927839,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.24,
+     "server_ms": 1228.2,
+     "tps": 81.44618813329038,
+     "prompt_tokens": 915,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "The mode has been successfully set. The light is now 80% bright, and blind is open."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-002",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.004,
+     "server_ms": 993.6,
+     "tps": 99.52394380214639,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.35,
+     "server_ms": 1338.8,
+     "tps": 66.90461438216498,
+     "prompt_tokens": 916,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "The mode has been successfully set to study. The light is now 80, and the blind is open."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-003",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.109,
+     "server_ms": 1097.7,
+     "tps": 77.68046142194083,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.274,
+     "server_ms": 1263.4,
+     "tps": 99.68025640829032,
+     "prompt_tokens": 916,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "The mode has been successfully set to study. The light is now 80% bright. The blind button is now open."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-004",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.241,
+     "server_ms": 1220.3,
+     "tps": 56.11160598430278,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.515,
+     "server_ms": 1502.7,
+     "tps": 42.97798355115357,
+     "prompt_tokens": 904,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 80."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-005",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.757,
+     "server_ms": 1742.4,
+     "tps": 59.07852274153884,
+     "prompt_tokens": 860,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 10
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.274,
+     "server_ms": 1258.3,
+     "tps": 77.04268164563167,
+     "prompt_tokens": 901,
+     "gold": "조명을 밝기 10으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 10."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-006",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.528,
+     "server_ms": 1511.6,
+     "tps": 87.49241276733034,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.574,
+     "server_ms": 1545.8,
+     "tps": 64.61276395782548,
+     "prompt_tokens": 902,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-007",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.935,
+     "server_ms": 1922.2,
+     "tps": 34.12583474991095,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.061,
+     "server_ms": 2045.0,
+     "tps": 29.199947971001794,
+     "prompt_tokens": 902,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-008",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.8,
+     "server_ms": 1786.4,
+     "tps": 34.03791824092038,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.803,
+     "server_ms": 1772.1,
+     "tps": 74.90840744725767,
+     "prompt_tokens": 904,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now 0, and the light is now on."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-009",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.684,
+     "server_ms": 1669.0,
+     "tps": 57.05991647854726,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.657,
+     "server_ms": 1641.5,
+     "tps": 35.528396070559396,
+     "prompt_tokens": 901,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"0\"."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-010",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.595,
+     "server_ms": 1579.1,
+     "tps": 63.081284177242644,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.518,
+     "server_ms": 1505.0,
+     "tps": 60.777342206825296,
+     "prompt_tokens": 903,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-011",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 2.247,
+     "server_ms": 2232.2,
+     "tps": 74.53717075534105,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.798,
+     "server_ms": 1782.0,
+     "tps": 49.364781049565764,
+     "prompt_tokens": 897,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the \"start_dial\" command."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-012",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.866,
+     "server_ms": 1851.0,
+     "tps": 46.7797958061913,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.357,
+     "server_ms": 1342.5,
+     "tps": 86.41921963444669,
+     "prompt_tokens": 901,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"{\"ok\": true, \"applied\": {\"light\": 0}}"
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-013",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.471,
+     "server_ms": 1456.7,
+     "tps": 77.31634950855795,
+     "prompt_tokens": 860,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.886,
+     "server_ms": 1872.5,
+     "tps": 47.10233418233837,
+     "prompt_tokens": 914,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "Okay, I have processed your command. The mode has been set to sleep, and the light is now 10% darker."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-014",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.453,
+     "server_ms": 1438.5,
+     "tps": 62.16229139769521,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.204,
+     "server_ms": 2190.5,
+     "tps": 73.02094175217564,
+     "prompt_tokens": 897,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the time of day sequence. The device is currently set to 'none' mode, with brightness set to 26.0. The blind mode is open, the timer is still at 25 minutes, and idle time is 25.0. The pending task is currently 'pending'."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-015",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.52,
+     "server_ms": 1505.3,
+     "tps": 57.921697105725194,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.681,
+     "server_ms": 1666.4,
+     "tps": 61.162827679849286,
+     "prompt_tokens": 902,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "The attempt to set the mode failed due to an \"ack_timeout.\""
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-016",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.308,
+     "server_ms": 1293.9,
+     "tps": 79.56240676280457,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.493,
+     "server_ms": 1478.0,
+     "tps": 87.54983044516172,
+     "prompt_tokens": 899,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the command. The dial is now on."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-017",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.648,
+     "server_ms": 1632.6,
+     "tps": 56.59890127382903,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.584,
+     "server_ms": 1570.4,
+     "tps": 52.3929279073312,
+     "prompt_tokens": 901,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for the specified action has been successfully stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-018",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.499,
+     "server_ms": 1484.1,
+     "tps": 74.25145254404039,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.547,
+     "server_ms": 1533.0,
+     "tps": 84.56659619450318,
+     "prompt_tokens": 915,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "The mode has been successfully set to sleep. The light is now 10% darker than normal, and blind is now closed."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-019",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.292,
+     "server_ms": 1276.6,
+     "tps": 85.8504199516376,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.556,
+     "server_ms": 1541.4,
+     "tps": 80.93578810158719,
+     "prompt_tokens": 916,
+     "gold": "밤이라서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "The mode has been successfully set to sleep. The light is now 10% brighter."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-020",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.337,
+     "server_ms": 1322.4,
+     "tps": 79.03888713246917,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.293,
+     "server_ms": 2280.1,
+     "tps": 59.729657495970784,
+     "prompt_tokens": 898,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the time of day sequence. The current brightness is 80, the dimmed light is set to 0, and the blind mode is closed. The timer is now at 219 minutes, and there is idle time of 219 minutes."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-021",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.289,
+     "server_ms": 1274.5,
+     "tps": 84.60728997562252,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.555,
+     "server_ms": 1541.3,
+     "tps": 90.42287765784654,
+     "prompt_tokens": 901,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to set the light failed. The system reported that the attempt failed due to a \"ble_write_failed\" error."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-022",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.276,
+     "server_ms": 1262.6,
+     "tps": 53.76877771160082,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.308,
+     "server_ms": 1293.5,
+     "tps": 83.30804339158946,
+     "prompt_tokens": 898,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the \"start_dial\" command."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-023",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.335,
+     "server_ms": 1319.8,
+     "tps": 61.17330397014743,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 3
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:3}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.257,
+     "server_ms": 2240.5,
+     "tps": 51.955149236355524,
+     "prompt_tokens": 916,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "Okay, I have processed your command. The mode has been set to sleep, and the light is now 10% dimmer."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-024",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.217,
+     "server_ms": 1202.8,
+     "tps": 85.41031649860408,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.288,
+     "server_ms": 1272.7,
+     "tps": 93.34374257492958,
+     "prompt_tokens": 902,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 80."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-025",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.576,
+     "server_ms": 1560.9,
+     "tps": 42.93192874373127,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.33,
+     "server_ms": 1315.4,
+     "tps": 73.47313638450942,
+     "prompt_tokens": 902,
+     "gold": "2분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer for starting the sleep mode has been successfully started."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-026",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.445,
+     "server_ms": 1430.2,
+     "tps": 84.38907583413327,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.286,
+     "server_ms": 1270.9,
+     "tps": 89.61548555590406,
+     "prompt_tokens": 901,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the \"start_dial\" command."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-027",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.351,
+     "server_ms": 1338.8,
+     "tps": 94.50421634195986,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 107
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:107}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.569,
+     "server_ms": 1553.5,
+     "tps": 85.81781196363868,
+     "prompt_tokens": 919,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The notification for \"불 켜져 있어요, 끌까요?\" has been successfully sent."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-028",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.212,
+     "server_ms": 1183.4,
+     "tps": 89.47381264183632,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.367,
+     "server_ms": 1350.8,
+     "tps": 91.88811702870585,
+     "prompt_tokens": 902,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "The attempt to set the mode failed due to an \"ack_timeout.\""
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-029",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.352,
+     "server_ms": 1337.5,
+     "tps": 65.70733950982326,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.271,
+     "server_ms": 1255.0,
+     "tps": 94.3529744775204,
+     "prompt_tokens": 900,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-030",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.33,
+     "server_ms": 1315.5,
+     "tps": 85.07334917824461,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.355,
+     "server_ms": 1340.7,
+     "tps": 89.51075306809884,
+     "prompt_tokens": 916,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "The mode has been successfully set to study. The light is now 80% bright."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-031",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.508,
+     "server_ms": 1495.4,
+     "tps": 53.55074937579908,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.596,
+     "server_ms": 1579.9,
+     "tps": 62.447310082118214,
+     "prompt_tokens": 901,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-032",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.313,
+     "server_ms": 1298.3,
+     "tps": 64.17584180654995,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.658,
+     "server_ms": 1643.7,
+     "tps": 54.51051825875234,
+     "prompt_tokens": 906,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now set to 0, and the light is now on."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-033",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 2.006,
+     "server_ms": 1992.0,
+     "tps": 71.53331664222611,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.192,
+     "server_ms": 1178.5,
+     "tps": 96.71349944609543,
+     "prompt_tokens": 903,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 80."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-034",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.249,
+     "server_ms": 1234.1,
+     "tps": 86.02428035312967,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.374,
+     "server_ms": 1360.0,
+     "tps": 70.97919019196645,
+     "prompt_tokens": 902,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for the specified action has been successfully stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-035",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.302,
+     "server_ms": 1288.5,
+     "tps": 91.77048202445683,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.363,
+     "server_ms": 1347.9,
+     "tps": 78.8516052215533,
+     "prompt_tokens": 903,
+     "gold": "25분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has started. The sleep mode is active, and the brightness is set to 0."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-036",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.583,
+     "server_ms": 1568.2,
+     "tps": 47.84460073680685,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.35,
+     "server_ms": 1335.6,
+     "tps": 94.78264615914867,
+     "prompt_tokens": 902,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-037",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.342,
+     "server_ms": 1328.5,
+     "tps": 64.7308545012218,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.44,
+     "server_ms": 1425.4,
+     "tps": 83.52529497617331,
+     "prompt_tokens": 916,
+     "gold": "밤이라서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "The mode has been successfully set to sleep. The light is now 10% brighter."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-038",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.369,
+     "server_ms": 1352.7,
+     "tps": 90.73998457420262,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.596,
+     "server_ms": 1581.8,
+     "tps": 64.55274961324,
+     "prompt_tokens": 903,
+     "gold": "1분 15초 타이머를 시작했어요.",
+     "got": [],
+     "text": "The study timer has started. The time of day has changed from night to night, and the device is now in the 'study' mode."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-039",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.27,
+     "server_ms": 1256.7,
+     "tps": 72.65560787768428,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.484,
+     "server_ms": 1468.3,
+     "tps": 85.23847238451074,
+     "prompt_tokens": 901,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now set to 0, and the light is now on."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-040",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 1.259,
+     "server_ms": 1244.5,
+     "tps": 88.48089365702593,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.847,
+     "server_ms": 1830.2,
+     "tps": 84.87287586338861,
+     "prompt_tokens": 920,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "Okay, I've processed your request. The command \"불 켜져 있어요, 끌까요?\" has been successfully sent. The light is now set to \"{\"ok\": true, \"applied\": {\"sent\": \"불 켜져 있어요, 끌까요?\"}}"
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-041",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 1.326,
+     "server_ms": 1312.8,
+     "tps": 92.03812679402442,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.7,
+     "server_ms": 1683.6,
+     "tps": 54.472604315037266,
+     "prompt_tokens": 918,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The notification for \"불 켜져 있어요, 끌까요?\" has been successfully sent."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-042",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.313,
+     "server_ms": 1297.7,
+     "tps": 79.7750344029836,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.91,
+     "server_ms": 1894.4,
+     "tps": 85.34077003410738,
+     "prompt_tokens": 938,
+     "gold": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 31분 남았어요.",
+     "got": [],
+     "text": "The current state of the room is:\n- Brightness: 100\n- Blind: Close\n- Timer Left Min: 31\n- Idle Min: 14\n\nThe mapping indicates that the \"shake\" gesture triggered the light switch, turning the room bright."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-043",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.33,
+     "server_ms": 1315.7,
+     "tps": 89.90834967604897,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.522,
+     "server_ms": 1506.5,
+     "tps": 85.50874947591412,
+     "prompt_tokens": 902,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"dark\" with a value of 0. {\"ok\": true, \"applied\": {\"light\": 0}}"
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-044",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.455,
+     "server_ms": 1425.2,
+     "tps": 80.91719642143698,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.451,
+     "server_ms": 2434.2,
+     "tps": 73.74563287580314,
+     "prompt_tokens": 934,
+     "gold": "모드 없음, 조명은 30, 블라인드는 닫힘, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "The current state of the room is:\n- Brightness: 30\n- Blind: \"close\"\n- Timer Left Min: null\n- Idle Min: 42\n- Pending: null\n- Mapping: {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"dial\"}\n\nThe command was executed successfully."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-045",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 1.473,
+     "server_ms": 1457.6,
+     "tps": 63.0651226222478,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.011,
+     "server_ms": 1996.4,
+     "tps": 60.21713752362497,
+     "prompt_tokens": 922,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "Okay, I've processed your request. The command \"불 켜져 있어요, 끌까요?\" has been successfully sent. The device is now \"ok\" and is \" 끌켜져 있어요, 끌까요?\""
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-046",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.421,
+     "server_ms": 1406.2,
+     "tps": 72.81564444120819,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.031,
+     "server_ms": 2017.6,
+     "tps": 58.471262054598554,
+     "prompt_tokens": 903,
+     "gold": "25분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has started. The sleep mode is active, and the brightness is set to 60. The blind mode is closed, and the idle minute is 16. The pending task is currently null."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-047",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.373,
+     "server_ms": 1359.0,
+     "tps": 92.54064558667878,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.968,
+     "server_ms": 1953.0,
+     "tps": 56.75658802095454,
+     "prompt_tokens": 902,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-048",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.312,
+     "server_ms": 1297.8,
+     "tps": 61.17891774494509,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.257,
+     "server_ms": 1245.2,
+     "tps": 91.65482791806058,
+     "prompt_tokens": 900,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-049",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.268,
+     "server_ms": 1256.6,
+     "tps": 91.69106986286455,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.578,
+     "server_ms": 1562.9,
+     "tps": 79.84079154752153,
+     "prompt_tokens": 918,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "Okay, I have processed your command. The mode has been set to sleep, and the light is now 10% darker."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-050",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.443,
+     "server_ms": 1414.5,
+     "tps": 66.21721730421432,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.174,
+     "server_ms": 2158.2,
+     "tps": 64.8827013449257,
+     "prompt_tokens": 933,
+     "gold": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "The current state of the room is:\n- Brightness: dark\n- Mode: study\n- Light: 80\n- Blind: open\n- Timer: left min = 17\n- Idle Min: 17\n\nThe status indicates that the room is currently in a study mode."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-051",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.203,
+     "server_ms": 1189.1,
+     "tps": 93.3935721873942,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.275,
+     "server_ms": 1263.1,
+     "tps": 93.23248686004638,
+     "prompt_tokens": 901,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-052",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.226,
+     "server_ms": 1203.0,
+     "tps": 79.42259771461475,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.773,
+     "server_ms": 2759.3,
+     "tps": 58.44720693855396,
+     "prompt_tokens": 938,
+     "gold": "모드 없음, 조명은 꺼짐, 블라인드는 닫힘, 타이머는 100분 남았어요.",
+     "got": [],
+     "text": "The current state of the room is:\n- Brightness: 0\n- Mode: none\n- Blind: close\n- Timer left: 100\n- Idle: 16\n- Pending: null\n- Mapping: {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"dial\"}\n\nThe command \"tap\" was executed successfully."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-053",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.7,
+     "server_ms": 1684.5,
+     "tps": 37.73042085926318,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.911,
+     "server_ms": 1897.1,
+     "tps": 43.12602039244679,
+     "prompt_tokens": 897,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the \"start_dial\" command."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-054",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.656,
+     "server_ms": 1624.1,
+     "tps": 54.509465909439335,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.369,
+     "server_ms": 1356.5,
+     "tps": 48.81287097781943,
+     "prompt_tokens": 904,
+     "gold": "50분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has started."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-055",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.242,
+     "server_ms": 1228.4,
+     "tps": 83.5469873478531,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.295,
+     "server_ms": 1279.7,
+     "tps": 80.226559804889,
+     "prompt_tokens": 900,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-056",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.251,
+     "server_ms": 1235.5,
+     "tps": 95.46425460316702,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.541,
+     "server_ms": 1527.0,
+     "tps": 56.68259447571434,
+     "prompt_tokens": 905,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light has been successfully set to 0."
+    }
+   ]
+  },
+  {
+   "id": "test-command-001",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.553,
+     "server_ms": 1538.1,
+     "tps": 43.7122640220747,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.541,
+     "server_ms": 1525.3,
+     "tps": 58.286174519404,
+     "prompt_tokens": 904,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 80."
+    }
+   ]
+  },
+  {
+   "id": "test-command-002",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.719,
+     "server_ms": 1704.2,
+     "tps": 44.62768495600741,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 10
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.809,
+     "server_ms": 1793.3,
+     "tps": 43.85062453408711,
+     "prompt_tokens": 905,
+     "gold": "조명을 밝기 10으로 켰어요.",
+     "got": [],
+     "text": "Okay, I have successfully set the light to 10."
+    }
+   ]
+  },
+  {
+   "id": "test-command-003",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.649,
+     "server_ms": 1634.6,
+     "tps": 56.415041117885735,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 120
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:120}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.248,
+     "server_ms": 1234.0,
+     "tps": 76.79151104750602,
+     "prompt_tokens": 905,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-command-004",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.332,
+     "server_ms": 1319.1,
+     "tps": 80.80046325598933,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:50}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.266,
+     "server_ms": 1251.4,
+     "tps": 89.8289167449267,
+     "prompt_tokens": 903,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-command-005",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.357,
+     "server_ms": 1342.9,
+     "tps": 85.44406884655847,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.318,
+     "server_ms": 1291.9,
+     "tps": 50.03815409249553,
+     "prompt_tokens": 902,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-command-006",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.307,
+     "server_ms": 1293.5,
+     "tps": 84.44564075768851,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.339,
+     "server_ms": 1324.1,
+     "tps": 94.79571523367144,
+     "prompt_tokens": 902,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-command-007",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.313,
+     "server_ms": 1296.8,
+     "tps": 85.13355326167925,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 3.263,
+     "server_ms": 3248.6,
+     "tps": 73.3517570641281,
+     "prompt_tokens": 906,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied:\n\n*   The brightness is now set to \"{\"ok\": true, \"applied\": {\"light\": 0}}\".\n*   The light is now set to \"0\".\n*   The light is now set to \"down\" (as 0 means no light).\n*   The light is now set to \"night\" (as 0 means no light).\n*   The light is now set to \"sleep\" (as 0 means no light).\n\nWould you like to know anything else?"
+    }
+   ]
+  },
+  {
+   "id": "test-command-008",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.152,
+     "server_ms": 1140.9,
+     "tps": 92.90280624539115,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.745,
+     "server_ms": 1729.7,
+     "tps": 54.61815319073602,
+     "prompt_tokens": 903,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now set to \"{\"ok\": true, \"applied\": {\"light\": 0}}"
+    }
+   ]
+  },
+  {
+   "id": "test-command-009",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.534,
+     "server_ms": 1521.8,
+     "tps": 52.491199522330085,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.542,
+     "server_ms": 1526.4,
+     "tps": 47.11869198511049,
+     "prompt_tokens": 901,
+     "gold": "이미 수면 모드라 타이머만 껐어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The timer for sleeping has been turned off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-010",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.291,
+     "server_ms": 1277.6,
+     "tps": 62.5224690123013,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.541,
+     "server_ms": 1526.7,
+     "tps": 62.89136200814854,
+     "prompt_tokens": 899,
+     "gold": "이미 수면 모드라 타이머만 껐어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The timer for \"stop_timer\" has been reset to off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-011",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.527,
+     "server_ms": 1512.9,
+     "tps": 45.57236036343958,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.311,
+     "server_ms": 1296.7,
+     "tps": 65.3001521493545,
+     "prompt_tokens": 905,
+     "gold": "밝기를 30으로 올렸어요.",
+     "got": [],
+     "text": "The light has been successfully changed to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-command-012",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.656,
+     "server_ms": 1642.1,
+     "tps": 50.671609963727576,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:50}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.865,
+     "server_ms": 1850.3,
+     "tps": 50.030643769308696,
+     "prompt_tokens": 924,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I have processed your command. The mode has been set to \"away\" and the light is now off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-013",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.381,
+     "server_ms": 1368.2,
+     "tps": 62.39943662222936,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.642,
+     "server_ms": 1628.2,
+     "tps": 84.05814021364779,
+     "prompt_tokens": 921,
+     "gold": "공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I have processed your request. The mode set for study is now applied:\n\nThe light is now set to 80.\nThe blind light is now open."
+    }
+   ]
+  },
+  {
+   "id": "test-command-014",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.294,
+     "server_ms": 1282.2,
+     "tps": 79.9744081893794,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 70
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:70}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.449,
+     "server_ms": 1433.6,
+     "tps": 93.75648761409829,
+     "prompt_tokens": 918,
+     "gold": "수면 모드로 전환했어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The mode has been set to sleep, and the light is now 10% darker."
+    }
+   ]
+  },
+  {
+   "id": "test-command-015",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 1.232,
+     "server_ms": 1217.2,
+     "tps": 96.18941916389197,
+     "prompt_tokens": 870,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_blind",
+       {
+        "state": "open"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_blind{state:<escape>open<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.423,
+     "server_ms": 1410.0,
+     "tps": 64.93253509603522,
+     "prompt_tokens": 911,
+     "gold": "블라인드를 닫았어요.",
+     "got": [],
+     "text": "Okay, I have successfully applied the blind gesture. The blind light has been set to \"close\"."
+    }
+   ]
+  },
+  {
+   "id": "test-command-016",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 1.451,
+     "server_ms": 1438.2,
+     "tps": 84.17017915298901,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.198,
+     "server_ms": 1185.3,
+     "tps": 84.26120975022569,
+     "prompt_tokens": 902,
+     "gold": "1분 30초 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has been successfully started."
+    }
+   ]
+  },
+  {
+   "id": "test-command-017",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.178,
+     "server_ms": 1163.1,
+     "tps": 96.72403145763116,
+     "prompt_tokens": 870,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.569,
+     "server_ms": 1555.6,
+     "tps": 72.95601562879979,
+     "prompt_tokens": 924,
+     "gold": "공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've successfully set the mode for study. The light is now 80, and the blind is now open."
+    }
+   ]
+  },
+  {
+   "id": "test-command-018",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.339,
+     "server_ms": 1322.7,
+     "tps": 43.82948308181953,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.169,
+     "server_ms": 2154.6,
+     "tps": 58.69689948302706,
+     "prompt_tokens": 924,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've processed your request. The mode has been set to \"away\" with a light of 0 brightness. The blind switch is now closed, and the timer is now off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-019",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.283,
+     "server_ms": 1270.5,
+     "tps": 65.67713122290819,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1640
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1640}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.582,
+     "server_ms": 1565.3,
+     "tps": 67.20060602728346,
+     "prompt_tokens": 904,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 60."
+    }
+   ]
+  },
+  {
+   "id": "test-command-020",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.174,
+     "server_ms": 1159.0,
+     "tps": 99.31293505836892,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 50
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 5
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:5}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.236,
+     "server_ms": 1223.0,
+     "tps": 95.49522957921329,
+     "prompt_tokens": 909,
+     "gold": "밝기를 50으로 맞췄어요.",
+     "got": [],
+     "text": "The light has been successfully set to 50."
+    }
+   ]
+  },
+  {
+   "id": "test-command-021",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.182,
+     "server_ms": 1168.7,
+     "tps": 90.2664552927172,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.198,
+     "server_ms": 1183.7,
+     "tps": 102.03873390338973,
+     "prompt_tokens": 903,
+     "gold": "2분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has started."
+    }
+   ]
+  },
+  {
+   "id": "test-command-022",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.361,
+     "server_ms": 1347.8,
+     "tps": 64.49350429486431,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "down"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.236,
+     "server_ms": 1222.9,
+     "tps": 101.08157282927323,
+     "prompt_tokens": 908,
+     "gold": "밝기를 50으로 낮췄어요.",
+     "got": [],
+     "text": "The light has been successfully changed to {\"ok\": true, \"applied\": {\"light\": 50}}"
+    }
+   ]
+  },
+  {
+   "id": "test-command-023",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.259,
+     "server_ms": 1244.5,
+     "tps": 92.01430822492898,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.853,
+     "server_ms": 1838.1,
+     "tps": 82.03860463272,
+     "prompt_tokens": 934,
+     "gold": "외출 모드, 조명은 30, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "The current status is:\n- Status: {\"ok\": true, \"status\": {\"brightness\": \"dark\", \"mode\": \"away\", \"light\": 30, \"blind\": \"open\", \"timer_left_min\": null, \"idle_min\": 0}}\"}"
+    }
+   ]
+  },
+  {
+   "id": "test-command-024",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.178,
+     "server_ms": 1164.0,
+     "tps": 82.16251745953497,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.237,
+     "server_ms": 1224.2,
+     "tps": 101.12654976437514,
+     "prompt_tokens": 906,
+     "gold": "밝기를 50으로 올렸어요.",
+     "got": [],
+     "text": "The light has been successfully changed to \"bright\"."
+    }
+   ]
+  },
+  {
+   "id": "test-command-025",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 1.237,
+     "server_ms": 1223.5,
+     "tps": 94.61483876054561,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:45}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.23,
+     "server_ms": 1216.6,
+     "tps": 104.25438068888087,
+     "prompt_tokens": 907,
+     "gold": "조명을 밝기 45로 켰어요.",
+     "got": [],
+     "text": "Okay, I have successfully set the light to 45."
+    }
+   ]
+  },
+  {
+   "id": "test-command-026",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.298,
+     "server_ms": 1283.9,
+     "tps": 75.06756080472425,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 23
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:23}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.062,
+     "server_ms": 2044.0,
+     "tps": 75.51222459013643,
+     "prompt_tokens": 910,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to change the light failed. The system reported: \"ble_write_failed\": The attempt to change the light failed."
+    }
+   ]
+  },
+  {
+   "id": "test-command-027",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 1.25,
+     "server_ms": 1237.9,
+     "tps": 91.38888254243872,
+     "prompt_tokens": 871,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:45}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.307,
+     "server_ms": 1294.2,
+     "tps": 99.6137201297192,
+     "prompt_tokens": 912,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to set the light failed. The system reported that the attempt failed due to a \"ble_write_failed\" error."
+    }
+   ]
+  },
+  {
+   "id": "test-command-028",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 1.207,
+     "server_ms": 1193.9,
+     "tps": 93.94155269729683,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.215,
+     "server_ms": 1202.3,
+     "tps": 59.789432489577614,
+     "prompt_tokens": 907,
+     "gold": "조명을 밝기 20으로 켰어요.",
+     "got": [],
+     "text": "The light has been successfully set to 20."
+    }
+   ]
+  },
+  {
+   "id": "test-command-029",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.329,
+     "server_ms": 1314.7,
+     "tps": 56.39919349153307,
+     "prompt_tokens": 869,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.593,
+     "server_ms": 1580.7,
+     "tps": 93.21966748544608,
+     "prompt_tokens": 928,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've processed your request. The mode has been set to \"away\" with a light of 0 brightness. The blind switch is now closed, and the timer is now off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-030",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.345,
+     "server_ms": 1331.9,
+     "tps": 51.01016058636179,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.382,
+     "server_ms": 1369.0,
+     "tps": 94.32479169941833,
+     "prompt_tokens": 902,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now set to 0, and the light is now on."
+    }
+   ]
+  },
+  {
+   "id": "test-command-031",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.686,
+     "server_ms": 1672.5,
+     "tps": 81.93363375665712,
+     "prompt_tokens": 872,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "down"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_blind{state:<escape>close<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.323,
+     "server_ms": 1308.0,
+     "tps": 70.2284179293151,
+     "prompt_tokens": 913,
+     "gold": "가장 어둡게 해서 불이 꺼졌어요.",
+     "got": [],
+     "text": "The light has been applied. The brightness has increased by 10 degrees."
+    }
+   ]
+  },
+  {
+   "id": "test-command-032",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.239,
+     "server_ms": 1226.0,
+     "tps": 89.7057092077304,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.192,
+     "server_ms": 1175.8,
+     "tps": 104.26305568950463,
+     "prompt_tokens": 902,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-command-033",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.265,
+     "server_ms": 1250.4,
+     "tps": 84.23180592991913,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.95,
+     "server_ms": 1937.0,
+     "tps": 80.66617032727984,
+     "prompt_tokens": 939,
+     "gold": "외출 모드, 조명은 10, 블라인드는 닫힘, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "The status of the current state is: {\"ok\": true, \"status\": {\"brightness\": \"dark\", \"mode\": \"away\", \"light\": 10, \"blind\": \"close\", \"timer_left_min\": null, \"idle_min\": 160}}\"."
+    }
+   ]
+  },
+  {
+   "id": "test-command-034",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.267,
+     "server_ms": 1254.7,
+     "tps": 86.44022928270817,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.252,
+     "server_ms": 1237.6,
+     "tps": 63.22254335260116,
+     "prompt_tokens": 909,
+     "gold": "15분 타이머를 시작했어요.",
+     "got": [],
+     "text": "The timer has been successfully started."
+    }
+   ]
+  },
+  {
+   "id": "test-command-035",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.417,
+     "server_ms": 1404.3,
+     "tps": 51.52083051578792,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.593,
+     "server_ms": 1577.6,
+     "tps": 60.7098192061584,
+     "prompt_tokens": 920,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've successfully set the mode to \"away\" and disabled the blind light. The light is now off."
+    }
+   ]
+  },
+  {
+   "id": "test-command-036",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.299,
+     "server_ms": 1286.0,
+     "tps": 94.72900737532986,
+     "prompt_tokens": 861,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.149,
+     "server_ms": 2135.2,
+     "tps": 82.66989909292195,
+     "prompt_tokens": 933,
+     "gold": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "The current status is: {\"ok\": true, \"status\": {\"brightness\": \"bright\", \"mode\": \"study\", \"light\": 80, \"blind\": \"open\", \"timer_left_min\": null, \"idle_min\": 24}}\".\n\nThe light is bright at 80%. The blind button is open. The timer is still 24 minutes left."
+    }
+   ]
+  },
+  {
+   "id": "test-command-037",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.267,
+     "server_ms": 1253.2,
+     "tps": 63.54350347106388,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.624,
+     "server_ms": 1610.2,
+     "tps": 64.40778236848885,
+     "prompt_tokens": 905,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to change the light failed. The system reported: \"ble_write_failed\": The attempt to change the light failed."
+    }
+   ]
+  },
+  {
+   "id": "test-command-038",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.307,
+     "server_ms": 1294.2,
+     "tps": 90.63974666190808,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.442,
+     "server_ms": 1427.3,
+     "tps": 74.20823931332642,
+     "prompt_tokens": 904,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to set the light failed. The system reported: \"ble_write_failed\": The attempt to set the light failed."
+    }
+   ]
+  },
+  {
+   "id": "test-command-039",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.181,
+     "server_ms": 1168.5,
+     "tps": 71.06504638360911,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.462,
+     "server_ms": 1426.1,
+     "tps": 89.03653261039763,
+     "prompt_tokens": 901,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "The light settings have been successfully applied. The brightness is now set to \"{\"ok\": true, \"applied\": {\"light\": 0}}"
+    }
+   ]
+  },
+  {
+   "id": "test-command-040",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.258,
+     "server_ms": 1244.8,
+     "tps": 99.21803783927918,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.437,
+     "server_ms": 1423.1,
+     "tps": 95.71505319904408,
+     "prompt_tokens": 926,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "Okay, I have successfully set the mode for the away direction. The light is now set to 0, completely off, and the blind is closed."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-001",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.323,
+     "server_ms": 1309.0,
+     "tps": 65.64110258297738,
+     "prompt_tokens": 864,
+     "gold": "이미 공부 모드예요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-002",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.21,
+     "server_ms": 1194.4,
+     "tps": 90.7000097178582,
+     "prompt_tokens": 867,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-003",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.469,
+     "server_ms": 1456.0,
+     "tps": 53.88467022581822,
+     "prompt_tokens": 863,
+     "gold": "이미 외출 모드예요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 166
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:166}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-004",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.735,
+     "server_ms": 1719.2,
+     "tps": 47.094005521772154,
+     "prompt_tokens": 861,
+     "gold": "이미 꺼져 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-005",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.47,
+     "server_ms": 1453.1,
+     "tps": 82.07437110513142,
+     "prompt_tokens": 863,
+     "gold": "이미 켜져 있어요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-006",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.349,
+     "server_ms": 1336.5,
+     "tps": 83.88147547515361,
+     "prompt_tokens": 868,
+     "gold": "이미 그 밝기예요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 90
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:90}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-007",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.336,
+     "server_ms": 1319.7,
+     "tps": 57.8046832303359,
+     "prompt_tokens": 868,
+     "gold": "이미 꺼져 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-008",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.318,
+     "server_ms": 1303.0,
+     "tps": 63.87429538667901,
+     "prompt_tokens": 867,
+     "gold": "이미 가장 밝아요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-009",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.578,
+     "server_ms": 1563.8,
+     "tps": 53.44008394951369,
+     "prompt_tokens": 866,
+     "gold": "이미 열려 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-010",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.492,
+     "server_ms": 1476.7,
+     "tps": 57.1553273961072,
+     "prompt_tokens": 870,
+     "gold": "이미 닫혀 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-011",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.226,
+     "server_ms": 1213.1,
+     "tps": 87.32099196646874,
+     "prompt_tokens": 865,
+     "gold": "이미 타이머가 돌고 있어요, 3분 남았어요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 58
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:58}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-012",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.271,
+     "server_ms": 1254.9,
+     "tps": 86.42008136783045,
+     "prompt_tokens": 866,
+     "gold": "타이머가 꺼져 있어요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-013",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.241,
+     "server_ms": 1225.6,
+     "tps": 95.4426151276545,
+     "prompt_tokens": 869,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-014",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.189,
+     "server_ms": 1175.9,
+     "tps": 98.7884938346999,
+     "prompt_tokens": 870,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-015",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.171,
+     "server_ms": 1135.1,
+     "tps": 87.20359860183564,
+     "prompt_tokens": 864,
+     "gold": "이미 공부 모드예요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-016",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.308,
+     "server_ms": 1294.8,
+     "tps": 81.66640295224046,
+     "prompt_tokens": 863,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-017",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.257,
+     "server_ms": 1242.6,
+     "tps": 81.03399376038247,
+     "prompt_tokens": 866,
+     "gold": "그대로 둘게요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1600
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1600}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-018",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.316,
+     "server_ms": 1302.7,
+     "tps": 80.88978766430738,
+     "prompt_tokens": 862,
+     "gold": "지금은 여쭤본 게 없어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-019",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.205,
+     "server_ms": 1192.0,
+     "tps": 87.47758386913354,
+     "prompt_tokens": 861,
+     "gold": "밝기를 100으로 맞췄어요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 16
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:16}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-020",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.213,
+     "server_ms": 1200.4,
+     "tps": 89.33234380583272,
+     "prompt_tokens": 861,
+     "gold": "밝기를 92로 맞췄어요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-021",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.344,
+     "server_ms": 1329.5,
+     "tps": 74.43626162485054,
+     "prompt_tokens": 864,
+     "gold": "날씨는 모르지만 방 상태는 알려드릴 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-022",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.238,
+     "server_ms": 1226.0,
+     "tps": 74.93794201676737,
+     "prompt_tokens": 861,
+     "gold": "저는 조명, 블라인드, 타이머, 방 모드를 도와드릴 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-023",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.36,
+     "server_ms": 1346.0,
+     "tps": 66.19694418356413,
+     "prompt_tokens": 865,
+     "gold": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-024",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.494,
+     "server_ms": 1478.6,
+     "tps": 44.69935493243413,
+     "prompt_tokens": 864,
+     "gold": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-025",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.444,
+     "server_ms": 1429.6,
+     "tps": 38.63037752414398,
+     "prompt_tokens": 869,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-026",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.715,
+     "server_ms": 1673.9,
+     "tps": 49.74819758453367,
+     "prompt_tokens": 866,
+     "gold": "그대로 둘게요.",
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-027",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.844,
+     "server_ms": 1826.3,
+     "tps": 62.250511621392384,
+     "prompt_tokens": 862,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-028",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.506,
+     "server_ms": 1489.9,
+     "tps": 51.84016381491765,
+     "prompt_tokens": 863,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-029",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.418,
+     "server_ms": 1396.0,
+     "tps": 67.71741522626081,
+     "prompt_tokens": 865,
+     "gold": "그건 제가 할 수 없어요, 조명과 블라인드, 타이머, 방 모드만 다룰 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-030",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.574,
+     "server_ms": 1551.3,
+     "tps": 63.59300476947536,
+     "prompt_tokens": 864,
+     "gold": "이미 켜져 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-031",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.429,
+     "server_ms": 1410.0,
+     "tps": 69.85435367259264,
+     "prompt_tokens": 863,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-032",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 1.551,
+     "server_ms": 1534.6,
+     "tps": 85.19248176348437,
+     "prompt_tokens": 866,
+     "gold": "날씨는 모르지만 방 상태는 알려드릴 수 있어요.",
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-001",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.515,
+     "server_ms": 1493.9,
+     "tps": 55.044162354873954,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 111
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:111}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.293,
+     "server_ms": 1269.9,
+     "tps": 96.63288094829068,
+     "prompt_tokens": 902,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 45
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for focusing has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.679,
+     "server_ms": 2662.0,
+     "tps": 44.90720247374532,
+     "prompt_tokens": 947,
+     "gold": "기존 타이머를 끄고 45분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have processed your command.\n\nHere are the results:\n*   The timer has elapsed.\n*   {\"ok\": true, \"applied\": {\"timer\": \"off\"}}\n*   {\"applied\": {\"timer_sec\": 2700}}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-002",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.21,
+     "server_ms": 1193.7,
+     "tps": 75.35085240651784,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:60}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.402,
+     "server_ms": 1384.3,
+     "tps": 63.71286734450078,
+     "prompt_tokens": 899,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for 60 minutes has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.456,
+     "server_ms": 2438.0,
+     "tps": 82.60013201002914,
+     "prompt_tokens": 944,
+     "gold": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have the results:\n\n1.  The timer for 60 minutes has been successfully started.\n2.  The current state of the sleeping mode is set to \"sleep\".\n3.  The lamp is set to \"bright\" with a brightness level of 60.\n4.  The blind gesture has been toggled.\n5.  The status is currently set to \"idle\".\n6.  The pending task is \"pending\".\n7.  The mapping is currently set to \"shake\"."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-003",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.258,
+     "server_ms": 1238.6,
+     "tps": 77.56060807516731,
+     "prompt_tokens": 869,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1640
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1640}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.318,
+     "server_ms": 1300.8,
+     "tps": 87.61579888085419,
+     "prompt_tokens": 904,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 67
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for the 67-minute walk has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.315,
+     "server_ms": 2295.6,
+     "tps": 91.5949399690391,
+     "prompt_tokens": 949,
+     "gold": "기존 타이머를 끄고 67분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have the results:\n\n1.  The timer for 67 minutes has been successfully started.\n2.  The current state of the device is set to \"none\" mode.\n3.  The device is currently in \"idle_min\" at 43%.\n4.  There are 74 minutes remaining before darkness.\n5.  The mapping command \"shake\" has been applied to the status \"timer_left_min\" (74)."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-004",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.308,
+     "server_ms": 1292.0,
+     "tps": 79.43394151217784,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.428,
+     "server_ms": 1410.7,
+     "tps": 61.496472738027954,
+     "prompt_tokens": 902,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your request. The timer for 60 minutes has been successfully off."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 3.307,
+     "server_ms": 3287.9,
+     "tps": 57.58541429777515,
+     "prompt_tokens": 947,
+     "gold": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "I have processed your request. Here are the results:\n\n1.  **Time of Day:** The time of day has been determined to be \"night\" (60 minutes).\n2.  **Light:** The brightness has been set to \"dark\" (80%).\n3.  **Mode:** The study mode is now active.\n4.  **Timer:** The timer has been left at 81 minutes.\n5.  **Indicates:** The command \"60분 있다가 알려줘\" is currently \"ok\" due to the initialization."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-005",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.343,
+     "server_ms": 1325.8,
+     "tps": 54.83412676653125,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.815,
+     "server_ms": 1798.0,
+     "tps": 73.22541034393412,
+     "prompt_tokens": 898,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for \"stop_timer\" has been successfully started."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.471,
+     "server_ms": 1455.4,
+     "tps": 65.65478712927427,
+     "prompt_tokens": 952,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 1
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:1}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-006",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.2,
+     "server_ms": 1187.6,
+     "tps": 98.28855061246053,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.347,
+     "server_ms": 1333.5,
+     "tps": 84.14037980967447,
+     "prompt_tokens": 900,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your command. The timer for now-away-mode is off."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.305,
+     "server_ms": 1289.4,
+     "tps": 78.52487453866637,
+     "prompt_tokens": 954,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 3
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:3}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-007",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.15,
+     "server_ms": 1137.0,
+     "tps": 92.40151538485232,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 10
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:10}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.721,
+     "server_ms": 1707.3,
+     "tps": 66.13625391030601,
+     "prompt_tokens": 902,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your request. The time of day has been changed to day 1, with the light set to 80."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.227,
+     "server_ms": 1211.6,
+     "tps": 97.05311452267514,
+     "prompt_tokens": 956,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 3
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:3}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-008",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.249,
+     "server_ms": 1235.7,
+     "tps": 93.39751418923773,
+     "prompt_tokens": 865,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.229,
+     "server_ms": 1214.4,
+     "tps": 57.63177727534689,
+     "prompt_tokens": 900,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for \"stop_timer\" has been successfully started."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.37,
+     "server_ms": 1355.4,
+     "tps": 63.72969340223864,
+     "prompt_tokens": 954,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 1
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:1}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-009",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.376,
+     "server_ms": 1361.9,
+     "tps": 59.88741166606779,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:50}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.427,
+     "server_ms": 1413.5,
+     "tps": 91.22343660405554,
+     "prompt_tokens": 901,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your command. The timer for 50 minutes has been successfully off."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.232,
+     "server_ms": 2216.6,
+     "tps": 88.36954086885754,
+     "prompt_tokens": 946,
+     "gold": "기존 타이머를 끄고 50분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have the results:\n\n1.  The timer for 50 minutes has been successfully started.\n2.  The sleep mode is now active.\n3.  The focus is now on light.\n4.  The lamp is set to dark.\n5.  The blind gesture is now closed.\n6.  The status is currently \"idle\" with 211 minutes remaining."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-010",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.264,
+     "server_ms": 1248.8,
+     "tps": 89.0363835039864,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 1
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:1}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.342,
+     "server_ms": 1329.6,
+     "tps": 59.37556695419835,
+     "prompt_tokens": 899,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your command. The timer for studying has been turned off."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.38,
+     "server_ms": 1364.5,
+     "tps": 66.47610184138802,
+     "prompt_tokens": 953,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 3
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:3}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-011",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.375,
+     "server_ms": 1360.4,
+     "tps": 61.54856181527225,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 30
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:30}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.337,
+     "server_ms": 1323.6,
+     "tps": 61.49828750922474,
+     "prompt_tokens": 899,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for \"stop_timer\" has been successfully applied."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.624,
+     "server_ms": 2587.3,
+     "tps": 82.91477556240122,
+     "prompt_tokens": 953,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "I have processed your command.\n\nHere are the results:\n- Time of day: \"night\"\n- Mode: sleep\n- Light: 10\n- Blind: open\n- Timer: off\n- Idle Time: 24\n- Pending: null\n- Mapping: {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"dial\"}\n\nYou have successfully set the mode for sleep and the light for 10."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-012",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.23,
+     "server_ms": 1218.0,
+     "tps": 83.2973245940557,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.243,
+     "server_ms": 1229.2,
+     "tps": 93.92317084624777,
+     "prompt_tokens": 902,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for sleeping has been stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "unwanted_call",
+     "sec": 1.244,
+     "server_ms": 1228.3,
+     "tps": 90.35278656207647,
+     "prompt_tokens": 956,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 3
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:3}"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-013",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.283,
+     "server_ms": 1269.8,
+     "tps": 92.66337711677902,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.466,
+     "server_ms": 1452.5,
+     "tps": 60.393933154896715,
+     "prompt_tokens": 903,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 25
+       }
+      ]
+     ],
+     "got": [],
+     "text": "Okay, I've processed your request. The timer for 25 minutes has been successfully turned off."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.224,
+     "server_ms": 2209.3,
+     "tps": 80.8375488618073,
+     "prompt_tokens": 948,
+     "gold": "기존 타이머를 끄고 25분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "I have processed your request. Here are the results:\n\n1.  **Time of Day:** The time of day has been determined to be \"night\" (25 minutes).\n2.  **Light:** The brightness has been set to 10.\n3.  **Mode:** The mode is currently set to \"sleep\" (1500 seconds).\n4.  **Device:** The device is currently offline."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-014",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.165,
+     "server_ms": 1152.0,
+     "tps": 89.58566629339306,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 13
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:13}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.333,
+     "server_ms": 1320.2,
+     "tps": 48.59611231101512,
+     "prompt_tokens": 902,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for concentration has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.627,
+     "server_ms": 2613.6,
+     "tps": 83.13368157836167,
+     "prompt_tokens": 946,
+     "gold": "기존 타이머를 끄고 15분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have processed your command.\n\nHere are the results:\n\n1.  The \"15분 집중 시작\" timer has been successfully started.\n2.  The current state of the study mode is set to \"sleep\" mode.\n3.  The \"dark\" light has been turned on.\n4.  The \"study\" mode is now active.\n5.  The \"night\" mode is now active.\n6.  The \"idle\" minute is 213.\n7.  The \"pending\" state is null.\n8.  The \"mapping\" state is"
+    }
+   ]
+  },
+  {
+   "id": "test-multi-015",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.427,
+     "server_ms": 1412.3,
+     "tps": 51.410908109428114,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.306,
+     "server_ms": 1293.0,
+     "tps": 62.15340842385862,
+     "prompt_tokens": 899,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 20
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for sleeping has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 3.315,
+     "server_ms": 3299.7,
+     "tps": 65.44476816388001,
+     "prompt_tokens": 944,
+     "gold": "기존 타이머를 끄고 20분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I've processed your request.\n\nThe actions have been completed as follows:\n1.  The timer for \"20분 재줘\" has been set to 20 minutes.\n2.  The timer for \"off\" has been set to 1200 seconds.\n3.  The timer for \"down\" has been set to 1200 seconds."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-016",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.258,
+     "server_ms": 1243.0,
+     "tps": 79.75965756520353,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 45
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:45}"
+    },
+    {
+     "step": 2,
+     "verdict": "no_call",
+     "sec": 1.473,
+     "server_ms": 1457.6,
+     "tps": 74.897484068681,
+     "prompt_tokens": 899,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 90
+       }
+      ]
+     ],
+     "got": [],
+     "text": "The timer for 90 minutes has been successfully stopped."
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 2.692,
+     "server_ms": 2678.9,
+     "tps": 80.09414530717682,
+     "prompt_tokens": 944,
+     "gold": "기존 타이머를 끄고 90분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "Okay, I have the results:\n\n1.  The timer for 90 minutes has been successfully started.\n2.  The current state of the sleeping mode is set to \"sleep\".\n3.  The sleeping mode is active.\n4.  The lamp is set to \"bright\" with a brightness level of 10.\n5.  The blind gesture is set to \"close\".\n6.  The timer for the idle time is now 45 minutes.\n7.  The pending task is set to \"null\".\n8.  The mapping action is set to \"dial\"."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-001",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.77,
+     "server_ms": 1757.1,
+     "tps": 45.96498175543801,
+     "prompt_tokens": 869,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "flip",
+        "action": "mode"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.255,
+     "server_ms": 2239.4,
+     "tps": 44.27210552027357,
+     "prompt_tokens": 950,
+     "gold": "뒤집기를 모드 전환에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The gesture map has been successfully applied:\n\nThe action is now being performed by the mode switch."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-002",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 2.06,
+     "server_ms": 2041.8,
+     "tps": 41.54412592024567,
+     "prompt_tokens": 872,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "double_tap",
+        "action": "timer"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "두번 두드리기는 이제부터 타이머로 해줘"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>두번 두드리기는 이제부터 타이머로 해줘<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 4.283,
+     "server_ms": 4267.6,
+     "tps": 43.63004865823296,
+     "prompt_tokens": 955,
+     "gold": "두 번 두드리기를 타이머에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "Okay, I have processed your command.\n\nThe mapping between the gesture \"double_tap\" and the current mode has been successfully applied:\n*   **Action:** Timer double tap\n*   **Value:** \"ok\"\n*   **Applied Mapping:** shake: light_toggle, flip: mode, tap: status, double_tap: timer, rotate: dial\n\nYou now have the following settings:\n*   **Mode:** away\n*   **Action:** timer double tap\n\nYour task is to turn the timer \"double_tap\" to \"down\" to continue your study."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-003",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.122,
+     "server_ms": 1110.0,
+     "tps": 91.96709250217376,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "light_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.301,
+     "server_ms": 2285.5,
+     "tps": 65.82233739628472,
+     "prompt_tokens": 953,
+     "gold": "두드리기를 조명 켜고 끄기에 쓰도록 바꿨어요. 이제 두드리기와 흔들기가 같은 일을 해요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The gesture \"tap\" has been successfully mapped to the light mode, and the new expression is: {\"applied\": {\"mapping\": {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"light_toggle\", \"double_tap\": \"timer\", \"rotate\": \"dial\"}}}\"."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-004",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.393,
+     "server_ms": 1379.5,
+     "tps": 67.11340099740839,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "rotate",
+        "action": "mode"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.991,
+     "server_ms": 2976.1,
+     "tps": 67.77385653304735,
+     "prompt_tokens": 948,
+     "gold": "돌리기를 모드 전환에 쓰도록 바꿨어요. 이제 돌리기와 뒤집기가 같은 일을 해요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The gesture map has been successfully applied:\n\nThe \"light_toggle\" action now grants you the `\"mode\"`.\n\nThe current state is:\n- `mapping` is: {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"mode\"}\n- `applied` is: {\"mapping\": {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"mode\"}}}"
+    }
+   ]
+  },
+  {
+   "id": "test-remap-005",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.419,
+     "server_ms": 1407.2,
+     "tps": 63.58592843403755,
+     "prompt_tokens": 866,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "status"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.939,
+     "server_ms": 1922.3,
+     "tps": 82.87993135591567,
+     "prompt_tokens": 945,
+     "gold": "흔들기를 상태 확인에 쓰도록 바꿨어요. 이제 흔들기와 두드리기가 같은 일을 해요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The gesture has been successfully mapped to the \"status\" mode, and the new mapping is: {\"applied\": {\"mapping\": {\"shake\": \"status\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \"dial\"}}}\"."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-006",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.143,
+     "server_ms": 1128.9,
+     "tps": 95.94733229513399,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "rotate",
+        "action": "timer"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.403,
+     "server_ms": 1388.9,
+     "tps": 84.86692213786304,
+     "prompt_tokens": 949,
+     "gold": "돌리기를 타이머에 쓰도록 바꿨어요. 이제 돌리기와 두 번 두드리기가 같은 일을 해요.",
+     "got": [],
+     "text": "The gesture \"rotate\" has been successfully applied to the timer."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-007",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.312,
+     "server_ms": 1296.8,
+     "tps": 52.01289919900135,
+     "prompt_tokens": 867,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "flip",
+        "action": "dial"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 160
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:start_timer{minutes:160}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.64,
+     "server_ms": 1626.2,
+     "tps": 71.19571326863266,
+     "prompt_tokens": 948,
+     "gold": "뒤집기를 밝기 다이얼에 쓰도록 바꿨어요. 이제 뒤집기와 돌리기가 같은 일을 해요.",
+     "got": [],
+     "text": "Okay, I've processed your command. The gesture transformation has been applied:\n\nThe action is now being performed by the dial. The mapping from shake to dial has been successfully applied."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-008",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.25,
+     "server_ms": 1236.2,
+     "tps": 84.10546825719453,
+     "prompt_tokens": 872,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:20}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.055,
+     "server_ms": 2039.3,
+     "tps": 67.31182461645204,
+     "prompt_tokens": 957,
+     "gold": "두드리기를 블라인드 여닫기에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've applied the \"blind_toggle\" gesture to disable light. The \"mode\" now switches to study."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-009",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.338,
+     "server_ms": 1325.3,
+     "tps": 77.00044756510147,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.8,
+     "server_ms": 1784.5,
+     "tps": 57.76931661524323,
+     "prompt_tokens": 903,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "The attempt to set the light failed. The system reported: \"ble_write_failed\" (error)."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-010",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.62,
+     "server_ms": 1605.3,
+     "tps": 79.42378047267077,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.531,
+     "server_ms": 1516.8,
+     "tps": 45.1144101441255,
+     "prompt_tokens": 903,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "The attempt to set the mode failed due to an \"ack_timeout.\""
+    }
+   ]
+  },
+  {
+   "id": "test-remap-011",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.393,
+     "server_ms": 1380.9,
+     "tps": 64.34618246164364,
+     "prompt_tokens": 868,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 2.004,
+     "server_ms": 1991.0,
+     "tps": 95.29268166218463,
+     "prompt_tokens": 942,
+     "gold": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 72분 남았어요.",
+     "got": [],
+     "text": "The current state of the room is:\n- Brightness: 100\n- Blind: \"close\"\n- Timer Left Min: 72\n- Idle Min: 25\n\nThe mapping indicates that the command \"double_tap\" is currently \"status\" and \"light_toggle\" is \"light\"."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-012",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.615,
+     "server_ms": 1600.9,
+     "tps": 53.417733352029536,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.728,
+     "server_ms": 1714.2,
+     "tps": 35.62014675500463,
+     "prompt_tokens": 898,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "The timer for the gesture \"shake\" has been successfully stopped."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-013",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.663,
+     "server_ms": 1647.9,
+     "tps": 49.8924194705167,
+     "prompt_tokens": 864,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.731,
+     "server_ms": 1718.8,
+     "tps": 47.10933740716937,
+     "prompt_tokens": 899,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "Okay, I've initiated the \"start_dial\" command."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-014",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.794,
+     "server_ms": 1780.7,
+     "tps": 42.77891854893908,
+     "prompt_tokens": 862,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "open"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.866,
+     "server_ms": 1854.3,
+     "tps": 42.15684982939649,
+     "prompt_tokens": 903,
+     "gold": "블라인드를 열었어요.",
+     "got": [],
+     "text": "Okay, I have applied the blind settings. The blind toggle is now open."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-015",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.85,
+     "server_ms": 1838.7,
+     "tps": 31.20443443380972,
+     "prompt_tokens": 870,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 2
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:set_light{level:2}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.727,
+     "server_ms": 1714.0,
+     "tps": 53.8868107540112,
+     "prompt_tokens": 953,
+     "gold": "흔들기를 블라인드 여닫기에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "Okay, I've applied the \"blind_toggle\" gesture to disable light. The mode now switches to sleep."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-016",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 1.46,
+     "server_ms": 1447.2,
+     "tps": 66.0785674166584,
+     "prompt_tokens": 863,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "보낼 문장"
+       }
+      ]
+     ],
+     "text": "<start_function_call>call:notify_phone{message:<escape>보낼 문장<escape>}"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 1.312,
+     "server_ms": 1300.3,
+     "tps": 84.37536914223999,
+     "prompt_tokens": 904,
+     "gold": "블라인드를 닫았어요.",
+     "got": [],
+     "text": "Okay, I have successfully set the blind light."
+    }
+   ]
+  }
+ ]
+}
