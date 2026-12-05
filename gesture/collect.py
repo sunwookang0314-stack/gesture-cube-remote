@@ -14,7 +14,7 @@ Arduino(firmware/cube_arduino)가 보내는 100Hz IMU를 끊김 없이 파일에
 
 동작 하나를 할 때마다 스위치를 누른 채로 하고, 끝나면 뗀다. idle은 누른 채로
 집어 들기·내려놓기·책상에 툭 놓기·들고 걷기를 섞는다(뒤집지 않고).
---count 번 떼면 1초 더 받은 뒤 끝난다. 중간에 Ctrl+C를 눌러도 그때까지 저장된다.
+--count 번 떼면 2초 더 받은 뒤 끝난다 (마지막 동작의 1.5초 창이 다 들어가게). 중간에 Ctrl+C를 눌러도 그때까지 저장된다.
 
 결과: data/raw/<사람>/<동작>_face<면>_<시각>.csv (+ .json 기록, --audio면 .wav)
   csv 칸: t_host(초, epoch), ms(Arduino), ax, ay, az, gx, gy, gz(원시 int16), light, sw, seg, label
@@ -38,6 +38,7 @@ ACC_LSB_PER_G = 4096.0      # ±8g (2.6)
 GYRO_LSB_PER_DPS = 32.8     # ±1000°/s (2.6)
 IMU_HZ = 100
 GAP_MS = 15                 # 샘플 간격이 이보다 길면 끊김으로 셈
+TAIL_SEC = 2.0              # 마지막 누름 뒤 더 받는 시간. 창은 시작점 뒤 1.25초가 필요해서, 짧게 누른 두드리기도 잘리도록 2초
 HERE = Path(__file__).resolve().parent
 
 
@@ -170,7 +171,7 @@ def collect(ser, info, args):
                     light = int(p[1])
                 elif p[0] == "B":
                     new = int(p[1])
-                    if new == 1 and sw == 0 and done_at is None:          # 다 모은 뒤 1초 동안의 누름은 기록 안 함
+                    if new == 1 and sw == 0 and done_at is None:          # 다 모은 뒤 꼬리 2초 동안의 누름은 기록 안 함
                         seg += 1
                         active = True
                         presses.append({"seg": seg, "t_start": round(now, 4), "ms_start": prev_ms})
@@ -181,7 +182,7 @@ def collect(ser, info, args):
                         note = " ← 너무 짧음, 확인" if pr["sec"] < 0.2 else (" ← 김 (창은 1.5초)" if pr["sec"] > 4 else "")
                         print(f"  {seg:>3}/{args.count} {args.label} {pr['sec']:.2f}s{note}")
                         if seg >= args.count:
-                            done_at = now + 1.0
+                            done_at = now + TAIL_SEC
                     sw = new
                 elif p[0] in ("E", "I", "A"):
                     events.append({"t": round(now, 4), "line": ",".join(p)})
