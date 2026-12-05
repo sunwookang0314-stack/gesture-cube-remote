@@ -31,6 +31,7 @@ python collect.py --person seungha --label shake --face 1 --count 40
 python collect.py --person seungha --label tap --face 1 --count 40 --audio   # 두드리기는 마이크도 (3.5)
 ```
 
+- **스위치는 큐브에 붙이지 말고 다른 손으로 누른다** (빵판에 두거나 선을 빼서 손에 쥠). 큐브에 붙어 있으면 누르는 충격이 움직임 시작으로 잡혀서 창이 일찍 시작되고 동작 뒷부분이 잘린다
 - 동작: `shake` `flip` `tap` `double_tap` `rotate` `idle`
 - `idle`: 누른 채로 집어 들기 · 내려놓기 · **책상에 툭 놓기**(두드리기와 제일 헷갈림) · 들고 걷기를 섞는다. 뒤집지는 않는다
 - 윗면: 클래스마다 **두 면 이상**(가능하면 6면) — 큐브 면 번호 스티커 기준
@@ -54,5 +55,31 @@ python collect.py --person seungha --label tap --face 1 --count 40 --audio   # �
 | `label` | 누르고 있을 때만 동작 이름 |
 
 `.json`에는 누름별 시작·끝 시각, 샘플 수, 끊김, 펌웨어 정보, 녹음 시작 시각이 들어간다.
-창 자르기는 여기서 하지 않는다. 시연과 같은 자동 분할 코드로 자른다(3.2, 3.3).
+창 자르기는 여기서 하지 않는다. 시연과 같은 자동 분할 코드(`segment.py`)로 자른다(3.2, 3.3).
 `.wav`는 용량이 커서 git에 올리지 않는다(`.gitignore`). 필요하면 드라이브 링크로 공유한다.
+
+## 5. 창 자르기 (`segment.py`, 3.3)
+
+```bash
+python segment.py                    # data/raw/** → data/windows.npz + 클래스별 잡힘률 표
+python segment.py --acc-thr 0.3      # 잡힘률 90% 밑인 클래스가 있으면 기준값을 바꿔 본다
+```
+
+- 움직임 세기(|‖a‖−1g| > 0.25g 또는 ‖자이로‖ > 60°/s)가 기준을 넘으면 그 앞 0.25초 + 뒤 1.25초 = **1.5초(150샘플)** 창
+- 라벨: 창 시작점이 누른 구간 안이면 그 라벨. 한 누름에서 **첫 창만** (idle은 전부), 누르지 않은 구간의 창은 버림
+- 표의 `잡힘률`이 낮으면 그 클래스는 기준이 높거나 동작이 약한 것 → 기준값을 바꾸거나 다시 찍는다
+- 시연 때도 같은 `Segmenter` 클래스를 쓴다 (`push()` → 창, `pause()`/`resume()`/`cooldown()`)
+
+## 6. 학습 (`train_cnn.py`, 3.6)
+
+```bash
+pip install torch onnx onnxruntime
+python train_cnn.py                  # data/windows.npz → runs/<시각>/
+python train_cnn.py --epochs 80 --width 48 --device cuda
+```
+
+- 1D CNN (Conv 3층 + BatchNorm + 전역 평균 + FC, 약 2.5만 파라미터). 정규화(평균·표준편차)는 모델 안에 들어 있어서 실행 때 따로 안 해도 된다
+- 나누기: **누름 단위**로 묶어서 (사람, 동작)별 70/15/15 — 같은 누름의 창이 학습·시험에 갈라지지 않게
+- 늘리기: 큐브 180° 회전(두 축 부호 뒤집기), 시간 이동 ±8샘플, 크기 0.9~1.1, 잡음. `--no-rot`로 회전 끔
+- 결과 폴더: `model.pt`, `model.onnx`(opset 17, 동적 배치, 출력은 softmax 확률), `metrics.json`(정확도·macro F1·혼동행렬·conf 0.6 거르기 효과·FLOPs), `labels.json`, `calib_val.npy`(INT8 보정용), `test_x.npy`·`test_y.npy`(TensorRT 정밀도별 정확도용)
+- 12/5 가짜 데이터로만 흐름 확인 (ONNX 출력이 PyTorch와 같음, 배치 1·8·32 실행). **실데이터 정확도는 아직 없음**
