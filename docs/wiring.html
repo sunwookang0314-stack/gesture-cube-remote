@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e6e9f2);--mut:light-dark(#4a5368,#9aa3b8);
  --pale:light-dark(#eef2ff,#131a30);--line:light-dark(#d5dcf0,#283152);--panel:light-dark(#ffffff,#0f1427);
- --cob:#1240e0;--red:light-dark(#d4202a,#ff5a5f);--board:light-dark(#0f7d86,#0d6b73);
+ --cob:#1240e0;--bb:light-dark(#f3f0e6,#1b2031);--blue:light-dark(#1d4ed8,#6b8cff);--red:light-dark(#d4202a,#ff5a5f);--board:light-dark(#0f7d86,#0d6b73);
  --c-servo:light-dark(#d9650a,#ff9a3d);--c-buz:light-dark(#7c3aed,#b18cff);--c-led:light-dark(#15803d,#4ade80);
  --c-spk:light-dark(#0e7490,#38bdf8);--c-sw:light-dark(#a16207,#facc15);--c-cds:light-dark(#be185d,#f472b6);
  --c-sda:light-dark(#1d4ed8,#7aa2ff);--c-scl:light-dark(#0f766e,#2dd4bf)}
@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,'Noto S
 h1,h2,h3{font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
 h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:28px;margin-bottom:14px}h3{font-size:17px;margin-bottom:6px}
 .strip{background:var(--cob);color:#fff;padding:22px max(5vw,16px) 20px}
-.strip p{margin:8px 0 0;opacity:.9;max-width:900px}
+.strip p{margin:8px 0 0;opacity:.9;max-width:900px}.strip code{background:rgba(255,255,255,.18);color:#fff}
 .band{padding:clamp(24px,3.4vw,48px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .scroll{overflow-x:auto}
@@ -69,6 +69,7 @@ ol.steps label{cursor:pointer}
 .thin{fill:none;stroke:currentColor;stroke-width:1.6}
 .v5{stroke:var(--red)}.gd{stroke:currentColor}
 .k-servo{stroke:var(--c-servo)}.k-buz{stroke:var(--c-buz)}.k-led{stroke:var(--c-led)}.k-spk{stroke:var(--c-spk)}
+.bbf{fill:var(--bb);stroke:currentColor;stroke-width:1.2}.k-blue{stroke:var(--blue)}
 .k-sw{stroke:var(--c-sw)}.k-cds{stroke:var(--c-cds)}.k-sda{stroke:var(--c-sda)}.k-scl{stroke:var(--c-scl)}
 .dash{stroke-dasharray:7 6}
 .bx{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
@@ -93,138 +94,120 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
 
 <header class="strip">
  <h1>제스처 큐브 리모컨 배선도</h1>
- <p>Arduino UNO 한 대에 큐브(MPU6050), 조도, 스위치, 백업 LED, 부저, 서보, 스피커를 연결해요. 무드등과 마이크, 폰은 Arduino를 거치지 않고 젯슨에 붙어요. 방향성 문서 2.5와 펌웨어 <code>firmware/cube_arduino</code> 기준이에요. 2026-12-06</p>
+ <p>노트북 → 젯슨 → Arduino UNO → 브레드보드 순서로 이어요. 작은 부품은 전부 빵판에 꽂고, 큐브와 서보만 빵판 밖에 있어요. 방향성 문서 2.5와 펌웨어 <code>firmware/cube_arduino</code> 기준이에요. 2026-12-06</p>
 </header>
 
-<section class="hero band" aria-label="전체 배선도">
+<section class="hero band" aria-label="장치 연결">
 <div class="wrap"><figure>
 <div class="scroll">
-<svg viewBox="0 0 1180 740" role="img" aria-label="Arduino UNO 전체 배선: 위쪽 디지털 핀에서 서보 D9, 부저 D8, 백업 LED D6, 스피커 D5·D4·D3, 스위치 D2로, 아래쪽 A0에서 조도센서, A4·A5에서 큐브 MPU6050로 연결. 5V·GND는 빵판 레일로 나눠 주고, 서보 전원만 외부 5V">
- <!-- 외부 5V (서보 전용) -->
- <rect class="ext" x="30" y="14" width="200" height="60" rx="8"/>
- <text class="tt" x="130" y="40" text-anchor="middle">외부 5V 2A</text>
- <text class="ts" x="130" y="60" text-anchor="middle">어댑터 · 보조배터리 (서보 전용)</text>
- <text class="tl" x="62" y="69" style="fill:var(--red)">+</text><text class="tl" x="196" y="69">−</text>
+<svg viewBox="0 0 1180 300" role="img" aria-label="노트북은 USB로 젯슨에, 젯슨은 USB로 Arduino UNO에, Arduino UNO는 점퍼선으로 브레드보드에 연결. 젯슨에는 무드등(BLE), 폰(MQTT), USB 마이크가 붙고, 빵판 밖에는 큐브와 서보가 있음">
+ <path class="w dash gd" d="M130 80C130 14 730 14 730 88" style="stroke-width:1.8"/>
+ <text class="ts" x="430" y="16" text-anchor="middle">데이터 수집 때는 Arduino USB를 노트북에 바로 꽂아요</text>
 
- <!-- 빵판 레일 -->
- <path class="w v5" d="M260 60H1120V690H510"/>
- <path class="w gd" d="M190 74V80H1140V710H540"/>
- <text class="ts" x="1020" y="52" text-anchor="end" style="fill:var(--red)">빵판 5V 레일</text>
- <text class="ts" x="1020" y="98" text-anchor="end">빵판 GND 레일</text>
- <text class="ts" x="222" y="98">공통 GND</text>
- <circle class="dot" cx="190" cy="80" r="4"/>
+ <rect class="bx" x="60" y="84" width="140" height="88" rx="6"/>
+ <path class="bx" d="M40 176H220L208 196H52Z"/>
+ <text class="tt" x="130" y="122" text-anchor="middle">노트북</text>
+ <text class="ts" x="130" y="146" text-anchor="middle">코드 · 수집 · 젯슨 접속</text>
 
- <!-- 위쪽 부품 상자 -->
- <rect class="bx" x="30" y="130" width="200" height="110" rx="8"/>
- <text class="tt" x="130" y="164" text-anchor="middle">서보 SG90</text>
- <text class="ts" x="130" y="186" text-anchor="middle">블라인드 · 신호 D9</text>
- <text class="ts" x="130" y="206" text-anchor="middle">전원은 외부 5V</text>
- <path class="w v5" d="M70 74V130"/>
- <path class="w gd" d="M210 130V80"/><circle class="dot" cx="210" cy="80" r="4"/>
+ <rect x="320" y="92" width="220" height="104" rx="8" fill="#232a36" stroke="#6b7486" stroke-width="1.5"/>
+ <path d="M340 92v-6M360 92v-6M380 92v-6M400 92v-6M420 92v-6M440 92v-6M460 92v-6M480 92v-6M500 92v-6M520 92v-6" stroke="#232a36" stroke-width="3"/>
+ <text class="tt tw" x="430" y="138" text-anchor="middle">젯슨 Orin Nano</text>
+ <text class="ts tw2" x="430" y="162" text-anchor="middle">동작 모델 · LLM · 메인 루프</text>
 
- <rect class="bx" x="270" y="130" width="170" height="110" rx="8"/>
- <text class="tt" x="355" y="164" text-anchor="middle">부저 TMB12A05</text>
- <text class="ts" x="355" y="186" text-anchor="middle">D8 → 트랜지스터</text>
- <text class="ts" x="355" y="206" text-anchor="middle">회로는 아래 카드</text>
- <path class="w v5" d="M290 130V60"/><circle class="dot5" cx="290" cy="60" r="4"/>
- <path class="w gd" d="M310 130V80"/><circle class="dot" cx="310" cy="80" r="4"/>
+ <rect class="brd" x="630" y="92" width="200" height="104" rx="10"/>
+ <rect x="618" y="122" width="22" height="32" rx="3" fill="#9aa3ad"/>
+ <text class="tt tw" x="730" y="138" text-anchor="middle">Arduino UNO</text>
+ <text class="ts tw2" x="730" y="162" text-anchor="middle">센서 읽기 · 서보·부저</text>
 
- <rect class="bx" x="470" y="130" width="120" height="110" rx="8"/>
- <text class="tt" x="530" y="164" text-anchor="middle">백업 LED</text>
- <text class="ts" x="530" y="186" text-anchor="middle">D6 · 220Ω</text>
- <path class="w gd" d="M570 130V80"/><circle class="dot" cx="570" cy="80" r="4"/>
+ <rect class="bbf" x="920" y="84" width="230" height="120" rx="6"/>
+ <path class="w v5" d="M932 96H1138M932 192H1138" style="stroke-width:2"/>
+ <path class="w k-blue" d="M932 104H1138M932 184H1138" style="stroke-width:2"/>
+ <rect x="936" y="112" width="198" height="64" fill="url(#holes)"/>
+ <text class="tt" x="1035" y="140" text-anchor="middle">브레드보드</text>
+ <text class="ts" x="1035" y="162" text-anchor="middle">조도·스위치·LED·부저·스피커</text>
 
- <rect class="bx" x="620" y="130" width="280" height="110" rx="8"/>
- <text class="tt" x="760" y="164" text-anchor="middle">스피커 DFR1173</text>
- <text class="ts" x="760" y="186" text-anchor="middle">음성 안내 · 부품 오면</text>
- <text class="tl" x="680" y="230" text-anchor="middle">RX</text>
- <text class="tl" x="740" y="230" text-anchor="middle">TX</text>
- <text class="tl" x="800" y="230" text-anchor="middle">BUSY</text>
- <path class="w v5" d="M640 130V60"/><circle class="dot5" cx="640" cy="60" r="4"/>
- <path class="w gd" d="M660 130V80"/><circle class="dot" cx="660" cy="80" r="4"/>
+ <path class="w gd" d="M220 140H320M540 140H618M830 140H920"/>
+ <text class="tl" x="270" y="130" text-anchor="middle">USB · SSH</text><text class="tl" x="270" y="158" text-anchor="middle">고정 IP</text>
+ <text class="tl" x="579" y="130" text-anchor="middle">USB</text><text class="tl" x="579" y="158" text-anchor="middle">Serial+전원</text>
+ <text class="tl" x="875" y="130" text-anchor="middle">점퍼선</text><text class="tl" x="875" y="158" text-anchor="middle">12가닥</text>
 
- <rect class="bx" x="930" y="130" width="130" height="110" rx="8"/>
- <text class="tt" x="995" y="164" text-anchor="middle">스위치</text>
- <text class="ts" x="995" y="186" text-anchor="middle">D2 · 수집 때만</text>
- <text class="ts" x="995" y="206" text-anchor="middle">다른 손으로 누름</text>
- <path class="w gd" d="M1040 130V80"/><circle class="dot" cx="1040" cy="80" r="4"/>
-
- <!-- 위쪽 신호선 (D9 D8 D6 | D5 D4 D3 D2) -->
- <path class="w k-servo" d="M560 330V310H200V240"/>
- <path class="w k-buz" d="M590 330V295H400V240"/>
- <path class="w k-led" d="M650 330V280H530V240"/>
- <path class="w k-spk" d="M680 330V240"/>
- <rect class="res" x="675" y="250" width="10" height="24" rx="2"/>
- <text class="tl" x="692" y="266">1kΩ</text>
- <path class="w k-spk" d="M710 330V282H740V240"/>
- <path class="w k-spk" d="M740 330V296H800V240"/>
- <path class="w k-sw" d="M770 330V310H980V240"/>
-
- <!-- Arduino UNO -->
- <rect class="brd" x="300" y="330" width="580" height="170" rx="12"/>
- <rect x="282" y="362" width="30" height="40" rx="3" fill="#9aa3ad"/>
- <rect class="hdr" x="396" y="322" width="448" height="16" rx="2"/>
- <rect class="hdr" x="406" y="492" width="408" height="16" rx="2"/>
- <g class="pinh">
-  <rect x="406" y="326" width="8" height="8"/><rect x="436" y="326" width="8" height="8"/><rect x="466" y="326" width="8" height="8"/><rect x="496" y="326" width="8" height="8"/><rect x="526" y="326" width="8" height="8"/><rect x="556" y="326" width="8" height="8"/><rect x="586" y="326" width="8" height="8"/><rect x="616" y="326" width="8" height="8"/><rect x="646" y="326" width="8" height="8"/><rect x="676" y="326" width="8" height="8"/><rect x="706" y="326" width="8" height="8"/><rect x="736" y="326" width="8" height="8"/><rect x="766" y="326" width="8" height="8"/><rect x="796" y="326" width="8" height="8"/><rect x="826" y="326" width="8" height="8"/>
-  <rect x="416" y="496" width="8" height="8"/><rect x="446" y="496" width="8" height="8"/><rect x="476" y="496" width="8" height="8"/><rect x="506" y="496" width="8" height="8"/><rect x="536" y="496" width="8" height="8"/><rect x="566" y="496" width="8" height="8"/><rect x="596" y="496" width="8" height="8"/><rect x="646" y="496" width="8" height="8"/><rect x="676" y="496" width="8" height="8"/><rect x="706" y="496" width="8" height="8"/><rect x="736" y="496" width="8" height="8"/><rect x="766" y="496" width="8" height="8"/><rect x="796" y="496" width="8" height="8"/>
- </g>
- <g class="tl" text-anchor="middle">
-  <text class="tw2" x="410" y="354">GND</text><text class="tw2" x="440" y="354">13</text><text class="tw2" x="470" y="354">12</text><text class="tw2" x="500" y="354">11</text><text class="tw2" x="530" y="354">10</text>
-  <text class="tw" x="560" y="354" font-weight="600">D9</text><text class="tw" x="590" y="354" font-weight="600">D8</text><text class="tw2" x="620" y="354">7</text>
-  <text class="tw" x="650" y="354" font-weight="600">D6</text><text class="tw" x="680" y="354" font-weight="600">D5</text><text class="tw" x="710" y="354" font-weight="600">D4</text><text class="tw" x="740" y="354" font-weight="600">D3</text><text class="tw" x="770" y="354" font-weight="600">D2</text>
-  <text class="tw2" x="800" y="354">TX1</text><text class="tw2" x="830" y="354">RX0</text>
-  <text class="tw2" x="480" y="484">3.3V</text><text class="tw" x="510" y="484" font-weight="600">5V</text><text class="tw" x="540" y="484" font-weight="600">GND</text><text class="tw2" x="570" y="484">GND</text><text class="tw2" x="600" y="484">VIN</text>
-  <text class="tw" x="650" y="484" font-weight="600">A0</text><text class="tw2" x="680" y="484">A1</text><text class="tw2" x="710" y="484">A2</text><text class="tw2" x="740" y="484">A3</text><text class="tw" x="770" y="484" font-weight="600">A4</text><text class="tw" x="800" y="484" font-weight="600">A5</text>
- </g>
- <text class="tt tw" x="590" y="414" text-anchor="middle" style="font-size:24px">Arduino UNO</text>
- <text class="ts tw2" x="590" y="438" text-anchor="middle">firmware/cube_arduino · Serial 115200</text>
-
- <!-- 젯슨 USB -->
- <rect class="bx" x="30" y="340" width="200" height="82" rx="8"/>
- <text class="tt" x="130" y="372" text-anchor="middle">젯슨 · 노트북</text>
- <text class="ts" x="130" y="394" text-anchor="middle">수집 땐 노트북, 시연 땐 젯슨</text>
- <path class="w gd" d="M230 382H282"/>
- <text class="tl" x="256" y="374" text-anchor="middle">USB</text>
- <text class="ts" x="130" y="444" text-anchor="middle">Serial + Arduino 전원</text>
-
- <!-- 아래 신호선·상자 -->
- <path class="w v5" d="M510 500V690"/><circle class="dot5" cx="510" cy="690" r="4"/>
- <path class="w gd" d="M540 500V710"/><circle class="dot" cx="540" cy="710" r="4"/>
- <path class="w k-cds" d="M650 500V560"/>
- <path class="w k-sda" d="M770 500V540H820V560"/>
- <path class="w k-scl" d="M800 500V520H900V560"/>
-
- <rect class="bx" x="590" y="560" width="140" height="100" rx="8"/>
- <text class="tt" x="660" y="594" text-anchor="middle">조도 CdS</text>
- <text class="ts" x="660" y="616" text-anchor="middle">A0 · 10kΩ 분압</text>
- <path class="w v5" d="M610 660V690"/><circle class="dot5" cx="610" cy="690" r="4"/>
- <path class="w gd" d="M630 660V710"/><circle class="dot" cx="630" cy="710" r="4"/>
-
- <rect class="bxd" x="750" y="560" width="330" height="100" rx="14"/>
- <text class="tl" x="820" y="578" text-anchor="middle">SDA</text><text class="tl" x="900" y="578" text-anchor="middle">SCL</text>
- <text class="tt" x="960" y="604" text-anchor="middle">큐브 · MPU6050 (GY-521)</text>
- <text class="ts" x="960" y="626" text-anchor="middle">1m 4가닥 선 · 주소 0x68</text>
- <path class="w v5" d="M1040 660V690"/><circle class="dot5" cx="1040" cy="690" r="4"/>
- <path class="w gd" d="M1060 660V710"/><circle class="dot" cx="1060" cy="710" r="4"/>
-
- <!-- 범례 -->
- <g transform="translate(40 568)">
-  <path class="w v5" d="M0 8H40"/><text class="ts" x="52" y="12">5V</text>
-  <path class="w gd" d="M0 34H40"/><text class="ts" x="52" y="38">GND</text>
-  <path class="w k-spk" d="M150 8H190"/><text class="ts" x="202" y="12">신호선 (부품마다 색)</text>
-  <circle class="dot" cx="170" cy="34" r="4"/><text class="ts" x="202" y="38">점 = 이어짐, 점 없는 교차 = 안 이어짐</text>
-  <rect class="bxd" x="0" y="56" width="40" height="22" rx="6"/><text class="ts" x="52" y="72">큐브 안에 들어가는 것</text>
- </g>
+ <path class="w dash k-spk" d="M340 196V246M430 196V246"/><path class="w gd" d="M520 196V246"/>
+ <rect class="bxd" x="290" y="246" width="100" height="32" rx="16"/><text class="tl" x="340" y="266" text-anchor="middle">무드등 · BLE</text>
+ <rect class="bxd" x="392" y="246" width="76" height="32" rx="16"/><text class="tl" x="430" y="266" text-anchor="middle">폰 · MQTT</text>
+ <rect class="bx" x="474" y="246" width="92" height="32" rx="16"/><text class="tl" x="520" y="266" text-anchor="middle">USB 마이크</text>
+ <path class="w gd" d="M980 204V246M1090 204V246"/>
+ <rect class="bxd" x="930" y="246" width="100" height="32" rx="16"/><text class="tl" x="980" y="266" text-anchor="middle">큐브 · 1m 선</text>
+ <rect class="ext" x="1036" y="246" width="108" height="32" rx="16"/><text class="tl" x="1090" y="266" text-anchor="middle">서보 · 외부 5V</text>
 </svg>
 </div>
-<figcaption>Arduino 핀 순서는 실물과 같아요(USB가 왼쪽일 때 위쪽 디지털 13→0, 아래쪽 전원·아날로그). 5V·GND 레일은 빵판 위아래 레일을 이어서 쓰고, 서보 빨강선만 외부 5V로 따로 줘요. 외부 전원의 −는 GND 레일에 꼭 연결해요.</figcaption>
+<figcaption>시연 때는 노트북 → 젯슨 → Arduino UNO → 브레드보드 순서로 이어요. 노트북은 젯슨 접속용이에요(USB 고정 IP는 선우 노트북). 점선은 무선이에요. 무드등과 폰은 젯슨과 직접 통신하고, 큐브와 서보만 빵판 밖에 있어요.</figcaption>
 </figure></div>
 </section>
 
 <nav class="scroll" aria-label="섹션">
- <a href="#pins">핀 표</a><a href="#parts">부품별 회로</a><a href="#power">전원</a><a href="#system">젯슨 쪽 연결</a><a href="#order">조립 순서</a><a href="#bom">준비물</a>
+ <a href="#board">빵판 배선</a><a href="#pins">핀 표</a><a href="#parts">부품별 회로</a><a href="#power">전원</a><a href="#order">조립 순서</a><a href="#bom">준비물</a>
 </nav>
+
+<section class="band" id="board"><div class="wrap">
+<h2>Arduino → 빵판 점퍼선</h2>
+<figure><div class="scroll">
+<svg viewBox="0 0 1180 620" role="img" aria-label="Arduino 핀 12개에서 빵판으로 가로 점퍼선: 5V는 빨간 레일, GND는 파란 레일, A0 조도, A4·A5 큐브, D2 스위치, D3·D4·D5 스피커, D6 LED, D8 부저, D9 서보" style="display:block;width:100%;min-width:900px;height:auto">
+ <defs><pattern id="holes" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="3" height="3" fill="#8a8f98" opacity=".35"/></pattern></defs>
+ <text class="tt" x="140" y="26" text-anchor="middle">Arduino UNO</text>
+ <text class="tt" x="660" y="26" text-anchor="middle">브레드보드</text>
+ <text class="tt" x="1050" y="26" text-anchor="middle">빵판 밖</text>
+
+ <rect class="brd" x="40" y="40" width="200" height="550" rx="12"/>
+ <rect class="hdr" x="238" y="52" width="16" height="526" rx="2"/>
+ <rect class="bbf" x="420" y="40" width="480" height="550" rx="6"/>
+ <rect x="480" y="48" width="410" height="534" fill="url(#holes)"/>
+ <path class="w v5" d="M440 48V582" style="stroke-width:3"/><path class="w k-blue" d="M462 48V582" style="stroke-width:3"/>
+ <text class="tb" x="440" y="604" text-anchor="middle" style="fill:var(--red)">+</text><text class="tb" x="462" y="604" text-anchor="middle">−</text>
+
+ <g class="tb tw" text-anchor="end">
+  <text x="228" y="75">5V</text><text x="228" y="119">GND</text><text x="228" y="163">A0</text><text x="228" y="207">A4</text>
+  <text x="228" y="251">A5</text><text x="228" y="295">D2</text><text x="228" y="339">D3</text><text x="228" y="383">D4</text>
+  <text x="228" y="427">D5</text><text x="228" y="471">D6</text><text x="228" y="515">D8</text><text x="228" y="559">D9</text>
+ </g>
+ <g class="pinh"><rect x="242" y="66" width="8" height="8"/><rect x="242" y="110" width="8" height="8"/><rect x="242" y="154" width="8" height="8"/><rect x="242" y="198" width="8" height="8"/><rect x="242" y="242" width="8" height="8"/><rect x="242" y="286" width="8" height="8"/><rect x="242" y="330" width="8" height="8"/><rect x="242" y="374" width="8" height="8"/><rect x="242" y="418" width="8" height="8"/><rect x="242" y="462" width="8" height="8"/><rect x="242" y="506" width="8" height="8"/><rect x="242" y="550" width="8" height="8"/></g>
+ <text class="ts tw2" x="120" y="320" text-anchor="middle">USB는 왼쪽</text>
+
+ <path class="w v5" d="M250 70H440"/><circle class="dot5" cx="440" cy="70" r="5"/>
+ <path class="w gd" d="M250 114H462"/><circle class="dot" cx="462" cy="114" r="5"/>
+ <path class="w k-cds" d="M250 158H640"/>
+ <path class="w k-sda" d="M250 202H950"/><path class="w k-scl" d="M250 246H950"/>
+ <text class="tl" x="700" y="196">SDA</text><text class="tl" x="700" y="240">SCL</text>
+ <path class="w k-sw" d="M250 290H640"/>
+ <path class="w k-spk" d="M250 334H640M250 378H640M250 422H540M580 422H640"/>
+ <path class="w k-led" d="M250 466H540M580 466H640"/>
+ <path class="w k-buz" d="M250 510H540M580 510H640"/>
+ <path class="w k-servo" d="M250 554H950"/>
+ <rect class="res" x="540" y="415" width="40" height="14" rx="2"/><text class="tl" x="560" y="409" text-anchor="middle">1kΩ</text>
+ <rect class="res" x="540" y="459" width="40" height="14" rx="2"/><text class="tl" x="560" y="453" text-anchor="middle">220Ω</text>
+ <rect class="res" x="540" y="503" width="40" height="14" rx="2"/><text class="tl" x="560" y="497" text-anchor="middle">1kΩ</text>
+
+ <rect class="bx" x="640" y="140" width="230" height="36" rx="6"/><text class="tb" x="652" y="163">조도 CdS</text><text class="ts" x="858" y="163" text-anchor="end">＋레일 · 10kΩ로 −레일</text>
+ <rect class="bx" x="640" y="272" width="230" height="36" rx="6"/><text class="tb" x="652" y="295">스위치</text><text class="ts" x="858" y="295" text-anchor="end">반대쪽 다리 −레일</text>
+ <rect class="bx" x="640" y="316" width="230" height="124" rx="6"/>
+ <g class="tl"><text x="652" y="338">BUSY</text><text x="652" y="382">TX</text><text x="652" y="426">RX</text></g>
+ <text class="tb" x="790" y="374" text-anchor="middle">스피커</text><text class="ts" x="790" y="394" text-anchor="middle">VCC ＋ · GND −</text>
+ <rect class="bx" x="640" y="448" width="230" height="36" rx="6"/><text class="tb" x="652" y="471">백업 LED</text><text class="ts" x="858" y="471" text-anchor="end">− 다리 −레일</text>
+ <rect class="bx" x="640" y="492" width="230" height="36" rx="6"/><text class="tb" x="652" y="515">부저 + NPN</text><text class="ts" x="858" y="515" text-anchor="end">부저 ＋레일 · E −레일</text>
+
+ <rect class="bxd" x="950" y="180" width="200" height="88" rx="14"/>
+ <text class="tb" x="1050" y="214" text-anchor="middle">큐브 MPU6050</text>
+ <text class="ts" x="1050" y="236" text-anchor="middle">1m 4가닥 · VCC ＋ · GND −</text>
+ <rect class="ext" x="950" y="430" width="200" height="48" rx="8"/>
+ <text class="tb" x="1050" y="452" text-anchor="middle">외부 5V 2A</text><text class="ts" x="1050" y="470" text-anchor="middle">서보 전용 · 470µF</text>
+ <path class="w v5" d="M1050 478V532"/>
+ <rect class="bx" x="950" y="532" width="200" height="44" rx="8"/>
+ <text class="tb" x="1050" y="559" text-anchor="middle">서보 SG90</text>
+ <path class="w gd" d="M950 568H930V454H950M930 568V572H462"/><circle class="dot" cx="462" cy="572" r="5"/>
+ <text class="tl" x="700" y="566">공통 GND</text>
+</svg></div>
+<figcaption>점퍼선은 전부 가로 한 줄씩이에요. 5V는 빨간(+) 레일, GND는 파란(−) 레일에 꽂고, 부품의 +·−는 각 레일에서 짧은 선으로 받아요. 저항이 그려진 줄은 저항을 거쳐 부품으로 가요. 부품 하나하나의 회로는 아래 '부품별 회로'에 있어요.</figcaption>
+</figure>
+</div></section>
 
 <section class="band" id="pins"><div class="wrap">
 <h2>핀 표</h2>
@@ -373,29 +356,6 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
 </div>
 </div></section>
 
-<section class="band" id="system" style="background:var(--pale)"><div class="wrap">
-<h2>젯슨 쪽 연결</h2>
-<figure><div class="scroll">
-<svg viewBox="0 0 1180 300" role="img" aria-label="젯슨을 가운데 두고 Arduino와 USB 마이크는 USB 선으로, BLE 무드등은 블루투스로, 폰은 Wi-Fi 핫스팟 MQTT로 연결" style="display:block;width:100%;min-width:760px;height:auto">
- <rect class="bx" x="450" y="100" width="280" height="110" rx="10" style="stroke-width:2.5"/>
- <text class="tt" x="590" y="146" text-anchor="middle" style="font-size:20px">젯슨 Orin Nano</text>
- <text class="ts" x="590" y="170" text-anchor="middle">동작 모델 · LLM · 메인 루프 · MQTT 브로커</text>
- <rect class="bx" x="30" y="40" width="250" height="90" rx="8"/>
- <text class="tt" x="155" y="78" text-anchor="middle">Arduino UNO</text><text class="ts" x="155" y="100" text-anchor="middle">큐브 · 조도 · 서보 · 부저 · 스피커</text>
- <rect class="bx" x="30" y="180" width="250" height="80" rx="8"/>
- <text class="tt" x="155" y="214" text-anchor="middle">USB 마이크</text><text class="ts" x="155" y="236" text-anchor="middle">책상 위, 두드리기 소리 (3.5)</text>
- <rect class="bx" x="900" y="40" width="250" height="90" rx="8"/>
- <text class="tt" x="1025" y="78" text-anchor="middle">BLE 무드등</text><text class="ts" x="1025" y="100" text-anchor="middle">전원은 자체 USB · 선 연결 없음</text>
- <rect class="bx" x="900" y="180" width="250" height="80" rx="8"/>
- <text class="tt" x="1025" y="214" text-anchor="middle">폰</text><text class="ts" x="1025" y="236" text-anchor="middle">MQTT 앱 · cube/cmd 보내기</text>
- <path class="w gd" d="M280 85H360V130H450"/><text class="tl" x="366" y="122">USB · /dev/ttyACM0</text>
- <path class="w gd" d="M280 220H360V180H450"/><text class="tl" x="366" y="200">USB 오디오</text>
- <path class="w dash k-spk" d="M730 130H820V85H900"/><text class="tl" x="826" y="122">BLE (bleak)</text>
- <path class="w dash k-spk" d="M730 180H820V220H900"/><text class="tl" x="826" y="200">핫스팟 Wi-Fi · MQTT</text>
-</svg></div>
-<figcaption>무드등과 폰은 선이 없어요(점선은 무선). 인터넷 없이 젯슨과 직접 연결돼요. Wi-Fi와 블루투스가 같은 2.4GHz를 써서, 핫스팟을 켠 상태에서 무드등 반응이 늦어지는지 리허설 때 확인해요.</figcaption>
-</figure>
-</div></section>
 
 <section class="band" id="order"><div class="wrap">
 <h2>조립 순서</h2>
