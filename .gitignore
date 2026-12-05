@@ -26,6 +26,3 @@ build/
 .DS_Store
 .vscode/
 .idea/
-
-# Gesture audio recordings (large; share via drive link)
-gesture/data/**/*.wav
