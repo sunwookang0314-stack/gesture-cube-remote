@@ -2,7 +2,3 @@ pyserial>=3.5
 # --audio로 마이크도 녹음할 때만
 sounddevice>=0.4
 numpy
-# 학습(train_cnn.py)
-torch
-onnx
-onnxruntime
