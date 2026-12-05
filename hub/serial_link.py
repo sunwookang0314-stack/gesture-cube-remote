@@ -4,6 +4,7 @@
     link.start(on_imu)                  # on_imu(t, raw6) — D줄마다 (100Hz), 읽는 스레드에서 불림
     err = link.command("SERVO", 90)     # A,SERVO를 받으면 None, E,SERVO,코드면 "코드", 1초 안에 없으면 "ack_timeout"
     link.light_raw                      # 마지막 L 값 (0~1023, 5Hz)
+    link.voice_playing                  # 마지막 P 값 — 스피커 재생 중이면 True (마이크 인식 멈출 때 씀)
 
 명령은 한 번에 하나만 보낸다 (메인 루프의 처리 스레드 하나만 부름). 응답을 기다리는 동안에도
 읽는 스레드는 계속 D줄을 받으므로 IMU가 끊기지 않는다.
@@ -34,6 +35,7 @@ class SerialLink:
         self.baud, self.ack_timeout = baud, ack_timeout
         self.on_info = on_info or (lambda line: None)    # I·E줄 (기록용)
         self.light_raw = None
+        self.voice_playing = False
         self.imu_ok = threading.Event()
         self._acks = queue.Queue()
         self._lock = threading.Lock()
@@ -85,6 +87,8 @@ class SerialLink:
                 self.on_info(line)
                 if len(p) > 2 and p[1] == "IMU" and p[2] == "ok":
                     self.imu_ok.set()
+            elif p[0] == "P":
+                self.voice_playing = p[1] == "1"
             elif p[0] == "B" or not line:
                 pass
             else:

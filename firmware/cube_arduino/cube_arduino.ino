@@ -9,12 +9,15 @@
     LED(백업 조명)    D6 (PWM)                       ※ 평소 조명은 BLE 무드등 — 이 LED는 BLE가 안 될 때만
     부저(능동)        D8 (트랜지스터 구동 권장)
     서보(블라인드)     D9                             ※ Servo 라이브러리가 D9·D10 PWM을 막으므로 LED를 D10에 두지 않음
+    음성 스피커       D5 → 1kΩ → 스피커 RX, 스피커 TX → D4, BUSY → D3   (DFRobot DFR1173, UART 9600)
+                     ※ D4는 배선만 해 두고 읽지 않음 (SoftwareSerial 수신 인터럽트가 IMU 타이밍을 흔들지 않게)
 
   Serial 115200, 한 줄 = 한 메시지, 맨 앞 머리표로 종류 구분
     Arduino → PC
       D,ms,ax,ay,az,gx,gy,gz   IMU 원시 int16, 100Hz 고정 (±8g / ±1000°/s, 단위 변환은 Python)
       L,값                     조도 0~1023, 5Hz
       B,상태                   스위치 1=누름 0=뗌 (바뀔 때만)
+      P,상태                   스피커 1=재생 중 0=멈춤 (BUSY 핀, 바뀔 때만) — 재생 중엔 마이크 인식을 멈추는 데 씀
       A,대상                   명령 응답(ACK)
       E,대상,이유              오류 (ASCII)
       I,내용                   부팅·상태 정보 (2.6 표에 없는 추가 머리표, 사람이 보는 용도)
@@ -22,12 +25,15 @@
       C,LED,0~100              백업 LED 밝기
       C,SERVO,0~180            서보 각도 (블라인드 열기/닫기 각도는 Python 설정)
       C,BEEP,confirm|alert|off 부저 패턴
+      C,VOICE,1~999|stop       음성 파일 재생(파일 번호) / 멈춤 → A,VOICE (재생 끝은 P,0으로 앎)
+      C,VOL,0~30               스피커 음량
       C,PING                   연결 확인 → A,PING
 
   delay() 금지: 모든 동작은 millis()/micros() 기반 비차단 (부저 패턴 중에도 IMU 100Hz 유지)
 */
 #include <Wire.h>
 #include <Servo.h>
+#include <SoftwareSerial.h>
 
 // ---------------- 핀·설정 ----------------
 const uint8_t PIN_LIGHT = A0;
@@ -35,6 +41,9 @@ const uint8_t PIN_SWITCH = 2;
 const uint8_t PIN_LED = 6;
 const uint8_t PIN_BUZZER = 8;
 const uint8_t PIN_SERVO = 9;
+const uint8_t PIN_VOICE_BUSY = 3;          // 스피커 BUSY: 재생 중 LOW
+const uint8_t PIN_VOICE_RX = 4;            // ← 스피커 TX (읽지 않음)
+const uint8_t PIN_VOICE_TX = 5;            // → 1kΩ → 스피커 RX
 
 const uint8_t MPU_ADDR = 0x68;
 const uint32_t IMU_PERIOD_US = 10000;     // 100Hz
@@ -44,6 +53,7 @@ const uint8_t SERVO_START_ANGLE = 90;     // 전원 켤 때 각도. 실제 열�
 const uint32_t IMU_RETRY_MS = 1000;       // 센서가 빠졌을 때 다시 붙여 보는 간격
 
 Servo blind;
+SoftwareSerial voice(PIN_VOICE_RX, PIN_VOICE_TX);
 
 // ---------------- MPU6050 ----------------
 bool imuOk = false;
@@ -131,6 +141,43 @@ void beepUpdate() {
   digitalWrite(PIN_BUZZER, (patIdx % 2 == 0) ? HIGH : LOW);   // 짝수 칸 = 켜짐
 }
 
+// ---------------- 음성 스피커 (비차단) ----------------
+// DFRobot_SerialMP3 라이브러리는 보낸 뒤 delay(10) + ACK를 최대 1초 기다려서 쓰지 않고, 같은 패킷을 직접 보낸다.
+//   7E 명령 00 02 값H 값L EF   (재생 0x03 파일 번호, 음량 0x06, 멈춤 0x16)
+// SoftwareSerial 송신은 1바이트(약 1ms) 동안 인터럽트를 막으므로 loop 한 바퀴에 1바이트씩만 보냄
+//   → 패킷 하나(7바이트)가 약 7번의 loop에 나뉘어 나가고, IMU 100Hz 주기는 최대 1ms만 흔들림
+const uint8_t VOICE_PLAY = 0x03, VOICE_VOLUME = 0x06, VOICE_STOP = 0x16;
+uint8_t vq[28];                            // 패킷 4개까지
+uint8_t vqHead = 0, vqLen = 0;
+
+bool voiceSend(uint8_t cmd, uint16_t val) {
+  if (vqLen + 7 > sizeof(vq)) return false;
+  const uint8_t p[7] = {0x7E, cmd, 0x00, 0x02, (uint8_t)(val >> 8), (uint8_t)(val & 0xFF), 0xEF};
+  for (uint8_t i = 0; i < 7; i++) vq[(vqHead + vqLen++) % sizeof(vq)] = p[i];
+  return true;
+}
+
+void voiceUpdate() {
+  if (!vqLen) return;
+  voice.write(vq[vqHead]);
+  vqHead = (vqHead + 1) % sizeof(vq);
+  vqLen--;
+}
+
+// BUSY 핀 (디바운스, 바뀔 때만 P줄). 스피커를 안 꽂았으면 풀업 때문에 늘 P,0
+int busyStable = HIGH, busyLast = HIGH;
+uint32_t busyChanged = 0;
+
+void readVoiceBusy() {
+  int r = digitalRead(PIN_VOICE_BUSY);
+  if (r != busyLast) { busyLast = r; busyChanged = millis(); }
+  if (r != busyStable && millis() - busyChanged >= DEBOUNCE_MS) {
+    busyStable = r;
+    Serial.print(F("P,"));
+    Serial.println(busyStable == LOW ? 1 : 0);
+  }
+}
+
 // ---------------- 명령 처리 ----------------
 char cmdBuf[40];
 uint8_t cmdLen = 0;
@@ -176,6 +223,17 @@ void handleCommand(char *line) {
     else if (arg && strcmp(arg, "off") == 0) beepStop();
     else { reply(F("E,"), "BEEP", F("BAD_PATTERN")); return; }
     reply(F("A,"), "BEEP");
+  } else if (strcmp(target, "VOICE") == 0) {
+    bool ok;
+    if (arg && strcmp(arg, "stop") == 0) ok = voiceSend(VOICE_STOP, 0);
+    else if (parseInt(arg, 1, 999, v)) ok = voiceSend(VOICE_PLAY, (uint16_t)v);
+    else { reply(F("E,"), "VOICE", F("RANGE")); return; }
+    if (!ok) { reply(F("E,"), "VOICE", F("QUEUE_FULL")); return; }
+    reply(F("A,"), "VOICE");
+  } else if (strcmp(target, "VOL") == 0) {
+    if (!parseInt(arg, 0, 30, v)) { reply(F("E,"), "VOL", F("RANGE")); return; }
+    if (!voiceSend(VOICE_VOLUME, (uint16_t)v)) { reply(F("E,"), "VOL", F("QUEUE_FULL")); return; }
+    reply(F("A,"), "VOL");
   } else {
     reply(F("E,"), target, F("UNKNOWN_TARGET"));
   }
@@ -224,16 +282,22 @@ void setup() {
   digitalWrite(PIN_BUZZER, LOW);
   blind.attach(PIN_SERVO);
   blind.write(SERVO_START_ANGLE);
+  pinMode(PIN_VOICE_BUSY, INPUT_PULLUP);
+  voice.begin(9600);
+  voice.stopListening();                // 수신 인터럽트 끔 — 보내기만 함
 
   Wire.begin();
   Wire.setClock(100000);                // 큐브까지 1m 선이라 400kHz 대신 기본 100kHz (14바이트 약 1.6ms)
   Wire.setWireTimeout(3000, true);      // 3ms 안에 안 끝나면 버스 리셋 — 접촉 불량에 멈추지 않게 (2.5)
 
-  Serial.println(F("I,BOOT,cube_arduino v1"));
+  Serial.println(F("I,BOOT,cube_arduino v2"));
   imuStart();
   swStable = swLast = digitalRead(PIN_SWITCH);
   Serial.print(F("B,"));
   Serial.println(swStable == LOW ? 1 : 0);
+  busyStable = busyLast = digitalRead(PIN_VOICE_BUSY);
+  Serial.print(F("P,"));
+  Serial.println(busyStable == LOW ? 1 : 0);
   nextImu = micros();
 }
 
@@ -241,6 +305,8 @@ void loop() {
   readCommands();
   readSwitch();
   beepUpdate();
+  readVoiceBusy();
+  voiceUpdate();
 
   // IMU 100Hz: 예정 시각 기준으로 다음 시각을 잡아 평균 주기를 정확히 10ms로 유지
   uint32_t now = micros();

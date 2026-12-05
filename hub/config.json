@@ -20,6 +20,11 @@
 
   "dial": {"deg_per_step": 1.8, "sign": 1, "rot_dps": 20, "deadband_dps": 5, "stop_sec": 2.0, "start_wait_sec": 5.0, "send_hz": 10},
 
+  "voice": {"enabled": false, "volume": 20,
+            "files": {"set_mode:study": 1, "set_mode:sleep": 2, "set_mode:away": 3, "set_light": 4, "change_light": 4, "dial_end": 4, "light_off": 12,
+                      "set_blind:open": 5, "set_blind:close": 6, "start_timer": 7, "stop_timer": 8,
+                      "timer_end": 9, "fail": 10, "already": 11}},
+
   "mqtt_topics": {"cmd": "cube/cmd", "mode": "cube/mode", "alert": "cube/alert", "log": "cube/log"},
   "log_dir": "hub/logs"
 }

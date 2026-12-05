@@ -19,10 +19,10 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | 파일 | 하는 일 |
 |---|---|
 | `main.py` | 메인 루프. 입력 큐(명령 > 이벤트 > 동작, P3), 4.4-A 규칙, `execute`, 초기화·점검, 키보드·대본 입력 |
-| `serial_link.py` | Arduino Serial(2.6). 읽는 스레드 하나가 머리표별로 나눔, `command()`는 ACK·`E`·1초 시간 초과를 돌려줌 |
+| `serial_link.py` | Arduino Serial(2.6). 읽는 스레드 하나가 머리표별로 나눔, `command()`는 ACK·`E`·1초 시간 초과를 돌려줌. `voice_playing`은 마지막 `P` 줄 (스피커 재생 중이면 True — 소리 인식 쪽에서 씀) |
 | `dial.py` | 다이얼(3.4). 가속도로 구한 '위' 방향 기준 회전 적분 → 밝기, 끝 조건 3개 |
 | `fakes.py` | 가짜 Arduino(IMU 100Hz, 돌리기·뒤집기 흉내)·무드등·MQTT, `run_turn` 대역(선우 `llm/rules.py` 정답 규칙) |
-| `config.json` | 포트, 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도 등 — 젯슨에서는 여기만 바꿈 |
+| `config.json` | 포트, 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도, 스피커(`voice`) 등 — 젯슨에서는 여기만 바꿈 |
 | `demo_scenes.txt` | 시연 장면 2~10 대본 (+ 자동 확인 P5) |
 
 로그: `hub/logs/<시각>.jsonl` (git 제외) — 입력, context, 호출·ACK·ms, 보고, LLM ms·전체 ms (P9, 9장 측정에 씀)
@@ -52,6 +52,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | P8 조도·시각 범주 | `brightness`, `time_of_day` (`dark_below`, `night_from_hour`…) |
 | P9 JSONL 로그 | `Hub.log` |
 | 다이얼 전송 초당 10번, 값 바뀔 때만, 끝날 때 한 번 더 | `tick`, `finish_dial` |
+| 음성 스피커 (2.8): 턴 결과 → `voice.files` 번호 → `C,VOICE` (`voice.enabled`가 false면 안 보냄) | `voice_key`, `Hub.speak`, 타이머 끝은 `tick` |
 
 ## 확인한 것 (12/6, 부품 없이)
 
