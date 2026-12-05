@@ -29,3 +29,4 @@ build/
 
 # Gesture audio recordings (large; share via drive link)
 gesture/data/**/*.wav
+hub/logs/
