@@ -99,6 +99,9 @@ class Hub:
         self.pending_since = None
         self.dial = Dial(cfg["dial"], on_end=lambda reason: self.put(PRIO_EVENT, ("dial_end", reason)))
         self.dial_sent, self.dial_sent_at = None, 0.0
+        self.dial_open = False                # 다이얼을 시작했고 아직 마무리(finish_dial) 안 함
+        self.dial_ok_level = 0                # 다이얼 중 마지막으로 쓰기에 성공한 밝기
+        self.applied = {}                     # 이번 턴에 장치에 실제로 적용된 값 (부분 실패 때도 상태에 반영)
         params = inspect.signature(run_turn).parameters
         self.turn_kw = {"timer_default_sec": cfg["timer_default_sec"]} if "timer_default_sec" in params else {}
         Path(log_path).parent.mkdir(parents=True, exist_ok=True)
@@ -160,8 +163,9 @@ class Hub:
         elif kind == "event" and val == "idle_check":
             if self.state["light"] > 0 and self.state["mode"] != "sleep" and not self.dial.active:
                 self.turn(event="idle_check")
-        elif kind == "dial_end":
-            self.finish_dial(report=True, reason=val)
+        elif kind == "dial_end":                                  # 이미 마무리했으면(명령이 먼저 처리) 무시
+            if self.dial_open:
+                self.finish_dial(report=True, reason=val)
 
     def on_gesture(self, ev):
         g, conf = ev["gesture"], float(ev.get("conf", 1.0))
@@ -176,6 +180,8 @@ class Hub:
             if g == "tap" and self.dial.end("tap"):
                 self.finish_dial(report=True, reason="tap")
             return
+        if self.dial_open:                                        # 다이얼은 끝났는데 종료 이벤트가 아직 큐에 있음
+            self.finish_dial(report=True, reason=getattr(self.dial, "reason", "still"))
         self.last_action = self.clock()
         echo(f"▶ 동작 {g} ({conf:.2f})")
         self.turn(gesture=g, conf=round(conf, 2), t_in=ev.get("t"))
@@ -183,8 +189,9 @@ class Hub:
     def on_command(self, text):
         self.log("command", text=text)
         echo(f"▶ 폰 명령: {text}")
-        if self.dial.active and self.dial.end("command"):        # P4: 다이얼을 먼저 끝내고(보고 없이) 명령 처리
-            self.finish_dial(report=False)
+        if self.dial_open:                                        # P4: 다이얼을 먼저 끝내고(보고 없이) 명령 처리
+            self.dial.end("command")                              # IMU 스레드가 이미 끝냈어도(종료 이벤트가 큐에 대기) 여기서 마무리
+            self.finish_dial(report=False, reason="command")      # → 큐의 dial_end는 나중에 무시됨
         self.last_action = self.clock()
         had_pending = self.state["pending"]
         self.turn(command=text)
@@ -192,17 +199,33 @@ class Hub:
             self.state["pending"] = None
 
     def finish_dial(self, report, reason=None):
-        level = self.dial.level
-        err = self.light.set(level)                               # 3.4: 마지막 값은 반드시 한 번 더
+        if not self.dial_open:
+            return
+        self.dial_open = False
+        want = self.dial.level
+        err = self.light.set(want)                                # 3.4: 마지막 값은 반드시 한 번 더
+        if not err:
+            self.dial_ok_level = want
+        level = self.dial_ok_level                                # 실패하면 마지막으로 성공한 밝기가 실제 상태
         self.state["light"] = level
         if level == 0:
             self.state["pending"] = None
         self.dial_sent = None
-        echo(f"   다이얼 끝 ({reason or '명령'}) → 밝기 {level}" + (f" (전송 실패 {err})" if err else ""))
-        self.log("dial_end", reason=reason, level=level, error=err)
-        if report:                                                # L13: event dial_end로 LLM이 한 문장
-            echo("▶ 이벤트 dial_end")
-            self.turn(event="dial_end")
+        echo(f"   다이얼 끝 ({reason}) → 밝기 {level}" + (f" (원하던 {want} 전송 실패: {err})" if err else ""))
+        self.log("dial_end", reason=reason, level=level, want=want, error=err)
+        if not report:
+            return
+        if err:                                                   # 실패는 LLM 없이 그대로 알림 (성공처럼 말하지 않게)
+            self.say(f"무드등이 응답하지 않아 밝기를 {level}에서 멈췄어요.", kind="dial_fail", error=err)
+            return
+        echo("▶ 이벤트 dial_end")                                # L13: event dial_end로 LLM이 한 문장
+        self.turn(event="dial_end")
+
+    def say(self, text, kind, voice="fail", **kw):
+        """LLM을 거치지 않는 보고 (장치 실패 등). 폰 cube/log + 화면 + 스피커(2.8) + 로그."""
+        self.mqtt.publish(self.topics["log"], text)
+        echo(f"   말: {text}")
+        self.log(kind, say=text, voice=self.speak(voice), **kw)
 
     # ---------- LLM 한 턴 ----------
     def context(self, gesture=None, conf=None, event=None):
@@ -238,6 +261,7 @@ class Hub:
         if self.rec is not None:
             self.rec.paused = True                                  # P2 뒷부분: LLM·ACK 끝날 때까지
         t0 = time.time()
+        self.applied = {}
         try:
             out = self.run_turn(ctx, command, self.execute, **self.turn_kw)
         except Exception as e:                                      # LLM 서버가 죽어도 루프는 계속
@@ -247,13 +271,15 @@ class Hub:
         all_ok = bool(calls) and all(r["ok"] for _, _, r in calls)
         for k in ("mode", "light", "blind", "pending", "mapping"):
             self.state[k] = out["state"][k]
+        self.state.update(self.applied)                             # 부분 실패: 실제로 바뀐 조명·블라인드는 반영
         if event == "idle_check" and any(n == "notify_phone" and r["ok"] for n, _, r in calls):
             self.state["pending"], self.pending_since = "light_off", self.clock()   # P5
         if self.state["light"] == 0:
             self.state["pending"] = None
         if any(n == "start_dial" and r["ok"] for n, _, r in calls):
             self.dial.start(self.state["light"])
-            self.dial_sent = self.state["light"]
+            self.dial_sent = self.dial_ok_level = self.state["light"]
+            self.dial_open = True
         beep = self.link.command("BEEP", "confirm") if all_ok else "skip"   # P6: 호출이 모두 성공한 턴만 1번
         voice = self.speak("fail" if out.get("failed") else "dial_end" if event == "dial_end" else voice_key(calls))
         if self.rec is not None:
@@ -283,12 +309,21 @@ class Hub:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
                 err = self.light.set(new["light"])                  # 색은 그대로 (2.7)
+                if not err:
+                    self.applied["light"] = new["light"]
             elif name == "set_blind":
                 err = self.link.command("SERVO", self.cfg["servo_angle"][args["state"]])
+                if not err:
+                    self.applied["blind"] = args["state"]
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
-                err = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
-                err = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]]) or err
+                lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
+                if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
+                    self.applied["light"] = self.live["light"] = p["light"]
+                serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
+                if not serr:
+                    self.applied["blind"] = self.live["blind"] = p["blind"]
+                err = lerr or serr
                 if not err:
                     if m == "away":
                         self.timer_end = None
@@ -324,7 +359,8 @@ class Hub:
         if self.dial.active:                                        # 3.4: 초당 최대 send_hz번, 값이 바뀔 때만
             lvl = self.dial.level
             if lvl != self.dial_sent and time.monotonic() - self.dial_sent_at >= 1 / self.cfg["dial"]["send_hz"]:
-                self.light.set(lvl)
+                if not self.light.set(lvl):
+                    self.dial_ok_level = lvl
                 self.dial_sent, self.dial_sent_at = lvl, time.monotonic()
         if self.state["pending"] and self.pending_since and now - self.pending_since >= self.cfg["pending_timeout_min"] * 60:
             self.state["pending"] = None                            # P5: 10분 지나면 지움
@@ -338,7 +374,9 @@ class Hub:
 
 
 # ---------------- 초기화·점검 (8장 0번) ----------------
-def reset_and_check(hub, llm_real):
+def reset_and_check(hub, llm_real, fallback=()):
+    """fallback: 실물을 쓰려 했는데 모듈이 없어 대역으로 바뀐 것 → 시연 준비가 안 된 것이므로 FAIL.
+    대역을 직접 고른 경우(--fake, --light fake 등)만 대역 결과를 통과로 친다."""
     cfg, rows = hub.cfg, []
 
     def row(name, ok, detail=""):
@@ -352,13 +390,17 @@ def reset_and_check(hub, llm_real):
     row("Arduino 연결 (PING)", err is None, f"{getattr(hub.link, 'port', '?')}" + (f" {err}" if err else ""))
     imu_ev = getattr(hub.link, "imu_ok", None)
     row("IMU (I,IMU,ok)", imu_ev is None or imu_ev.is_set(), "가짜" if imu_ev is None else "")
-    conn = getattr(hub.light, "connect", None)
-    err = conn() if conn else None
-    err = err or hub.light.set(0)
-    row("무드등 연결·끄기", err is None, err or type(hub.light).__name__)
+    if "light" in fallback:
+        row("무드등 연결·끄기", False, "hub/light.py가 없어 가짜 무드등으로 바뀜 — 실물 점검 안 됨")
+    else:
+        conn = getattr(hub.light, "connect", None)
+        err = conn() if conn else None
+        err = err or hub.light.set(0)
+        row("무드등 연결·끄기", err is None, err or type(hub.light).__name__)
     err = hub.link.command("SERVO", cfg["servo_angle"]["open"])
     row("블라인드 열기 (SERVO ACK)", err is None, err or "")
-    hub.link.command("BEEP", "off")
+    err = hub.link.command("BEEP", "off")
+    row("부저 끄기 (BEEP ACK)", err is None, err or "")
     if cfg.get("voice", {}).get("enabled"):
         err = hub.link.command("VOL", cfg["voice"]["volume"])
         row("음성 스피커 음량 (VOL ACK)", err is None, err or f"{cfg['voice']['volume']}/30")
@@ -369,9 +411,22 @@ def reset_and_check(hub, llm_real):
                 row("LLM 서버", r.status == 200, url)
         except Exception as e:
             row("LLM 서버", False, f"{url} {type(e).__name__} — llama-server를 -m 로컬 경로로 먼저 띄우기")
+    elif "llm" in fallback:
+        row("LLM", False, "llm/agent.py가 없어 규칙 대역으로 바뀜 — 실물 점검 안 됨")
     else:
-        row("LLM", True, "규칙 대역 (llm/rules.py)")
-    row("MQTT", True, type(hub.mqtt).__name__)
+        row("LLM", True, "규칙 대역 (직접 고름)")
+    if "gestures" in fallback:
+        row("동작 인식", False, "gesture/realtime.py가 없어 키보드로 바뀜 — 실물 점검 안 됨")
+    if "mqtt" in fallback:
+        row("MQTT", False, "hub/mqtt_link.py가 없어 가짜 MQTT로 바뀜 — 실물 점검 안 됨")
+    elif type(hub.mqtt).__name__ == "FakeMQTT":
+        row("MQTT", True, "가짜 (직접 고름)")
+    else:                                                          # 찬희 mqtt_link: connected 속성 또는 is_connected()
+        f = getattr(hub.mqtt, "is_connected", None)
+        conn = f() if callable(f) else getattr(hub.mqtt, "connected", None)
+        row("MQTT 브로커 연결", conn is True,
+            "" if conn else ("연결 안 됨 — mosquitto 실행·주소 확인" if conn is False
+                             else "연결 상태를 알 수 없음 (mqtt_link에 connected 속성 필요)"))
     now = datetime.now()
     row("젯슨 시각", now.year >= 2026, f"{now:%Y-%m-%d %H:%M} → {hub.time_of_day()} (젯슨은 부팅 때 시계가 밀림, 틀리면 sudo date -s)")
     raw = hub.link.light_raw
@@ -457,6 +512,7 @@ def main():
                                                        a.light or "fake", a.mqtt or "fake")
     from hub import fakes
 
+    fallback = set()                         # 실물을 쓰려다 모듈이 없어 대역으로 바뀐 것 (--check에서 FAIL)
     # 동작 인식 (선우)
     rec = None
     if (a.gestures or "model") == "model":
@@ -465,6 +521,7 @@ def main():
             rec = GR()
         else:
             echo("!! gesture/realtime.py가 아직 없음 → 동작은 키보드로 (--gestures keys)")
+            fallback.add("gestures")
     # 판단 (선우)
     run_turn, llm_real = fakes.rules_run_turn, False
     if (a.llm or "agent") == "agent":
@@ -473,6 +530,7 @@ def main():
             run_turn, llm_real = rt, True
         else:
             echo("!! llm/agent.py가 아직 없음 → LLM 대신 정답 규칙(llm/rules.py)으로")
+            fallback.add("llm")
     # Arduino
     fake_serial = None
     if (a.serial or cfg["serial_port"]) == "fake":
@@ -488,19 +546,21 @@ def main():
     if light is None:
         if backend == "module":
             echo("!! hub/light.py가 아직 없음 → 가짜 무드등")
+            fallback.add("light")
         light = fake_light = fakes.FakeLight(log=echo)
     # MQTT (찬희)
     mqtt = load("mqtt_link") if (a.mqtt or "module") == "module" else None
     if mqtt is None:
         if (a.mqtt or "module") == "module":
             echo("!! hub/mqtt_link.py가 아직 없음 → 가짜 MQTT (폰 명령은 키보드 '> 문장')")
+            fallback.add("mqtt")
         mqtt = fakes.FakeMQTT(log=echo)
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
     link.start(hub.on_imu)
     mqtt.start(hub.on_phone)
-    ok = reset_and_check(hub, llm_real)
+    ok = reset_and_check(hub, llm_real, fallback)
     if a.check:
         link.close()
         sys.exit(0 if ok else 1)

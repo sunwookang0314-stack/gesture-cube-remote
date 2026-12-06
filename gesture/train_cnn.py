@@ -81,6 +81,33 @@ def split_groups(d, seed, frac=(0.70, 0.15, 0.15)):
     return np.array([part[g] for g in d["groups"].tolist()])
 
 
+def check_split(d, part):
+    """① train·val·test가 하나라도 비면 멈춤 (지표가 NaN이 됨)  ② 다른 세트끼리 같은 원시 샘플을 쓰는 창이 없는지."""
+    n = {k: int((part == k).sum()) for k in ("train", "val", "test")}
+    if min(n.values()) == 0:
+        by = defaultdict(set)
+        for g, p, l in zip(d["groups"].tolist(), d["person"].tolist(), d["label"].tolist()):
+            by[(p, l)].add(g)
+        short = {f"{p}·{l}": len(gs) for (p, l), gs in sorted(by.items()) if len(gs) < 3}
+        raise SystemExit(f"빈 세트가 있음 {n} — 누름 단위로 나누므로 (사람, 동작)마다 잡힌 누름이 3개 이상 있어야 val·test에 들어감.\n"
+                         f"누름이 3개 미만인 조합: {short or '없음 (전체 데이터가 너무 적음)'} → 더 모은 뒤 segment.py부터 다시")
+    if "i_start" not in d:
+        print("주의: windows.npz에 i_start가 없음(예전 segment.py) — 세트 간 샘플 겹침 검사를 못 함. segment.py를 다시 돌린다")
+        return
+    win = int(d["win"]) if "win" in d else d["X"].shape[1]
+    spans = defaultdict(list)
+    for s, i, p in zip(d["src"].tolist(), d["i_start"].tolist(), part.tolist()):
+        spans[s].append((i, i + win - 1, p))
+    bad = []
+    for s, sp in spans.items():
+        sp.sort()
+        for (a0, a1, ap), (b0, b1, bp) in zip(sp, sp[1:]):
+            if b0 <= a1 and ap != bp:
+                bad.append(f"{s} 샘플 {b0}~{a1} ({ap}·{bp})")
+    if bad:
+        raise SystemExit(f"세트끼리 원시 샘플이 겹치는 창 {len(bad)}쌍: {bad[:3]} … → segment.py 최신판으로 다시 자른다")
+
+
 ROTS = [np.ones(6, np.float32)] + [np.array(s * 2, np.float32) for s in ([1, -1, -1], [-1, 1, -1], [-1, -1, 1])]
 
 
@@ -192,6 +219,7 @@ def main():
     if len(present) < len(classes):
         print("주의: 데이터에 없는 클래스:", [classes[i] for i in range(len(classes)) if i not in present])
     part = split_groups(d, args.seed)
+    check_split(d, part)
     X, y = d["X"], d["y"]
     tr, va, te = (part == "train"), (part == "val"), (part == "test")
     print(f"창 {len(y)}개 → train {tr.sum()} / val {va.sum()} / test {te.sum()} · 장치 {device}")
