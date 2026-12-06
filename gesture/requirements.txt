@@ -2,7 +2,10 @@ pyserial>=3.5
 # --audio로 마이크도 녹음할 때만
 sounddevice>=0.4
 numpy
-# 학습(train_cnn.py)
+# 학습·TensorRT 준비 (train.py, prep_trt.py, roofline.py, realtime.py 노트북 실행)
 torch
 onnx
 onnxruntime
+# roofline.py --plot 그림만
+matplotlib
+# 젯슨의 tensorrt는 JetPack에 들어 있다 (bench_trt.py, trt_run.py). pip로 깔지 않는다
