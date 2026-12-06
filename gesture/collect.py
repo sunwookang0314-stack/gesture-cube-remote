@@ -127,12 +127,25 @@ def check(ser, actuators):
         elif f[0] == "E":
             stats["err"].append(",".join(f))
     rate = stats["D"] / 5
+    imu_err = [e for e in stats["err"] if e.startswith("E,IMU")]
     print(f"\nIMU {rate:.1f}Hz (목표 {IMU_HZ}) · 끊김 {stats['gaps']} · 가속도 크기 {last['acc_g']}g (가만히 두면 약 1.0) · "
           f"자이로 최대 {last['gyro_dps']}°/s · 조도 {last['light']} · 스위치 {last['sw']}")
     print("ACK:", stats["ack"] or "없음", "| 오류:", stats["err"] or "없음")
-    ok = abs(rate - IMU_HZ) < 3 and "PING" in stats["ack"] and last["acc_g"] and 0.8 < last["acc_g"] < 1.2
-    print("점검 통과" if ok else "점검 실패 — 위 값을 확인한다 (가속도가 1g가 아니면 측정 범위·배선 확인)")
-    return ok
+    # README 2절 통과 기준: 약 100Hz, 끊김 0, IMU 읽기 오류 없음, 가만히 1g, PING 응답
+    fails = []
+    if abs(rate - IMU_HZ) >= 3:
+        fails.append(f"IMU {rate:.1f}Hz")
+    if stats["gaps"]:
+        fails.append(f"끊김 {stats['gaps']}")
+    if imu_err:
+        fails.append(f"IMU 읽기 오류 {len(imu_err)}")
+    if not (last["acc_g"] and 0.8 < last["acc_g"] < 1.2):
+        fails.append(f"가속도 {last['acc_g']}g")
+    if "PING" not in stats["ack"]:
+        fails.append("PING 응답 없음")
+    print("점검 통과" if not fails else "점검 실패: " + ", ".join(fails)
+          + " — 끊김·읽기 오류면 큐브 선 접촉, 가속도가 1g가 아니면 측정 범위·배선 확인")
+    return not fails
 
 
 def collect(ser, info, args):
@@ -146,8 +159,11 @@ def collect(ser, info, args):
     audio = Audio(base.with_suffix(".wav")) if args.audio else None
 
     light, sw, seg, active, presses, events = None, 0, 0, False, [], []
+    valid = 0                                   # IMU 샘플이 들어온 누름만 셈
     n_d, gaps, bad, prev_ms, last_flush = 0, 0, 0, None, time.time()
     done_at, t_start = None, time.time()
+    if not any(i.startswith("I,IMU,ok") for i in info):
+        print("! IMU가 준비되지 않았다 (I,IMU,ok 없음) — 큐브 선을 확인한다. IMU 샘플이 없는 누름은 세지 않는다.")
     print(f"\n[{args.person}] {args.label} · 윗면 {args.face} · {args.count}번. 스위치를 누른 채로 동작하고 떼세요. (Ctrl+C로 중단)\n")
     try:
         while done_at is None or time.time() < done_at:
@@ -165,6 +181,8 @@ def collect(ser, info, args):
                         gaps += 1
                     prev_ms = ms
                     n_d += 1
+                    if active:
+                        presses[-1]["n"] += 1
                     w.writerow([f"{now:.4f}", ms, *v, light if light is not None else "", sw,
                                 seg if active else 0, args.label if active else ""])
                 elif p[0] == "L":
@@ -174,15 +192,21 @@ def collect(ser, info, args):
                     if new == 1 and sw == 0 and done_at is None:          # 다 모은 뒤 꼬리 2초 동안의 누름은 기록 안 함
                         seg += 1
                         active = True
-                        presses.append({"seg": seg, "t_start": round(now, 4), "ms_start": prev_ms})
+                        presses.append({"seg": seg, "t_start": round(now, 4), "ms_start": prev_ms, "n": 0})
                     elif new == 0 and active:
                         active = False
                         pr = presses[-1]
                         pr.update(t_end=round(now, 4), ms_end=prev_ms, sec=round(now - pr["t_start"], 2))
-                        note = " ← 너무 짧음, 확인" if pr["sec"] < 0.2 else (" ← 김 (창은 1.5초)" if pr["sec"] > 4 else "")
-                        print(f"  {seg:>3}/{args.count} {args.label} {pr['sec']:.2f}s{note}")
-                        if seg >= args.count:
-                            done_at = now + TAIL_SEC
+                        if pr["n"] == 0:                                 # IMU가 빠졌거나 끊긴 동안 누름
+                            pr["ok"] = False
+                            print(f"  ✗ {args.label} {pr['sec']:.2f}s — IMU 샘플 0개, 안 셈 (큐브 선 확인 후 다시)")
+                        else:
+                            pr["ok"] = True
+                            valid += 1
+                            note = " ← 너무 짧음, 확인" if pr["sec"] < 0.2 else (" ← 김 (창은 1.5초)" if pr["sec"] > 4 else "")
+                            print(f"  {valid:>3}/{args.count} {args.label} {pr['sec']:.2f}s · {pr['n']}샘플{note}")
+                            if valid >= args.count:
+                                done_at = now + TAIL_SEC
                     sw = new
                 elif p[0] in ("E", "I", "A"):
                     events.append({"t": round(now, 4), "line": ",".join(p)})
@@ -209,11 +233,17 @@ def collect(ser, info, args):
             "audio": audio.close() if audio else None, "created": stamp,
         }
         base.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-        done = sum(1 for p in presses if "t_end" in p)
-        print(f"\n저장: {base.with_suffix('.csv')} · 누름 {done}/{args.count} · IMU {n_d}샘플 · "
-              f"끊김 {gaps} · 깨진 줄 {bad}")
+        skipped = sum(1 for p in presses if p.get("ok") is False)
+        print(f"\n저장: {base.with_suffix('.csv')} · 누름 {valid}/{args.count}"
+              + (f" (IMU 없는 누름 {skipped}번 뺌)" if skipped else "")
+              + f" · IMU {n_d}샘플 · 끊김 {gaps} · 깨진 줄 {bad}")
         if gaps or bad:
             print("끊김·깨진 줄이 있다 — 선 접촉과 USB를 확인한다. 많으면 이 파일은 다시 모은다.")
+    ok = n_d > 0 and valid >= args.count
+    if not ok:
+        print("수집 실패: " + ("IMU 샘플을 하나도 못 받음 — 큐브 선·펌웨어 확인" if n_d == 0
+                              else f"유효한 누름 {valid}/{args.count}") + " → 이 동작은 다시 모은다")
+    return ok
 
 
 def main():
@@ -235,7 +265,8 @@ def main():
     try:
         if args.check:
             sys.exit(0 if check(ser, args.actuators) else 1)
-        collect(ser, info, args)
+        if not collect(ser, info, args):
+            sys.exit(1)
     finally:
         ser.close()
 
