@@ -14,7 +14,8 @@
 
 시연(메인 루프)에서는:
     seg = Segmenter()
-    for t, raw6 in 스트림:  w = seg.push(t, raw6);  if w: 분류 → idle 아니면 seg.pause() … LLM·ACK 끝나면 seg.resume()
+    for t, raw6 in 스트림:  w = seg.push(t, raw6);  if w: 분류 → idle 아니면 seg.cooldown(); seg.pause() … LLM·ACK 끝나면 seg.resume()
+    (쿨다운 1.5초는 인식한 때부터 셈. resume은 멈춤만 풂 → 1.5초와 LLM·ACK 끝 둘 다 지나야 새 창, 3.3)
 """
 import argparse
 import csv
@@ -54,8 +55,10 @@ def motion(u, acc_thr=ACC_THR_G, gyro_thr=GYRO_THR_DPS):
 class Segmenter:
     """스트리밍 분할기. push()에 샘플을 하나씩 넣으면, 창이 완성될 때 dict를 돌려준다.
 
-    돌려주는 것: {"x": (150,6) float32 단위 변환값, "t_start", "t_trigger", "t_end": 각 샘플의 t, "i_trigger": 몇 번째 샘플}
-    창이 끝나기 전에는 새 시작점을 찾지 않는다 (창끼리 안 겹침).
+    돌려주는 것: {"x": (150,6) float32 단위 변환값, "t_start", "t_trigger", "t_end": 각 샘플의 t,
+                 "i_start", "i_trigger", "i_end": 몇 번째 샘플}
+    창끼리 원시 샘플을 나눠 쓰지 않는다: 새 창의 첫 샘플(시작점 − 0.25초)이 앞 창의 마지막 샘플보다 뒤여야 시작점으로 받음
+    → 같은 샘플이 학습·테스트 양쪽 창에 들어가는 일이 없음
     """
 
     def __init__(self, acc_thr=ACC_THR_G, gyro_thr=GYRO_THR_DPS, pre=PRE, win=WIN):
@@ -66,6 +69,7 @@ class Segmenter:
         self.trigger = None
         self.blocked_until = -1               # 이 샘플 번호까지는 새 시작점 무시 (쿨다운)
         self.paused = False                   # LLM 응답·ACK 기다리는 중 (3.3)
+        self.last_end = -1                    # 마지막으로 돌려준 창의 마지막 샘플 번호
 
     def cooldown(self, sec=COOLDOWN_SEC):
         """idle이 아닌 동작을 인식했을 때: sec초 동안 새 창 무시."""
@@ -74,10 +78,10 @@ class Segmenter:
     def pause(self):
         self.paused = True
 
-    def resume(self, cooldown_sec=COOLDOWN_SEC):
-        """LLM 응답과 ACK가 끝나면 호출. 쿨다운은 resume 시점부터 다시 셈 (둘 다 지나야 새 창, 3.3)."""
+    def resume(self):
+        """LLM 응답과 ACK가 끝나면 호출. 멈춤만 푼다 — 쿨다운은 인식한 때(cooldown)부터 센 것 그대로 (3.3).
+        ACK까지 3초 걸렸으면 1.5초는 이미 지났으므로 바로 다음 동작을 받는다."""
         self.paused = False
-        self.cooldown(cooldown_sec)
 
     def push(self, t, raw6):
         self.i += 1
@@ -87,10 +91,13 @@ class Segmenter:
             self.left -= 1
             if self.left == 0:
                 ts = [b[0] for b in self.buf]
+                self.last_end = self.i
                 return {"x": np.stack([b[1] for b in self.buf]), "t_start": ts[0], "t_trigger": self.trigger[0],
-                        "t_end": ts[-1], "i_trigger": self.trigger[1]}
+                        "t_end": ts[-1], "i_start": self.i - self.win + 1, "i_trigger": self.trigger[1], "i_end": self.i}
             return None
         if self.paused or self.i <= self.blocked_until or len(self.buf) <= self.pre:
+            return None
+        if self.i - self.pre <= self.last_end:            # 이 샘플에서 시작하면 앞 창과 샘플이 겹침
             return None
         if motion(u, self.acc_thr, self.gyro_thr):
             self.trigger = (t, self.i)
@@ -127,7 +134,7 @@ def segment_file(csv_path, acc_thr, gyro_thr):
 
 
 def build(raw_dir, acc_thr, gyro_thr):
-    X, y, groups, person, face, label, t0, src = [], [], [], [], [], [], [], []
+    X, y, groups, person, face, label, t0, src, i0 = [], [], [], [], [], [], [], [], []
     stats = defaultdict(Counter)
     files = sorted(Path(raw_dir).glob("*/*.csv"))
     if not files:
@@ -141,10 +148,13 @@ def build(raw_dir, acc_thr, gyro_thr):
             y.append(CLASSES.index(meta["label"]))
             groups.append(f"{f.relative_to(raw_dir)}#{w['seg']}")      # 같은 누름에서 나온 창은 한 그룹 (분할 누출 방지)
             person.append(meta["person"]); face.append(meta["face"]); label.append(meta["label"])
-            t0.append(w["t_start"]); src.append(str(f.relative_to(raw_dir)))
+            t0.append(w["t_start"]); src.append(str(f.relative_to(raw_dir))); i0.append(w["i_start"])
+    if not X:                                  # 잡힌 창이 하나도 없음 → 표만 보여 주고 끝 (main)
+        return None, stats
     return (dict(X=np.stack(X).astype(np.float32), y=np.array(y, dtype=np.int64), groups=np.array(groups),
                  person=np.array(person), face=np.array(face, dtype=np.int64), label=np.array(label),
-                 t_start=np.array(t0), src=np.array(src), classes=np.array(CLASSES),
+                 t_start=np.array(t0), src=np.array(src), i_start=np.array(i0, dtype=np.int64),
+                 win=np.array(WIN), classes=np.array(CLASSES),
                  config=np.array(json.dumps({"hz": HZ, "win": WIN, "pre": PRE, "acc_thr_g": acc_thr,
                                              "gyro_thr_dps": gyro_thr, "units": "g, deg/s"}))), stats)
 
@@ -158,7 +168,6 @@ def main():
     args = ap.parse_args()
 
     data, stats = build(args.raw, args.acc_thr, args.gyro_thr)
-    np.savez_compressed(args.out, **data)
     print(f"기준: 가속도 {args.acc_thr}g · 자이로 {args.gyro_thr}°/s\n")
     print(f"{'동작':<11}{'누름':>6}{'잡힘':>6}{'잡힘률':>8}{'창':>6}{'구간 밖':>8}{'추가 창 버림':>12}{'끊김':>6}")
     for c in CLASSES:
@@ -169,6 +178,10 @@ def main():
         flag = "  ← 기준이 높음?" if rate < 90 else ""
         print(f"{c:<11}{s['presses']:>6}{s['caught']:>6}{rate:>7.0f}%{s['windows']:>6}{s['dropped_outside']:>8}"
               f"{s['dropped_extra']:>12}{s['imu_gaps']:>6}{flag}")
+    if data is None:
+        raise SystemExit("\n잡힌 창이 0개라 저장하지 않음 — 위 표의 누름 수가 0이면 수집(collect.py의 IMU 샘플·누름)을, "
+                         "누름은 있는데 잡힘이 0이면 기준값(--acc-thr, --gyro-thr)을 낮춰 본다")
+    np.savez_compressed(args.out, **data)
     per = Counter(zip(data["person"].tolist(), data["label"].tolist()))
     print("\n사람 × 동작 창 수:", dict(sorted(per.items())))
     print(f"\n저장: {args.out} — 창 {len(data['y'])}개, 모양 {data['X'].shape}")
