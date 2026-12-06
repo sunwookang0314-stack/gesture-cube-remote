@@ -3,7 +3,7 @@
 큐브 동작 · 폰 명령 · 이벤트 → LLM 한 턴 → 장치 실행·ACK → 보고 (방향성 문서 1장, 4.4-A P1~P9, 3.3, 3.4, 7장, 8장 0번)
 
 ```bash
-pip install pyserial numpy
+pip install pyserial numpy 'paho-mqtt>=2,<3'
 python hub/main.py --fake                                  # 부품·모델 없이, 키보드로 동작·명령
 python hub/main.py --fake --script hub/demo_scenes.txt     # 시연 8장 2~10번 자동 재생
 python hub/main.py --check                                 # 초기화·점검만 (시연 8장 0번)
@@ -13,7 +13,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 
 부품마다 따로 가짜로 바꿀 수 있다: `--serial fake` `--gestures keys` `--llm rules` `--light fake` `--mqtt fake`.
 팀원 모듈이 아직 없으면 경고를 찍고 가짜로 돈다. **단 `--check`에서는 그렇게 대역으로 바뀐 부품을 FAIL로 표시**한다 (직접 고른 대역만 통과).
-`--check`는 PING·IMU·무드등 연결·서보 ACK·부저 ACK·LLM 서버·MQTT 브로커 연결·시각·조도를 보고, 하나라도 FAIL이면 끝나는 코드 1. 키보드 입력 목록은 `python hub/main.py -h`.
+`--check`는 PING·IMU·무드등 연결·서보 ACK·부저 ACK·LLM 서버·MQTT 브로커 연결과 명령 구독·시각·조도를 보고, 하나라도 FAIL이면 끝나는 코드 1. 키보드 입력 목록은 `python hub/main.py -h`.
 
 ## 파일
 
@@ -21,6 +21,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 |---|---|
 | `main.py` | 메인 루프. 입력 큐(명령 > 이벤트 > 동작, P3), 4.4-A 규칙, `execute`, 초기화·점검, 키보드·대본 입력 |
 | `serial_link.py` | Arduino Serial(2.6). 읽는 스레드 하나가 머리표별로 나눔, `command()`는 ACK·`E`·1초 시간 초과를 돌려줌 |
+| `mqtt_link.py` | 브로커 연결과 재연결, 폰 명령 구독, 결과 발행 |
 | `dial.py` | 다이얼(3.4). 가속도로 구한 '위' 방향 기준 회전 적분 → 밝기, 끝 조건 3개 |
 | `fakes.py` | 가짜 Arduino(IMU 100Hz, 돌리기·뒤집기 흉내)·무드등·MQTT, `run_turn` 대역(선우 `llm/rules.py` 정답 규칙) |
 | `config.json` | 포트, 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도 등 — 젯슨에서는 여기만 바꿈 |
@@ -38,6 +39,22 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
 
 `execute(name, args)`는 장치만 움직이고 ACK를 확인해 성공 `None` / 실패 이유를 돌려준다. 검증(`validate`)과 도구 결과(`tool_result`)는 `run_turn`이 만든다.
+
+## 폰과 MQTT 연결 확인
+
+Mosquitto를 실행한 뒤 `config.json`의 `mqtt`에 브로커 주소, 포트, 계정을 맞춘다. 기본은 같은 장치에서 실행하는 `127.0.0.1:1883`, 계정 `cube`다. 인증을 쓰는 브로커에서는 아래처럼 실행할 터미널에서 `CUBE_MQTT_PASS`를 설정한다(bash·zsh). 익명 접속을 허용한 테스트 브로커에서는 `mqtt.user`를 `""`로 비운다.
+
+```bash
+printf 'MQTT 비밀번호: '
+IFS= read -rs CUBE_MQTT_PASS
+printf '\n'
+export CUBE_MQTT_PASS
+
+python hub/main.py --check --serial fake --gestures keys --llm rules --light fake
+python hub/main.py --serial fake --gestures keys --llm rules --light fake
+```
+
+폰은 같은 네트워크에서 브로커를 띄운 장치의 IP와 1883 포트로 접속한다. `cube/log`를 구독하고 `cube/cmd`에 일반 텍스트 `불 꺼줘`를 Retain 없이 보낸다. 메인 루프에 `폰 명령: 불 꺼줘`가 출력되고 폰 앱에 보고 문장이 오면 양방향 연결이 된 것이다. 토픽을 바꾸려면 `mqtt_topics`를 수정한다.
 
 ## 4.4-A 규칙이 어디 있나
 
@@ -62,4 +79,4 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 - 다이얼: **뒤집은 큐브도 같은 방향으로 돌리면 밝기가 같은 쪽으로**, tap·폰 명령·5초 무회전으로 끝남
 - 실패: 서보 ACK 없음 → "블라인드가 응답하지 않아요"(부저 없음), 무드등 끊김 → "무드등이 연결돼 있지 않아요"
 - 실제 `serial_link` 경로: 가상 시리얼 포트의 가짜 Arduino로 `I,IMU` 대기, PING·SERVO ACK 확인
-- **아직 안 한 것**: 실물 Arduino, 진짜 LLM(`llm/agent.py`), 무드등 BLE, MQTT 브로커. 다이얼 감도(`deg_per_step` 1.8 = 반 바퀴에 0→100)와 방향(`sign`)은 실물에서 맞춤
+- **아직 안 한 것**: 실물 Arduino, 진짜 LLM(`llm/agent.py`), 무드등 BLE. 다이얼 감도(`deg_per_step` 1.8 = 반 바퀴에 0→100)와 방향(`sign`)은 실물에서 맞춤

@@ -20,6 +20,7 @@
 
   "dial": {"deg_per_step": 1.8, "sign": 1, "rot_dps": 20, "deadband_dps": 5, "stop_sec": 2.0, "start_wait_sec": 5.0, "send_hz": 10},
 
+  "mqtt": {"host": "127.0.0.1", "port": 1883, "user": "cube"},
   "mqtt_topics": {"cmd": "cube/cmd", "mode": "cube/mode", "alert": "cube/alert", "log": "cube/log"},
   "log_dir": "hub/logs"
 }
