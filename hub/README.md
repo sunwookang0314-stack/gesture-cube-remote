@@ -12,7 +12,8 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 ```
 
 부품마다 따로 가짜로 바꿀 수 있다: `--serial fake` `--gestures keys` `--llm rules` `--light fake` `--mqtt fake`.
-팀원 모듈이 아직 없으면 경고를 찍고 가짜로 돈다. 키보드 입력 목록은 `python hub/main.py -h`.
+팀원 모듈이 아직 없으면 경고를 찍고 가짜로 돈다. **단 `--check`에서는 그렇게 대역으로 바뀐 부품을 FAIL로 표시**한다 (직접 고른 대역만 통과).
+`--check`는 PING·IMU·무드등 연결·서보 ACK·부저 ACK·LLM 서버·MQTT 브로커 연결·시각·조도를 보고, 하나라도 FAIL이면 끝나는 코드 1. 키보드 입력 목록은 `python hub/main.py -h`.
 
 ## 파일
 
@@ -34,7 +35,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | 동작 인식 (선우) | `gesture/realtime.py` | `GestureRecognizer().push(raw6)` → `None` 또는 `{"gesture", "conf", "t"}` (idle·낮은 conf도 돌려주면 화면 로그에 찍음). `.paused`는 메인 루프가 LLM·ACK 동안 True. 1.5초 쿨다운은 rec 안에서 |
 | LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐 |
 | 무드등 (찬희) | `hub/light.py` | 모듈 함수 `set(level, color=None)` → `None` 또는 이유 문자열, 있으면 `connect()`. `color`는 RGB 3개(config `mode_color`), `None`이면 지금 색 유지. **백업 LED는 메인 루프가 처리**(`config.json`의 `light_backend: "serial"` → `C,LED`) |
-| MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)` |
+| MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
 
 `execute(name, args)`는 장치만 움직이고 ACK를 확인해 성공 `None` / 실패 이유를 돌려준다. 검증(`validate`)과 도구 결과(`tool_result`)는 `run_turn`이 만든다.
 
@@ -45,7 +46,9 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | P1 idle·conf 0.6 미만 무시 | `Hub.on_gesture` |
 | P2 쿨다운 | rec 안(1.5초) + `rec.paused`(LLM·ACK·부저 끝날 때까지) |
 | P3 한 번에 하나, 명령 먼저, 대화 기록 없음 | 우선순위 큐 + 처리 스레드 하나, 턴마다 context 새로 |
-| P4 다이얼 중 동작은 LLM에 안 보냄, tap = 끝, 명령 오면 보고 없이 끝 | `on_gesture`, `on_command`, `finish_dial` |
+| P4 다이얼 중 동작은 LLM에 안 보냄, tap = 끝, 명령 오면 보고 없이 끝 | `on_gesture`, `on_command`, `finish_dial` — 다이얼 종료 이벤트가 큐에 남아 있어도 명령보다 먼저 마무리하고, 큐의 종료 이벤트는 무시 (`dial_open`) |
+| 장치 일부만 성공 (예: 공부 모드에서 조명 OK·서보 실패) | `execute`가 성공한 장치 값을 `applied`에 모아 턴 뒤 상태에 반영 → 다음 "불 꺼줘"가 실제로 끔 |
+| 다이얼 마지막 쓰기 실패 | 마지막으로 성공한 밝기를 상태로 두고, LLM 없이 "무드등이 응답하지 않아 밝기를 N에서 멈췄어요" (`Hub.say`) |
 | P5 자동 확인 60분, 1시간에 1번, pending 지우기(명령 1개·10분·조명 0) | `tick`, `turn`, `on_command` |
 | P6 부저: 호출이 모두 성공한 턴만 confirm 1번, 타이머 끝 alert | `turn`, `tick` |
 | P7 타이머 기본값 | `execute` (`timer_default_sec`) |
