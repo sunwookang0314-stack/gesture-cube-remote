@@ -31,6 +31,7 @@
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
 | 12/7 | 승하 | 젯슨 인터넷 없을 때용 파이썬 패키지 `jetson/wheels/`(aarch64·py3.10, jinja2 포함) + `install_wheels.sh` — 레포 scp하면 같이 감 | `jetson/` |
+| 12/7 | 승하 | 젯슨 점검·설치를 선우 일정표에 맞춤: 블루투스 검사 빼기, 인터넷 없으면 멈추지 않고 오프라인 모드(파이썬은 wheels), Arduino 포트 전부·`/dev/serial/by-id` 이름 출력(`imu_port`용) | `jetson/` |
 
 ## 0. 역할 분담
 
@@ -114,7 +115,7 @@
 - [ ] 받는 날: 도커로 시연 LLM 서버 띄우기 (`jetson/README.md` '시연 LLM 서버') → `python hub/main.py --check`
 - [x] ~~선우: jetson_kit에 `SHA256SUMS` 넣기~~ → `make_kit.py`가 이미 만듦 (PR #12 선우 리뷰)
 
-- [ ] 젯슨 블루투스 BLE 지원 확인 (`bluetoothctl`)
+- [x] ~~젯슨 블루투스 BLE 지원 확인~~ → LED 램프로 바꿔서 필요 없음, 점검에서도 뺌 (12/7)
 - [ ] TensorRT 엔진 빌드, FP32(TF32 끔) / FP16 / INT8 × 배치 1·8·32·128 지연시간·정확도
 - [ ] LLM 튜닝 전후 재채점 (모델 2개 × 3조건 = 6회), 토큰/초
 - [ ] LLM + 동작 모델 동시 실행 메모리
