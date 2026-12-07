@@ -173,7 +173,7 @@
 | `I` | Arduino → Jetson | `I,BOOT,cube_arduino v1` / `I,IMU,ok,who=0x68` | 부팅·센서 상태 정보 (구현하면서 추가). Python은 기록만 하고 판단에 안 씀 |
 
 - **MPU6050 측정 범위는 ±8g / ±1000°/s로 설정** (기본 ±2g / ±250°/s는 흔들기에서 쉽게 한계에 닿음). 단위 변환: 가속도 4096 = 1g, 자이로 32.8 = 1°/s
-- MPU6050 내부 필터(DLPF) 44Hz + 샘플 분주 100Hz → 100Hz 샘플에서 앨리어싱 방지
+- MPU6050 내부 필터(DLPF) 44Hz로 앨리어싱 방지, 센서 갱신은 **1kHz(SMPLRT_DIV 0)** → Arduino가 10ms마다 읽을 때 늘 1ms 안의 새 값 (100Hz로 두면 센서 시계와 Arduino 시계가 어긋나 같은 값 두 번·건너뛰기가 생기고 끊김 검사로 안 보임)
 - I2C는 **100kHz** (큐브까지 1m 선이라 400kHz 대신) — 14바이트 읽기 약 1.6ms. `Wire.setWireTimeout(3ms)`로 접촉 불량에 안 멈추고, 센서가 빠지면 `E,IMU,READ_FAIL` 후 1초마다 다시 붙여 봄(자동 복구)
 - 포트를 열면 UNO가 리셋됨 → Python은 `I,IMU` 줄을 받을 때까지 기다린 뒤 시작
 - **Arduino 쪽은 `delay()` 금지, `millis()` 기반 비차단 방식** — 부저 패턴을 `delay()`로 만들면 그동안 IMU 데이터가 끊겨 동작 창이 깨짐 (11주차 BLINK가 `delay(150)` 반복이었음)

@@ -83,13 +83,19 @@ class Hub:
         self.last_action = self.clock()
         self.last_idle_check = None
         self.pending_since = None
-        self.dial = Dial(cfg["dial"], on_end=lambda reason: self.put(PRIO_EVENT, ("dial_end", reason)))
+        self.dial = Dial(cfg["dial"], on_end=lambda reason, gen: self.put(PRIO_EVENT, ("dial_end", (gen, reason))))
+        self.dial_session = 0                 # 지금(또는 마지막) 다이얼 세션 번호 — 옛 세션의 dial_end는 무시
+        self.dial_closed_at = 0.0             # 다이얼을 마무리한 시각(time.time). 이보다 먼저 감지된 동작은 버림
         self.dial_sent, self.dial_sent_at = None, 0.0
         self.dial_open = False                # 다이얼을 시작했고 아직 마무리(finish_dial) 안 함
         self.dial_ok_level = 0                # 다이얼 중 마지막으로 쓰기에 성공한 밝기
         self.applied = {}                     # 이번 턴에 장치에 실제로 적용된 값 (부분 실패 때도 상태에 반영)
         params = inspect.signature(run_turn).parameters
-        self.turn_kw = {"timer_default_sec": cfg["timer_default_sec"]} if "timer_default_sec" in params else {}
+        self.turn_kw = {}                     # 선우 run_turn이 받는 것만 넘김
+        if "timer_default_sec" in params:
+            self.turn_kw["timer_default_sec"] = cfg["timer_default_sec"]
+        if "url" in params and cfg.get("llm_url"):
+            self.turn_kw["url"] = cfg["llm_url"].rstrip("/")
         Path(log_path).parent.mkdir(parents=True, exist_ok=True)
         self.logf = open(log_path, "a", encoding="utf-8")
         self.log_path = log_path
@@ -149,13 +155,20 @@ class Hub:
         elif kind == "event" and val == "idle_check":
             if self.state["light"] > 0 and self.state["mode"] != "sleep" and not self.dial.active:
                 self.turn(event="idle_check")
-        elif kind == "dial_end":                                  # 이미 마무리했으면(명령이 먼저 처리) 무시
-            if self.dial_open:
-                self.finish_dial(report=True, reason=val)
+        elif kind == "dial_end":                                  # 이미 마무리했거나(명령이 먼저 처리) 옛 세션이면 무시
+            gen, reason = val
+            if self.dial_open and gen == self.dial_session:
+                self.finish_dial(report=True, reason=reason)
+            else:
+                self.log("dial_end_stale", gen=gen, session=self.dial_session, reason=reason)
 
     def on_gesture(self, ev):
         g, conf = ev["gesture"], float(ev.get("conf", 1.0))
-        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active)
+        t_det = ev.get("t")
+        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, infer_ms=ev.get("infer_ms"))
+        if t_det is not None and not self.dial_open and t_det < self.dial_closed_at:   # 다이얼 중(돌리는 손)에 감지된 늦은 결과
+            echo(f"   ({g} — 다이얼 중 감지라 무시)")
+            return
         if g == "idle":                                           # P1
             echo(f"   (idle {conf:.2f} — 무시)")
             return
@@ -188,6 +201,11 @@ class Hub:
         if not self.dial_open:
             return
         self.dial_open = False
+        self.dial_closed_at = time.time()
+        if self.rec is not None:                                  # 다이얼 동안 멈춰 둔 인식을 풀고 1.5초 쉼 (선우 realtime.py 약속)
+            self.rec.paused = False
+            if hasattr(self.rec, "hold"):
+                self.rec.hold()
         want = self.dial.level
         err = self.light.set(want)                                # 3.4: 마지막 값은 반드시 한 번 더
         if not err:
@@ -263,12 +281,12 @@ class Hub:
         if self.state["light"] == 0:
             self.state["pending"] = None
         if any(n == "start_dial" and r["ok"] for n, _, r in calls):
-            self.dial.start(self.state["light"])
+            self.dial_session = self.dial.start(self.state["light"])
             self.dial_sent = self.dial_ok_level = self.state["light"]
             self.dial_open = True
         beep = self.link.command("BEEP", "confirm") if all_ok else "skip"   # P6: 호출이 모두 성공한 턴만 1번
         if self.rec is not None:
-            self.rec.paused = False
+            self.rec.paused = self.dial_open                        # 다이얼 중엔 계속 멈춤 → finish_dial에서 풂
         say = out["say"]
         self.mqtt.publish(self.topics["log"], say)                  # 7장 cube/log: 판단 이유·보고
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
