@@ -300,7 +300,9 @@ class Hub:
             self.dial_sent = self.dial_ok_level = self.state["light"]
             self.dial_open = True
         beep = self.link.command("BEEP", "confirm") if all_ok else "skip"   # P6: 호출이 모두 성공한 턴만 1번
-        voice = self.speak("fail" if out.get("failed") else "dial_end" if event == "dial_end" else voice_key(calls, out["say"]))
+        steps = out.get("steps") or []                              # 선우 agent: 단계별 모델 출력·서버 ms·실패 이유
+        failed = out.get("failed") or any(st.get("error") for st in steps)   # LLM 요청 실패도 실패 음성
+        voice = self.speak("fail" if failed else "dial_end" if event == "dial_end" else voice_key(calls, out["say"]))
         if self.rec is not None:
             self.rec.paused = self.dial_open                        # 다이얼 중엔 계속 멈춤 → finish_dial에서 풂
         say = out["say"]
@@ -308,7 +310,7 @@ class Hub:
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
         self.log("turn", ctx=ctx, command=command, calls=[[n, a, r] for n, a, r in calls], say=say,
-                 llm_ms=out.get("ms"), loop_ms=loop_ms, beep=beep, voice=voice, state=dict(self.state))
+                 llm_ms=out.get("ms"), loop_ms=loop_ms, beep=beep, voice=voice, state=dict(self.state), steps=steps)
 
     def speak(self, key):
         """음성 스피커 (2.5·3.6): 결과 종류 → 미리 녹음한 파일 번호 → C,VOICE. 꺼져 있거나 파일이 없으면 None."""
@@ -437,7 +439,7 @@ def reset_and_check(hub, llm_real, fallback=()):
     else:
         row("LLM", True, "규칙 대역 (직접 고름)")
     if "gestures" in fallback:
-        row("동작 인식", False, "gesture/realtime.py가 없어 키보드로 바뀜 — 실물 점검 안 됨")
+        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(gesture/out/model.onnx, 젯슨 엔진)이 없어 키보드로 바뀜 — 실물 점검 안 됨")
     if "mqtt" in fallback:
         row("MQTT", False, "hub/mqtt_link.py가 없어 가짜 MQTT로 바뀜 — 실물 점검 안 됨")
     elif type(hub.mqtt).__name__ == "FakeMQTT":
@@ -539,7 +541,11 @@ def main():
     if (a.gestures or "model") == "model":
         GR = load("gesture.realtime", "GestureRecognizer")
         if GR:
-            rec = GR()
+            try:
+                rec = GR()
+            except Exception as e:           # 모델 파일(gesture/out/model.onnx, 젯슨 엔진)이 아직 없음 등
+                echo(f"!! 동작 모델을 못 염 ({type(e).__name__}: {e}) → 동작은 키보드로")
+                fallback.add("gestures")
         else:
             echo("!! gesture/realtime.py가 아직 없음 → 동작은 키보드로 (--gestures keys)")
             fallback.add("gestures")
