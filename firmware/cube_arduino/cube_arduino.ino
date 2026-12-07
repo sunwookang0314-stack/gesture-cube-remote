@@ -67,7 +67,9 @@ int mpuWhoAmI() {
 bool mpuInit() {
   bool ok = mpuWrite(0x6B, 0x01)     // PWR_MGMT_1: 깨우기, 자이로 X축 PLL 클럭(내부 8MHz보다 안정)
          && mpuWrite(0x1A, 0x03)     // CONFIG: DLPF 44Hz — 100Hz 샘플의 앨리어싱 방지
-         && mpuWrite(0x19, 0x09)     // SMPLRT_DIV: 1kHz / (1+9) = 100Hz
+         && mpuWrite(0x19, 0x00)     // SMPLRT_DIV 0: 센서 값을 1kHz로 갱신 → 10ms마다 읽을 때 늘 1ms 안의 새 값
+                                     //   (100Hz로 두면 센서 시계와 Arduino 시계가 조금만 어긋나도 같은 값을 두 번 읽거나 하나를 건너뜀,
+                                     //    ms 칸은 Arduino 시각이라 끊김 검사에도 안 잡힘)
          && mpuWrite(0x1B, 0x10)     // GYRO_CONFIG: ±1000°/s (2.6)
          && mpuWrite(0x1C, 0x10);    // ACCEL_CONFIG: ±8g (2.6)
   return ok;

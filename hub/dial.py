@@ -22,24 +22,28 @@ class Dial:
         self.sign = cfg["sign"]
         self.rot_dps, self.deadband = cfg["rot_dps"], cfg["deadband_dps"]
         self.stop_sec, self.start_wait = cfg["stop_sec"], cfg["start_wait_sec"]
-        self.on_end = on_end                  # on_end(reason) — IMU 읽는 스레드에서 불림
+        self.on_end = on_end                  # on_end(reason, gen) — IMU 읽는 스레드에서 불림
         self._lock = threading.Lock()
         self.active = False
         self.level = 0
+        self.gen = 0                          # 다이얼 세션 번호. 늦게 온 옛 세션의 종료가 새 세션을 끝내지 않게
 
     def start(self, level):
+        """새 세션 시작. 세션 번호를 돌려준다."""
         with self._lock:
+            self.gen += 1
             self.level_f = float(level)
             self.level = int(level)
             self.up = None
             self.t_last = self.t_start = None
             self.last_rot = None
             self.active = True
+            return self.gen
 
-    def end(self, reason):
-        """끝내기. 이미 끝났으면 False (두 군데서 동시에 끝내도 한 번만 처리되게)."""
+    def end(self, reason, gen=None):
+        """끝내기. 이미 끝났거나 gen이 지금 세션이 아니면 False (두 군데서 동시에 끝내도 한 번만 처리되게)."""
         with self._lock:
-            if not self.active:
+            if not self.active or (gen is not None and gen != self.gen):
                 return False
             self.active = False
             self.reason = reason
@@ -48,6 +52,7 @@ class Dial:
     def push(self, t, raw6):
         if not self.active:
             return
+        gen = self.gen                        # 이 샘플을 처리하는 동안 새 세션이 시작돼도 옛 세션 기준으로 끝냄
         acc = np.asarray(raw6[:3], dtype=float) / ACC_LSB_PER_G
         gyr = np.asarray(raw6[3:], dtype=float) / GYRO_LSB_PER_DPS
         if self.t_last is None:
@@ -72,5 +77,5 @@ class Dial:
             reason = "no_rotation"
         else:
             return
-        if self.end(reason):
-            self.on_end(reason)
+        if self.end(reason, gen):
+            self.on_end(reason, gen)
