@@ -92,6 +92,7 @@ class Hub:
         self.busy = False
         self.stopped = False
         self.skew = 0.0                       # 'skip'으로 시계 앞당기기 (시험용)
+        self.turn_t0 = None                   # 지금 턴의 입력 시각 (time.time) — 호출 로그 at_ms 기준
         self.force_tod = None
         self.state = initial_state()
         self.timer_end = None
@@ -180,7 +181,8 @@ class Hub:
     def on_gesture(self, ev):
         g, conf = ev["gesture"], float(ev.get("conf", 1.0))
         t_det = ev.get("t")
-        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, infer_ms=ev.get("infer_ms"))
+        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, got=round(time.time(), 3),   # got-t = 인식 대기(창 채우기+추론)
+                 infer_ms=ev.get("infer_ms"))
         if t_det is not None and not self.dial_open and t_det < self.dial_closed_at:   # 다이얼 중(돌리는 손)에 감지된 늦은 결과
             echo(f"   ({g} — 다이얼 중 감지라 무시)")
             return
@@ -280,6 +282,7 @@ class Hub:
         if self.rec is not None:
             self.rec.paused = True                                  # P2 뒷부분: LLM·ACK 끝날 때까지
         t0 = time.time()
+        self.turn_t0 = t_in or t0
         self.applied = {}
         try:
             out = self.run_turn(ctx, command, self.execute, **self.turn_kw)
@@ -310,7 +313,8 @@ class Hub:
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
         self.log("turn", ctx=ctx, command=command, calls=[[n, a, r] for n, a, r in calls], say=say,
-                 llm_ms=out.get("ms"), loop_ms=loop_ms, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+                 llm_ms=out.get("ms"), loop_ms=loop_ms, t_in=t_in, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+        self.turn_t0 = None
 
     def speak(self, key):
         """음성 스피커 (2.5·3.6): 결과 종류 → 미리 녹음한 파일 번호 → C,VOICE. 꺼져 있거나 파일이 없으면 None."""
@@ -366,7 +370,8 @@ class Hub:
             _, self.live = tool_result(name, args, self.live, timer_default_sec=self.cfg["timer_default_sec"])
         echo(f"   {'✓' if not err else '✗'} {name}{json.dumps(args, ensure_ascii=False) if args else '()'}"
              f"  {ms}ms" + (f"  ({err})" if err else ""))
-        self.log("call", name=name, args=args, error=err, ms=ms)
+        at_ms = round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None   # 입력(동작 감지·명령)부터 이 장치 ACK까지
+        self.log("call", name=name, args=args, error=err, ms=ms, at_ms=at_ms)
         return err
 
     # ---------- 시간으로 생기는 일 ----------

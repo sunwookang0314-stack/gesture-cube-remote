@@ -29,6 +29,17 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 
 로그: `hub/logs/<시각>.jsonl` (git 제외) — 입력, context, 호출·ACK·ms, 보고, LLM ms·전체 ms (P9, 9장 측정에 씀)
 
+### 측정 정리 (9장)
+
+```bash
+python hub/report_logs.py hub/logs/20261210-*.jsonl --tegra tegrastats_loop.log --md report_1210.md --json report_1210.json
+```
+
+허브 로그(+ tegrastats)를 보고서용 표로 바꾼다. 전체 루프 응답 시간(입력 종류별 중앙값·p90), 동작 → 무드등 ACK(인식 대기·LLM·장치로 나눔), LLM 단계별 서버 시간, 동작 인식 `infer_ms`, 장치 ACK, 전력·메모리(대기 / 허브 실행 중 / LLM 추론 중), 함수 호출 로그 예시(R1·R2 증빙)까지 나온다.
+- 전력 구간을 나누려면 **tegrastats를 허브보다 먼저 켜고 허브를 끈 뒤에 끈다** (앞뒤가 '대기'). 젯슨 시간대는 자동으로 맞춤(`--tz-offset 9`로 고정 가능)
+- 측정 때는 `skip`(시계 앞당기기)을 쓰지 않는다 — 시각이 어긋남
+- 로그 필드: `gesture`의 `got - t` = 인식 대기, `call`의 `at_ms` = 입력부터 그 장치 ACK까지, `turn`의 `loop_ms`·`llm_ms`·`steps`
+
 ## 팀원 모듈과 맞춘 모양 (선우 문서 0절)
 
 | 모듈 | 위치 | 모양 |
