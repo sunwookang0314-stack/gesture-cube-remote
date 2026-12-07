@@ -59,11 +59,12 @@ def initial_state():
     return {"mode": "none", "light": 0, "blind": "open", "pending": None, "mapping": dict(DEFAULT_MAPPING)}
 
 
-def voice_key(calls):
-    """턴 결과 → config voice.files 키. 실패가 있으면 fail, 호출 없이 말만 했으면 already,
-    아니면 마지막 호출 (타이머 끄고 수면 모드 → set_mode:sleep). 인자 하나짜리는 '이름:값'도 먼저 찾아봄."""
+def voice_key(calls, say=""):
+    """턴 결과 → config voice.files 키. 실패가 있으면 fail, 마지막 호출 (타이머 끄고 수면 모드 → set_mode:sleep).
+    인자 하나짜리는 '이름:값'도 먼저 찾아봄. 호출 없이 말만 했으면 '이미 …'일 때만 already, 그 밖은 None(음성 없음)
+    — "안녕"→"그건 제가 할 수 없어요", 소등 질문에 "아니"→"그대로 둘게요"에 '이미 그렇게 돼 있어요'가 나오지 않게."""
     if not calls:
-        return "already"
+        return "already" if say.lstrip().startswith("이미") else None
     if not all(r["ok"] for _, _, r in calls):
         return "fail"
     name, args, _ = calls[-1]
@@ -299,7 +300,7 @@ class Hub:
             self.dial_sent = self.dial_ok_level = self.state["light"]
             self.dial_open = True
         beep = self.link.command("BEEP", "confirm") if all_ok else "skip"   # P6: 호출이 모두 성공한 턴만 1번
-        voice = self.speak("fail" if out.get("failed") else "dial_end" if event == "dial_end" else voice_key(calls))
+        voice = self.speak("fail" if out.get("failed") else "dial_end" if event == "dial_end" else voice_key(calls, out["say"]))
         if self.rec is not None:
             self.rec.paused = self.dial_open                        # 다이얼 중엔 계속 멈춤 → finish_dial에서 풂
         say = out["say"]
@@ -312,7 +313,9 @@ class Hub:
     def speak(self, key):
         """음성 스피커 (2.5·3.6): 결과 종류 → 미리 녹음한 파일 번호 → C,VOICE. 꺼져 있거나 파일이 없으면 None."""
         v = self.cfg.get("voice", {})
-        files = v.get("files", {}) if v.get("enabled") else {}
+        if not key or not v.get("enabled"):
+            return None
+        files = v.get("files", {})
         n = files.get(key, files.get(key.split(":")[0]))           # set_mode:study 없으면 set_mode
         if n is None:
             return None

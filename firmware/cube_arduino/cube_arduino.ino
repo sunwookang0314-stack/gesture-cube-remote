@@ -17,7 +17,7 @@
       D,ms,ax,ay,az,gx,gy,gz   IMU 원시 int16, 100Hz 고정 (±8g / ±1000°/s, 단위 변환은 Python)
       L,값                     조도 0~1023, 5Hz
       B,상태                   스위치 1=누름 0=뗌 (바뀔 때만)
-      P,상태                   스피커 1=재생 중 0=멈춤 (BUSY 핀, 바뀔 때만) — 재생 중엔 마이크 인식을 멈추는 데 씀
+      P,상태                   스피커 1=재생 중 0=멈춤 (BUSY 핀, 바뀔 때만) — 마이크 소리 인식을 만들면 재생 중 멈추는 데 씀 (연동 예정)
       A,대상                   명령 응답(ACK)
       E,대상,이유              오류 (ASCII)
       I,내용                   부팅·상태 정보 (2.6 표에 없는 추가 머리표, 사람이 보는 용도)
@@ -25,8 +25,9 @@
       C,LED,0~100              백업 LED 밝기
       C,SERVO,0~180            서보 각도 (블라인드 열기/닫기 각도는 Python 설정)
       C,BEEP,confirm|alert|off 부저 패턴
-      C,VOICE,1~999|stop       음성 파일 재생(파일 번호) / 멈춤 → A,VOICE (재생 끝은 P,0으로 앎)
-      C,VOL,0~30               스피커 음량
+      C,VOICE,1~999|stop       음성 파일 재생(파일 번호) / 멈춤 → 스피커로 패킷을 다 보낸 뒤 A,VOICE (약 10ms, 재생 끝은 P,0으로 앎)
+      C,VOL,0~30               스피커 음량 → 다 보낸 뒤 A,VOL
+                               ※ ACK 전에 다음 명령을 보내면 그 바이트가 사라질 수 있음 → 꼭 ACK를 기다림
       C,PING                   연결 확인 → A,PING
 
   delay() 금지: 모든 동작은 millis()/micros() 기반 비차단 (부저 패턴 중에도 IMU 100Hz 유지)
@@ -148,22 +149,28 @@ void beepUpdate() {
 //   7E 명령 00 02 값H 값L EF   (재생 0x03 파일 번호, 음량 0x06, 멈춤 0x16)
 // SoftwareSerial 송신은 1바이트(약 1ms) 동안 인터럽트를 막으므로 loop 한 바퀴에 1바이트씩만 보냄
 //   → 패킷 하나(7바이트)가 약 7번의 loop에 나뉘어 나가고, IMU 100Hz 주기는 최대 1ms만 흔들림
+// 인터럽트가 막힌 1ms 동안 PC(115200bps)에서 오는 바이트는 수신 버퍼(2바이트)를 넘으면 사라진다 (PR #13 찬희 리뷰)
+//   → A,VOICE / A,VOL은 패킷의 마지막 바이트를 보낸 뒤에 보냄. hub는 ACK를 받아야 다음 명령을 보내므로
+//     패킷을 보내는 동안엔 PC에서 아무것도 안 옴. 한 번에 패킷 하나만 (보내는 중에 또 오면 E,…,BUSY)
+void reply(const __FlashStringHelper *head, const char *target, const __FlashStringHelper *reason = nullptr);   // 아래 명령 처리부에 있음
 const uint8_t VOICE_PLAY = 0x03, VOICE_VOLUME = 0x06, VOICE_STOP = 0x16;
-uint8_t vq[28];                            // 패킷 4개까지
-uint8_t vqHead = 0, vqLen = 0;
+uint8_t vpkt[7];
+uint8_t vpos = 7;                          // 7 = 보낼 것 없음
+const char *vackTarget = nullptr;          // 다 보내면 A,<이것>
 
-bool voiceSend(uint8_t cmd, uint16_t val) {
-  if (vqLen + 7 > sizeof(vq)) return false;
+bool voiceSend(uint8_t cmd, uint16_t val, const char *ackTarget) {
+  if (vpos < 7) return false;
   const uint8_t p[7] = {0x7E, cmd, 0x00, 0x02, (uint8_t)(val >> 8), (uint8_t)(val & 0xFF), 0xEF};
-  for (uint8_t i = 0; i < 7; i++) vq[(vqHead + vqLen++) % sizeof(vq)] = p[i];
+  memcpy(vpkt, p, 7);
+  vpos = 0;
+  vackTarget = ackTarget;
   return true;
 }
 
 void voiceUpdate() {
-  if (!vqLen) return;
-  voice.write(vq[vqHead]);
-  vqHead = (vqHead + 1) % sizeof(vq);
-  vqLen--;
+  if (vpos >= 7) return;
+  voice.write(vpkt[vpos++]);
+  if (vpos == 7) reply(F("A,"), vackTarget);
 }
 
 // BUSY 핀 (디바운스, 바뀔 때만 P줄). 스피커를 안 꽂았으면 풀업 때문에 늘 P,0
@@ -185,7 +192,7 @@ char cmdBuf[40];
 uint8_t cmdLen = 0;
 bool cmdOverflow = false;
 
-void reply(const __FlashStringHelper *head, const char *target, const __FlashStringHelper *reason = nullptr) {
+void reply(const __FlashStringHelper *head, const char *target, const __FlashStringHelper *reason) {
   Serial.print(head);
   Serial.print(target);
   if (reason) { Serial.print(','); Serial.print(reason); }
@@ -227,15 +234,14 @@ void handleCommand(char *line) {
     reply(F("A,"), "BEEP");
   } else if (strcmp(target, "VOICE") == 0) {
     bool ok;
-    if (arg && strcmp(arg, "stop") == 0) ok = voiceSend(VOICE_STOP, 0);
-    else if (parseInt(arg, 1, 999, v)) ok = voiceSend(VOICE_PLAY, (uint16_t)v);
+    if (arg && strcmp(arg, "stop") == 0) ok = voiceSend(VOICE_STOP, 0, "VOICE");
+    else if (parseInt(arg, 1, 999, v)) ok = voiceSend(VOICE_PLAY, (uint16_t)v, "VOICE");
     else { reply(F("E,"), "VOICE", F("RANGE")); return; }
-    if (!ok) { reply(F("E,"), "VOICE", F("QUEUE_FULL")); return; }
-    reply(F("A,"), "VOICE");
+    if (!ok) reply(F("E,"), "VOICE", F("BUSY"));
+    // A,VOICE는 voiceUpdate()가 패킷을 다 보낸 뒤에
   } else if (strcmp(target, "VOL") == 0) {
     if (!parseInt(arg, 0, 30, v)) { reply(F("E,"), "VOL", F("RANGE")); return; }
-    if (!voiceSend(VOICE_VOLUME, (uint16_t)v)) { reply(F("E,"), "VOL", F("QUEUE_FULL")); return; }
-    reply(F("A,"), "VOL");
+    if (!voiceSend(VOICE_VOLUME, (uint16_t)v, "VOL")) reply(F("E,"), "VOL", F("BUSY"));
   } else {
     reply(F("E,"), target, F("UNKNOWN_TARGET"));
   }

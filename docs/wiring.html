@@ -218,7 +218,7 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
 <tr><td class="pin">A4 · A5</td><td><span class="sw" style="background:var(--c-sda)"></span>MPU6050 SDA · SCL</td><td>큐브까지 1m 4가닥 (VCC·GND·SDA·SCL)</td><td>I2C 100kHz, 주소 0x68 (AD0 비움). GY-521은 전압 변환·풀업 저항이 보드에 있어서 5V에 바로 꽂아요</td></tr>
 <tr><td class="pin">D0 · D1</td><td>USB Serial</td><td>비워 둠</td><td>젯슨과 통신하는 핀. 무언가 꽂으면 업로드와 통신이 깨져요</td></tr>
 <tr><td class="pin">D2</td><td><span class="sw" style="background:var(--c-sw)"></span>스위치</td><td>D2 ─ 스위치 ─ GND</td><td>INPUT_PULLUP이라 저항 없이. 데이터 수집 때만 써요</td></tr>
-<tr><td class="pin">D3</td><td><span class="sw" style="background:var(--c-spk)"></span>스피커 BUSY</td><td>모듈 BUSY → D3</td><td>재생 중이면 LOW → Python이 그동안 마이크 소리 인식을 꺼요</td></tr>
+<tr><td class="pin">D3</td><td><span class="sw" style="background:var(--c-spk)"></span>스피커 BUSY</td><td>모듈 BUSY → D3</td><td>재생 중이면 LOW → <code>P,1</code>. 마이크 소리 인식을 만들면 그동안 끄는 데 써요 (연동 예정)</td></tr>
 <tr><td class="pin">D4</td><td><span class="sw" style="background:var(--c-spk)"></span>스피커 TX</td><td>모듈 TX → D4</td><td>SoftwareSerial RX — 배선만 하고 펌웨어는 안 읽어요(수신 인터럽트가 IMU 타이밍을 흔들지 않게)</td></tr>
 <tr><td class="pin">D5</td><td><span class="sw" style="background:var(--c-spk)"></span>스피커 RX</td><td>D5 ─ 1kΩ ─ 모듈 RX</td><td>SoftwareSerial TX. 모듈 설명서에 5V 보드면 저항을 달라고 되어 있어요</td></tr>
 <tr><td class="pin">D6</td><td><span class="sw" style="background:var(--c-led)"></span>백업 LED</td><td>D6 ─ 220Ω ─ LED(+) ─ LED(−) ─ GND</td><td>PWM 핀. BLE 무드등이 안 될 때만 써요</td></tr>
@@ -314,7 +314,7 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
  <path d="M70 136l10-5v10z" class="dot" style="fill:var(--c-spk)"/><path d="M70 168l10-5v10z" class="dot" style="fill:var(--c-spk)"/>
  <g class="tl"><text x="228" y="44">VCC</text><text x="228" y="76">GND</text><text x="228" y="108">RX</text><text x="228" y="140">TX</text><text x="228" y="172">BUSY</text></g>
 </svg>
-<p>D5→RX는 Arduino가 명령을 보내는 선이에요(1kΩ 직렬). TX·BUSY는 모듈에서 Arduino로 들어와요(화살표). 상태는 BUSY 핀으로 읽어 <code>P,1</code>/<code>P,0</code>으로 알리고, SoftwareSerial은 재생 명령을 loop 한 바퀴에 1바이트씩만 보내요. 그래야 IMU 100Hz가 안 끊기고 서보 떨림 걱정도 줄어요.</p></div>
+<p>D5→RX는 Arduino가 명령을 보내는 선이에요(1kΩ 직렬). TX·BUSY는 모듈에서 Arduino로 들어와요(화살표). 상태는 BUSY 핀으로 읽어 <code>P,1</code>/<code>P,0</code>으로 알리고, SoftwareSerial은 재생 명령을 loop 한 바퀴에 1바이트씩만 보내요. 그래야 IMU 100Hz가 안 끊기고 서보 떨림 걱정도 줄어요. 보내는 동안엔 PC에서 오는 글자를 놓칠 수 있어서 <code>A,VOICE</code>는 다 보낸 뒤에 와요 → hub는 ACK를 받고 다음 명령을 보내요.</p></div>
 
 <div class="card"><h3>큐브 MPU6050 · A4·A5</h3>
 <svg viewBox="0 0 320 190" role="img" aria-label="5V, GND, A4, A5에서 1미터 4가닥 선을 거쳐 큐브 안 GY-521의 VCC, GND, SDA, SCL로">
@@ -367,7 +367,7 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
  <li><input type="checkbox" id="s4"><label for="s4"><b>서보 외부 전원</b><br>공통 GND, 470µF를 꽂고 서보가 0→90→180으로 움직이는지 봐요. 움직이는 동안 Arduino가 리셋되지 않는지(<code>I,BOOT</code>가 다시 안 뜨는지)도 확인해요.</label></li>
  <li><input type="checkbox" id="s5"><label for="s5"><b>MPU6050 먼저 빵판에 짧은 선으로</b><br><code>--check</code>로 약 100Hz, 끊김 0, 가만히 두면 1.0g인지 봐요. 여기서 안 되면 큐브 선 문제가 아니에요.</label></li>
  <li><input type="checkbox" id="s6"><label for="s6"><b>1m 선 납땜 → 큐브에 고정</b><br>다시 <code>--check</code>를 하고, <b>큐브를 30초 세게 흔들어도 끊김 0</b>인지 봐요. 끊기면 납땜·매듭부터 다시 봐요. 데이터 모으기 전에 큐브를 확정해요(모은 뒤 바꾸면 정확도가 떨어져요).</label></li>
- <li><input type="checkbox" id="s7"><label for="s7"><b>스피커 (부품 오면)</b><br>1kΩ과 BUSY를 연결해요. 시리얼 모니터에서 <code>C,VOL,20</code> → <code>C,VOICE,1</code> 보내고 <code>P,1</code>→<code>P,0</code>이 오는지 확인해요.</label></li>
+ <li><input type="checkbox" id="s7"><label for="s7"><b>스피커 (부품 오면)</b><br>1kΩ과 BUSY를 연결해요. 시리얼 모니터에서 <code>C,VOL,20</code> → <code>C,VOICE,1</code> 보내고 <code>P,1</code>→<code>P,0</code>이 오는지, <code>C,VOICE,1</code> 직후 <code>C,PING</code>을 여러 번 보내 <code>A,PING</code>이 다 오는지 확인해요.</label></li>
  <li><input type="checkbox" id="s8"><label for="s8"><b>무드등</b><br>선은 없고 전원만 꽂아요. 노트북에서 <code>bleak</code>로 연결 확인해요(찬희 <code>light.py</code>). CdS에 빛이 직접 안 닿게 놓아요.</label></li>
  <li><input type="checkbox" id="s9"><label for="s9"><b>젯슨에 꽂기</b><br>Arduino USB가 <code>/dev/ttyACM0</code>로 잡히는지, 사용자가 dialout 그룹인지 확인해요. 설정 파일의 포트만 바꾸면 돼요.</label></li>
 </ol>

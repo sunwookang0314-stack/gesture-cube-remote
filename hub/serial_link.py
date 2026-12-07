@@ -4,7 +4,7 @@
     link.start(on_imu)                  # on_imu(t, raw6) — D줄마다 (100Hz), 읽는 스레드에서 불림
     err = link.command("SERVO", 90)     # A,SERVO를 받으면 None, E,SERVO,코드면 "코드", 1초 안에 없으면 "ack_timeout"
     link.light_raw                      # 마지막 L 값 (0~1023, 5Hz)
-    link.voice_playing                  # 마지막 P 값 — 스피커 재생 중이면 True (마이크 인식 멈출 때 씀)
+    link.voice_playing                  # 마지막 P 값 — 스피커 재생 중이면 True (마이크 인식을 만들면 그동안 멈추는 데 연결 예정)
 
 명령은 한 번에 하나만 보낸다 (메인 루프의 처리 스레드 하나만 부름). 응답을 기다리는 동안에도
 읽는 스레드는 계속 D줄을 받으므로 IMU가 끊기지 않는다.
