@@ -443,11 +443,17 @@ def reset_and_check(hub, llm_real, fallback=()):
     elif type(hub.mqtt).__name__ == "FakeMQTT":
         row("MQTT", True, "가짜 (직접 고름)")
     else:                                                          # 찬희 mqtt_link: connected 속성 또는 is_connected()
-        f = getattr(hub.mqtt, "is_connected", None)
-        conn = f() if callable(f) else getattr(hub.mqtt, "connected", None)
-        row("MQTT 브로커 연결", conn is True,
-            "" if conn else ("연결 안 됨 — mosquitto 실행·주소 확인" if conn is False
-                             else "연결 상태를 알 수 없음 (mqtt_link에 connected 속성 필요)"))
+        wait_ready = getattr(hub.mqtt, "wait_ready", None)
+        if callable(wait_ready):
+            ready = wait_ready(timeout=3)
+            row("MQTT 브로커 연결·명령 구독", ready,
+                "" if ready else "브로커 실행·주소·인증·명령 토픽 구독 권한 확인")
+        else:
+            f = getattr(hub.mqtt, "is_connected", None)
+            conn = f() if callable(f) else getattr(hub.mqtt, "connected", None)
+            row("MQTT 브로커 연결", conn is True,
+                "" if conn else ("연결 안 됨 — mosquitto 실행·주소 확인" if conn is False
+                                 else "연결 상태를 알 수 없음 (mqtt_link에 connected 속성 필요)"))
     now = datetime.now()
     row("젯슨 시각", now.year >= 2026, f"{now:%Y-%m-%d %H:%M} → {hub.time_of_day()} (젯슨은 부팅 때 시계가 밀림, 틀리면 sudo date -s)")
     raw = hub.link.light_raw
@@ -571,6 +577,7 @@ def main():
         light = fake_light = fakes.FakeLight(log=echo)
     # MQTT (찬희)
     mqtt = load("mqtt_link") if (a.mqtt or "module") == "module" else None
+    mqtt_real = mqtt is not None
     if mqtt is None:
         if (a.mqtt or "module") == "module":
             echo("!! hub/mqtt_link.py가 아직 없음 → 가짜 MQTT (폰 명령은 키보드 '> 문장')")
@@ -580,29 +587,35 @@ def main():
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
     link.start(hub.on_imu)
-    mqtt.start(hub.on_phone)
-    ok = reset_and_check(hub, llm_real, fallback)
-    if a.check:
-        link.close()
-        sys.exit(0 if ok else 1)
-
-    keys = rec is None
-    if a.script:
-        lines = Path(a.script).read_text(encoding="utf-8").splitlines()
-    elif keys or fake_serial or fake_light or isinstance(mqtt, fakes.FakeMQTT):
-        echo("키보드 입력 받는 중 (도움말: python hub/main.py -h)")
-        lines = sys.stdin
-    else:
-        lines = None
-    if lines is not None:
-        threading.Thread(target=console, args=(hub, lines, fake_serial, fake_light, bool(a.script)), daemon=True).start()
     try:
+        if mqtt_real:
+            mqtt.start(hub.on_phone, config=cfg)
+        else:
+            mqtt.start(hub.on_phone)
+        ok = reset_and_check(hub, llm_real, fallback)
+        if a.check:
+            sys.exit(0 if ok else 1)
+
+        keys = rec is None
+        if a.script:
+            lines = Path(a.script).read_text(encoding="utf-8").splitlines()
+        elif keys or fake_serial or fake_light or isinstance(mqtt, fakes.FakeMQTT):
+            echo("키보드 입력 받는 중 (도움말: python hub/main.py -h)")
+            lines = sys.stdin
+        else:
+            lines = None
+        if lines is not None:
+            threading.Thread(target=console, args=(hub, lines, fake_serial, fake_light, bool(a.script)), daemon=True).start()
         hub.run()
     except KeyboardInterrupt:
-        pass
+        if a.check:
+            sys.exit(130)
     finally:
+        if mqtt_real:
+            mqtt.stop()
         link.close()
-        echo(f"끝. 로그: {log_path}")
+        if not a.check:
+            echo(f"끝. 로그: {log_path}")
 
 
 if __name__ == "__main__":
