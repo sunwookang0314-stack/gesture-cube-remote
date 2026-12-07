@@ -24,10 +24,21 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | `mqtt_link.py` | 브로커 연결과 재연결, 폰 명령 구독, 결과 발행 |
 | `dial.py` | 다이얼(3.4). 가속도로 구한 '위' 방향 기준 회전 적분 → 밝기, 끝 조건 3개 |
 | `fakes.py` | 가짜 Arduino(IMU 100Hz, 돌리기·뒤집기 흉내)·무드등·MQTT, `run_turn` 대역(선우 `llm/rules.py` 정답 규칙) |
-| `config.json` | 포트, 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도, 스피커(`voice`) 등 — 젯슨에서는 여기만 바꿈 |
+| `config.json` | 포트(`serial_port`, 센서 보드가 따로면 `imu_port`), 조명(`light_backend`), 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도, 스피커(`voice`) 등 — 젯슨에서는 여기만 바꿈 |
 | `demo_scenes.txt` | 시연 장면 2~10 대본 (+ 자동 확인 P5) |
 
 로그: `hub/logs/<시각>.jsonl` (git 제외) — 입력, context, 호출·ACK·ms, 보고, LLM ms·전체 ms (P9, 9장 측정에 씀)
+
+## 센서 보드가 따로일 때 (`imu_port`)
+
+큐브 안에 Nano 33 BLE를 두고 액추에이터는 UNO에 두는 구성(PR #18 B안)이면 USB 포트가 두 개다. `imu_port`에 센서 보드 포트를 적으면 IMU(`D` 줄)는 그 포트에서 읽고, 명령·조도·ACK는 `serial_port`(UNO)로 주고받는다. `null`이면 지금처럼 포트 하나.
+
+```json
+"serial_port": "/dev/serial/by-id/usb-Arduino_Uno_...-if00",
+"imu_port": "/dev/serial/by-id/usb-Arduino_Nano_33_BLE_...-if00"
+```
+
+젯슨에서는 `/dev/ttyACM0`·`ACM1` 번호가 꽂는 순서에 따라 바뀌므로 `ls /dev/serial/by-id/`에 나오는 이름을 쓴다. `--check`의 IMU 줄에 어느 포트에서 받았는지 나온다. 센서 보드 펌웨어가 `I,IMU,ok`를 안 보내도 `D` 줄이 오면 IMU OK로 본다.
 
 ## 팀원 모듈과 맞춘 모양 (선우 문서 0절)
 
@@ -35,7 +46,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 |---|---|---|
 | 동작 인식 (선우) | `gesture/realtime.py` | `GestureRecognizer().push(raw6)` → `None` 또는 `{"gesture", "conf", "t", "infer_ms"}` (idle·낮은 conf도 돌려주면 화면 로그에 찍음, `infer_ms`는 로그에). `.paused`는 메인 루프가 LLM·ACK 동안, **다이얼 동안에도** True. 다이얼이 끝나면 `paused=False` + `hold()`(있으면). 1.5초 쿨다운은 rec 안에서 |
 | LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐. `url` 키워드를 받으면 config `llm_url`을 넘김 (`--check`가 보는 서버와 같은 곳) |
-| 무드등 (찬희) | `hub/light.py` | 모듈 함수 `set(level, color=None)` → `None` 또는 이유 문자열, 있으면 `connect()`. `color`는 RGB 3개(config `mode_color`), `None`이면 지금 색 유지. **백업 LED는 메인 루프가 처리**(`config.json`의 `light_backend: "serial"` → `C,LED`) |
+| 무드등 | Arduino D6 | **기본 `light_backend: "serial"`** — LED 6개 램프를 메인 루프가 `C,LED,0~100`으로 직접 켬 (밝기만, `mode_color`는 안 씀). 배선은 `docs/wiring.html`, 커버 치수는 `docs/lamp.html`. BLE 제품으로 돌아가면 `"ble"` + `hub/light.py`(`set(level, color=None)` → `None` 또는 이유, 있으면 `connect()`) |
 | MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
 
 `execute(name, args)`는 장치만 움직이고 ACK를 확인해 성공 `None` / 실패 이유를 돌려준다. 검증(`validate`)과 도구 결과(`tool_result`)는 `run_turn`이 만든다.

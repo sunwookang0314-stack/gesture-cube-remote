@@ -105,6 +105,7 @@ class Hub:
         self.dial_open = False                # 다이얼을 시작했고 아직 마무리(finish_dial) 안 함
         self.dial_ok_level = 0                # 다이얼 중 마지막으로 쓰기에 성공한 밝기
         self.applied = {}                     # 이번 턴에 장치에 실제로 적용된 값 (부분 실패 때도 상태에 반영)
+        self.imu_link = None                  # config imu_port가 있으면 IMU(D줄)만 받는 두 번째 링크 (나노)
         params = inspect.signature(run_turn).parameters
         self.turn_kw = {}                     # 선우 run_turn이 받는 것만 넘김
         if "timer_default_sec" in params:
@@ -411,8 +412,10 @@ def reset_and_check(hub, llm_real, fallback=()):
     hub.last_idle_check = hub.pending_since = None
     err = hub.link.command("PING")
     row("Arduino 연결 (PING)", err is None, f"{getattr(hub.link, 'port', '?')}" + (f" {err}" if err else ""))
-    imu_ev = getattr(hub.link, "imu_ok", None)
-    row("IMU (I,IMU,ok)", imu_ev is None or imu_ev.is_set(), "가짜" if imu_ev is None else "")
+    imu_link = hub.imu_link or hub.link                            # 포트 두 개면 IMU는 나노에서
+    imu_ev = getattr(imu_link, "imu_ok", None)
+    row("IMU (I,IMU,ok)", imu_ev is None or imu_ev.is_set(),
+        "가짜" if imu_ev is None else (f"IMU 포트 {getattr(imu_link, 'port', '?')}" if hub.imu_link else ""))
     if "light" in fallback:
         row("무드등 연결·끄기", False, "hub/light.py가 없어 가짜 무드등으로 바뀜 — 실물 점검 안 됨")
     else:
@@ -568,10 +571,14 @@ def main():
     fake_serial = None
     if (a.serial or cfg["serial_port"]) == "fake":
         link = fake_serial = fakes.FakeSerial(log=echo)
-    else:
+    imu_link = None
+    if (a.serial or cfg["serial_port"]) != "fake":
         from hub.serial_link import SerialLink
         link = SerialLink(a.serial or cfg["serial_port"], cfg["baud"], cfg["ack_timeout_sec"],
                           on_info=lambda line: echo(f"   [Arduino] {line}"))
+        if cfg.get("imu_port"):          # 나노 경로: 큐브 안 나노는 IMU(D줄)만, 명령·조도는 UNO (serial_port)
+            imu_link = SerialLink(cfg["imu_port"], cfg["baud"], cfg["ack_timeout_sec"],
+                                  on_info=lambda line: echo(f"   [나노] {line}"))
     # 조명 (찬희, 백업은 Arduino LED)
     fake_light = None
     backend = a.light or ("serial" if cfg["light_backend"] == "serial" else "module")
@@ -592,7 +599,12 @@ def main():
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
-    link.start(hub.on_imu)
+    if imu_link:
+        hub.imu_link = imu_link
+        link.start(lambda t, raw6: None)  # UNO의 D줄은 안 씀 (MPU가 없으면 오지도 않음)
+        imu_link.start(hub.on_imu)
+    else:
+        link.start(hub.on_imu)
     try:
         if mqtt_real:
             mqtt.start(hub.on_phone, config=cfg)
@@ -620,6 +632,8 @@ def main():
         if mqtt_real:
             mqtt.stop()
         link.close()
+        if imu_link:
+            imu_link.close()
         if not a.check:
             echo(f"끝. 로그: {log_path}")
 

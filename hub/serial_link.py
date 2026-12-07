@@ -37,6 +37,7 @@ class SerialLink:
         self.light_raw = None
         self.voice_playing = False
         self.imu_ok = threading.Event()
+        self.booted = threading.Event()       # I,IMU 줄(ok든 not_found든)을 받음 = 부팅 끝, 명령 받을 준비
         self._acks = queue.Queue()
         self._lock = threading.Lock()
         self._ser = None
@@ -51,8 +52,8 @@ class SerialLink:
         self._ser = serial.Serial(self.port, self.baud, timeout=0.2)
         self._on_imu = on_imu
         threading.Thread(target=self._read_loop, daemon=True, name="serial-read").start()
-        # 포트를 열면 UNO가 리셋됨 → I,IMU 줄을 기다린 뒤 시작 (2.6)
-        if not self.imu_ok.wait(wait_imu_sec):
+        # 포트를 열면 UNO가 리셋됨 → I,IMU 줄을 기다린 뒤 시작 (2.6). IMU가 없는 보드(포트 두 개일 때 UNO)는 not_found로 옴
+        if not self.booted.wait(wait_imu_sec):
             self.on_info(f"I,WARN,no_imu_line_in_{wait_imu_sec}s")
         return self
 
@@ -76,6 +77,9 @@ class SerialLink:
         try:
             if p[0] == "D" and len(p) == 8:
                 self._on_imu(time.time(), [int(v) for v in p[2:8]])
+                if not self.imu_ok.is_set():     # 인사 줄을 놓쳐도(이미 켜져 있던 나노 등) D줄이 오면 IMU는 살아 있음
+                    self.imu_ok.set()
+                    self.booted.set()
             elif p[0] == "L":
                 self.light_raw = int(p[1])
             elif p[0] == "A":
@@ -85,8 +89,10 @@ class SerialLink:
                 self._acks.put((p[1], p[2] if len(p) > 2 else "ERROR"))
             elif p[0] == "I":
                 self.on_info(line)
-                if len(p) > 2 and p[1] == "IMU" and p[2] == "ok":
-                    self.imu_ok.set()
+                if len(p) > 2 and p[1] == "IMU":
+                    if p[2] == "ok":
+                        self.imu_ok.set()
+                    self.booted.set()
             elif p[0] == "P":
                 self.voice_playing = p[1] == "1"
             elif p[0] == "B" or not line:

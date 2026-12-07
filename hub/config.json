@@ -1,10 +1,11 @@
 {
   "serial_port": "auto",
+  "imu_port": null,
   "baud": 115200,
   "ack_timeout_sec": 1.0,
   "llm_url": "http://127.0.0.1:8080",
 
-  "light_backend": "ble",
+  "light_backend": "serial",
   "mode_color": {"study": [255, 255, 255], "sleep": [255, 110, 20], "away": [255, 255, 255], "none": [255, 200, 150]},
   "servo_angle": {"open": 0, "close": 90},
 
