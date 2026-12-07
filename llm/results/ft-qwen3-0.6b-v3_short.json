@@ -1,0 +1,6442 @@
+{
+ "summary": {
+  "tag": "ft-qwen3-0.6b-v3",
+  "prompt": "short",
+  "model": "C:/Users/kangs/tools/llama.cpp/models/qwen3-0.6b-cube-v3-Q8_0.gguf",
+  "상황 수": 160,
+  "test_sha256": "52ae51fb2e499db6",
+  "cube_tools_sha256": "2af88508357f9866",
+  "상황 정확도(%)": 79.4,
+  "함수 이름 정확도(%)": 87.5,
+  "이름+인자 정확도(%)": 82.6,
+  "불필요 호출 비율 — 호출 불필요 상황(%)": 18.8,
+  "불필요 호출 비율 — 말해야 할 단계 전체(%)": 5.0,
+  "JSON 파싱 성공률(%)": 100.0,
+  "유형별 상황 정확도(%)": {
+   "gesture": 87.5,
+   "command": 57.5,
+   "nocall": 81.2,
+   "multi": 100.0,
+   "remap": 81.2
+  },
+  "매핑 변경 명령 정확도": "66.7 (6/9)",
+  "매핑 변경 후 동작 정확도": "100.0 (7/7)",
+  "오류 종류(단계 수)": {
+   "no_call": 15,
+   "wrong_tool": 3,
+   "wrong_args": 7,
+   "bad_json": 0,
+   "unwanted_call": 8,
+   "multi_call": 0,
+   "error": 0
+  },
+  "단계 수": 304,
+  "평균 서버 처리 ms": 7681.6,
+  "평균 왕복 초": 7.691,
+  "평균 생성 토큰/초": 20.9,
+  "최대 프롬프트 토큰": 1246,
+  "걸린 분": 39.0
+ },
+ "items": [
+  {
+   "id": "test-gesture-001",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.729,
+     "server_ms": 8707.1,
+     "tps": 16.483568918235424,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"study\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.073,
+     "server_ms": 9051.1,
+     "tps": 16.867341172898684,
+     "prompt_tokens": 1196,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "밝아서 공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-002",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.362,
+     "server_ms": 9333.2,
+     "tps": 17.4412733965503,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"study\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.891,
+     "server_ms": 8868.3,
+     "tps": 17.755813179252332,
+     "prompt_tokens": 1197,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "밝아서 공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-003",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.656,
+     "server_ms": 9625.2,
+     "tps": 14.742224446487663,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"study\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.928,
+     "server_ms": 9903.6,
+     "tps": 15.767523631576044,
+     "prompt_tokens": 1197,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "밝아서 공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-004",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 9.078,
+     "server_ms": 9071.2,
+     "tps": 14.863302209578507,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.911,
+     "server_ms": 9904.1,
+     "tps": 17.700054870170096,
+     "prompt_tokens": 1187,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 80으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-005",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 10.242,
+     "server_ms": 10236.0,
+     "tps": 9.430563702514753,
+     "prompt_tokens": 1135,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 10
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 10.999,
+     "server_ms": 10992.3,
+     "tps": 14.201196876872782,
+     "prompt_tokens": 1184,
+     "gold": "조명을 밝기 10으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 10으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-006",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.791,
+     "server_ms": 9773.0,
+     "tps": 18.684429330817164,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.887,
+     "server_ms": 8879.6,
+     "tps": 16.8627428937591,
+     "prompt_tokens": 1185,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-007",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.101,
+     "server_ms": 9094.1,
+     "tps": 17.466821772044,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.865,
+     "server_ms": 8845.4,
+     "tps": 16.536524221047028,
+     "prompt_tokens": 1185,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-008",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 10.03,
+     "server_ms": 10023.3,
+     "tps": 13.33896846246625,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.727,
+     "server_ms": 8719.8,
+     "tps": 17.763409153484737,
+     "prompt_tokens": 1187,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-009",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.971,
+     "server_ms": 8947.4,
+     "tps": 16.477950767352148,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.463,
+     "server_ms": 8437.6,
+     "tps": 17.296898377839213,
+     "prompt_tokens": 1184,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-010",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.047,
+     "server_ms": 9040.4,
+     "tps": 17.24975373706836,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.512,
+     "server_ms": 8504.6,
+     "tps": 17.48180435530019,
+     "prompt_tokens": 1186,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-011",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.367,
+     "server_ms": 8349.5,
+     "tps": 16.770785292021298,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.281,
+     "server_ms": 9258.1,
+     "tps": 16.59838693857842,
+     "prompt_tokens": 1182,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-012",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.148,
+     "server_ms": 9123.8,
+     "tps": 13.287865521206035,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.305,
+     "server_ms": 8298.2,
+     "tps": 18.024296752021723,
+     "prompt_tokens": 1183,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-013",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.69,
+     "server_ms": 8682.5,
+     "tps": 17.414832304330613,
+     "prompt_tokens": 1135,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.664,
+     "server_ms": 8642.2,
+     "tps": 17.72082878953108,
+     "prompt_tokens": 1195,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "밤이라서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-014",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.18,
+     "server_ms": 8173.5,
+     "tps": 18.427532576422433,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.754,
+     "server_ms": 9726.5,
+     "tps": 14.089585426757532,
+     "prompt_tokens": 1182,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-015",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.191,
+     "server_ms": 9166.2,
+     "tps": 19.819848013060238,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.746,
+     "server_ms": 9738.0,
+     "tps": 16.496967857307826,
+     "prompt_tokens": 1181,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "장치가 응답하지 않아서 모드를 바꾸지 못했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-016",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.883,
+     "server_ms": 8875.8,
+     "tps": 18.414277510067432,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.311,
+     "server_ms": 9292.5,
+     "tps": 17.53520391449516,
+     "prompt_tokens": 1184,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-017",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.161,
+     "server_ms": 9140.4,
+     "tps": 16.07189924847799,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.724,
+     "server_ms": 8717.2,
+     "tps": 15.145421286721335,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-018",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.94,
+     "server_ms": 8932.7,
+     "tps": 12.907599926902225,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.239,
+     "server_ms": 9219.2,
+     "tps": 14.764153996940413,
+     "prompt_tokens": 1196,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "밤이라서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-019",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 7.948,
+     "server_ms": 7924.9,
+     "tps": 18.241665585679076,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 공부 모드예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.565,
+     "server_ms": 8558.1,
+     "tps": 16.656437905440118,
+     "prompt_tokens": 1196,
+     "gold": "밤이라서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "밤이라서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-020",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.289,
+     "server_ms": 8282.9,
+     "tps": 18.150323245913057,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.11,
+     "server_ms": 9102.4,
+     "tps": 17.692809400993852,
+     "prompt_tokens": 1183,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-021",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.043,
+     "server_ms": 8035.9,
+     "tps": 20.438260854598983,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.785,
+     "server_ms": 7778.6,
+     "tps": 21.63012486481172,
+     "prompt_tokens": 1181,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-022",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.299,
+     "server_ms": 7292.2,
+     "tps": 23.104793233761303,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.443,
+     "server_ms": 8435.7,
+     "tps": 19.84646056418075,
+     "prompt_tokens": 1183,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-023",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.465,
+     "server_ms": 7458.4,
+     "tps": 21.973726362342124,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.011,
+     "server_ms": 8004.5,
+     "tps": 20.542136323485824,
+     "prompt_tokens": 1197,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "어두워서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-024",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 7.647,
+     "server_ms": 7640.0,
+     "tps": 21.1802481477873,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.914,
+     "server_ms": 8907.6,
+     "tps": 22.65036444436391,
+     "prompt_tokens": 1185,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 80으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-025",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.724,
+     "server_ms": 5718.8,
+     "tps": 19.69418863881646,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.453,
+     "server_ms": 6447.2,
+     "tps": 26.355322457370264,
+     "prompt_tokens": 1184,
+     "gold": "2분 타이머를 시작했어요.",
+     "got": [],
+     "text": "2분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-026",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.719,
+     "server_ms": 6715.6,
+     "tps": 24.832458506513866,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.182,
+     "server_ms": 6176.2,
+     "tps": 26.171782060433024,
+     "prompt_tokens": 1185,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-027",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.186,
+     "server_ms": 6170.6,
+     "tps": 25.21686503933831,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"notify_phone\", \"arguments\": {\"message\": \"불 켜져 있어요, 끌까요?\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.894,
+     "server_ms": 5873.7,
+     "tps": 20.23918215713701,
+     "prompt_tokens": 1207,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "폰으로 알림을 보냈어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-028",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.582,
+     "server_ms": 6576.8,
+     "tps": 26.319544200904005,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.295,
+     "server_ms": 6289.9,
+     "tps": 25.91119972741418,
+     "prompt_tokens": 1181,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "장치가 응답하지 않아서 모드를 바꾸지 못했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-029",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.625,
+     "server_ms": 5620.4,
+     "tps": 27.240088693728786,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.671,
+     "server_ms": 6649.9,
+     "tps": 9.220659605007434,
+     "prompt_tokens": 1183,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-030",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 13.097,
+     "server_ms": 13091.6,
+     "tps": 5.187774375622532,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 수면 모드예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 12.841,
+     "server_ms": 12835.4,
+     "tps": 6.462275658061607,
+     "prompt_tokens": 1197,
+     "gold": "밝아서 공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "밝아서 공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-031",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 10.563,
+     "server_ms": 10556.4,
+     "tps": 13.753565068840212,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.009,
+     "server_ms": 9002.0,
+     "tps": 16.41914801040974,
+     "prompt_tokens": 1184,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-032",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.731,
+     "server_ms": 8723.7,
+     "tps": 15.795056646061047,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.058,
+     "server_ms": 7053.0,
+     "tps": 16.47631940992808,
+     "prompt_tokens": 1188,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-033",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 7.667,
+     "server_ms": 7661.6,
+     "tps": 13.748293493070172,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.76,
+     "server_ms": 7735.8,
+     "tps": 12.560363011238177,
+     "prompt_tokens": 1186,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 80으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-034",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.152,
+     "server_ms": 9147.0,
+     "tps": 9.378212037622886,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.283,
+     "server_ms": 8258.2,
+     "tps": 9.362302377400649,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-035",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.488,
+     "server_ms": 7481.1,
+     "tps": 15.942352453528043,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.056,
+     "server_ms": 7050.4,
+     "tps": 15.887537418460525,
+     "prompt_tokens": 1184,
+     "gold": "25분 타이머를 시작했어요.",
+     "got": [],
+     "text": "25분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-036",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.673,
+     "server_ms": 7667.7,
+     "tps": 16.991545007204415,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.817,
+     "server_ms": 7792.8,
+     "tps": 10.803515031650699,
+     "prompt_tokens": 1185,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-037",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.377,
+     "server_ms": 7371.0,
+     "tps": 15.600431885640624,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.674,
+     "server_ms": 7658.4,
+     "tps": 14.910035141805903,
+     "prompt_tokens": 1197,
+     "gold": "밤이라서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "밤이라서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-038",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.012,
+     "server_ms": 7007.0,
+     "tps": 16.26970396731308,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.247,
+     "server_ms": 7223.4,
+     "tps": 15.196444437240205,
+     "prompt_tokens": 1185,
+     "gold": "1분 15초 타이머를 시작했어요.",
+     "got": [],
+     "text": "2분 15초 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-039",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.456,
+     "server_ms": 7451.0,
+     "tps": 13.236737659702984,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.435,
+     "server_ms": 6428.9,
+     "tps": 17.13551335142082,
+     "prompt_tokens": 1184,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-040",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.941,
+     "server_ms": 7936.3,
+     "tps": 15.149789882188392,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"notify_phone\", \"arguments\": {\"message\": \"불 켜져 있어요, 끌까요?\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.18,
+     "server_ms": 8161.1,
+     "tps": 5.513878124913846,
+     "prompt_tokens": 1208,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "폰으로 알림을 보냈어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-041",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 10.345,
+     "server_ms": 10334.6,
+     "tps": 13.082542402207995,
+     "prompt_tokens": 1135,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"notify_phone\", \"arguments\": {\"message\": \"불 켜져 있어요, 끌까요?\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.89,
+     "server_ms": 7883.8,
+     "tps": 15.05238229037049,
+     "prompt_tokens": 1206,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "폰으로 알림을 보냈어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-042",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.392,
+     "server_ms": 7377.1,
+     "tps": 14.787109977651747,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.874,
+     "server_ms": 8851.6,
+     "tps": 14.794942102459904,
+     "prompt_tokens": 1217,
+     "gold": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 31분 남았어요.",
+     "got": [],
+     "text": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 31분 남았어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-043",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.07,
+     "server_ms": 7053.7,
+     "tps": 15.748788586604245,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.651,
+     "server_ms": 6644.4,
+     "tps": 14.57956188416538,
+     "prompt_tokens": 1185,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-044",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.646,
+     "server_ms": 6627.5,
+     "tps": 16.09108843340381,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.523,
+     "server_ms": 8517.4,
+     "tps": 14.505246754969082,
+     "prompt_tokens": 1213,
+     "gold": "모드 없음, 조명은 30, 블라인드는 닫힘, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "모드 없음, 조명은 30, 블라인드는 닫힘, 타이머는 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-045",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.692,
+     "server_ms": 8676.0,
+     "tps": 14.684204343492906,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "notify_phone",
+       {
+        "message": "불 켜져 있어요, 끌까요?"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"notify_phone\", \"arguments\": {\"message\": \"불 켜져 있어요, 끌까요?\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.18,
+     "server_ms": 7156.6,
+     "tps": 16.05669082306597,
+     "prompt_tokens": 1209,
+     "gold": "폰으로 알림을 보냈어요.",
+     "got": [],
+     "text": "폰으로 알림을 보냈어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-046",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.636,
+     "server_ms": 6632.1,
+     "tps": 16.60544791535207,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.763,
+     "server_ms": 6758.1,
+     "tps": 16.700578118345863,
+     "prompt_tokens": 1185,
+     "gold": "25분 타이머를 시작했어요.",
+     "got": [],
+     "text": "25분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-047",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.853,
+     "server_ms": 6848.3,
+     "tps": 16.844733228186733,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.198,
+     "server_ms": 6193.0,
+     "tps": 17.150550389746257,
+     "prompt_tokens": 1185,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-048",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.499,
+     "server_ms": 6476.9,
+     "tps": 15.679355097671928,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.556,
+     "server_ms": 6551.3,
+     "tps": 15.314456847263818,
+     "prompt_tokens": 1183,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-049",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 6.864,
+     "server_ms": 6859.9,
+     "tps": 15.774939764637898,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"study\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.824,
+     "server_ms": 6803.9,
+     "tps": 15.19271964874432,
+     "prompt_tokens": 1199,
+     "gold": "어두워서 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "어두워서 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-050",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.299,
+     "server_ms": 6294.1,
+     "tps": 16.33549179631602,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.969,
+     "server_ms": 7964.2,
+     "tps": 17.529739977242276,
+     "prompt_tokens": 1212,
+     "gold": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-051",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.45,
+     "server_ms": 7444.2,
+     "tps": 13.031093056772995,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.165,
+     "server_ms": 7149.2,
+     "tps": 21.33035024435101,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-052",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.574,
+     "server_ms": 6557.3,
+     "tps": 23.336424113060307,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.055,
+     "server_ms": 8050.0,
+     "tps": 19.95522677277246,
+     "prompt_tokens": 1217,
+     "gold": "모드 없음, 조명은 꺼짐, 블라인드는 닫힘, 타이머는 100분 남았어요.",
+     "got": [],
+     "text": "모드 없음, 조명은 꺼짐, 블라인드는 닫힘, 타이머는 100분 남았어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-053",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.889,
+     "server_ms": 6882.1,
+     "tps": 22.26433893003153,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.303,
+     "server_ms": 7298.4,
+     "tps": 19.86145730734612,
+     "prompt_tokens": 1182,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-054",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.039,
+     "server_ms": 6021.7,
+     "tps": 23.961125470037413,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.147,
+     "server_ms": 6141.3,
+     "tps": 24.78483663694552,
+     "prompt_tokens": 1186,
+     "gold": "50분 타이머를 시작했어요.",
+     "got": [],
+     "text": "50분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-055",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.549,
+     "server_ms": 6542.9,
+     "tps": 25.412450763376647,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.201,
+     "server_ms": 6176.6,
+     "tps": 21.629260063013245,
+     "prompt_tokens": 1183,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-gesture-056",
+   "type": "gesture",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.437,
+     "server_ms": 6430.3,
+     "tps": 23.656762783678825,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.146,
+     "server_ms": 6140.1,
+     "tps": 22.168525128023234,
+     "prompt_tokens": 1186,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-001",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 6.242,
+     "server_ms": 6235.7,
+     "tps": 25.71811403926127,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 80
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.382,
+     "server_ms": 7376.6,
+     "tps": 21.734751984745103,
+     "prompt_tokens": 1188,
+     "gold": "조명을 밝기 80으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 80으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-002",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_args",
+     "sec": 6.376,
+     "server_ms": 6370.3,
+     "tps": 24.89624489938183,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 10
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.37,
+     "server_ms": 6343.6,
+     "tps": 25.90414086326413,
+     "prompt_tokens": 1189,
+     "gold": "조명을 밝기 10으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 10으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-003",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.081,
+     "server_ms": 6064.0,
+     "tps": 27.214549987005054,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.702,
+     "server_ms": 6682.9,
+     "tps": 25.558800576606544,
+     "prompt_tokens": 1190,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-004",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.12,
+     "server_ms": 6114.0,
+     "tps": 26.05442247767136,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.447,
+     "server_ms": 6442.2,
+     "tps": 24.013947300592186,
+     "prompt_tokens": 1187,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-005",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.65,
+     "server_ms": 5645.2,
+     "tps": 32.04840591228993,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.866,
+     "server_ms": 5861.0,
+     "tps": 31.109144705914886,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-006",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.59,
+     "server_ms": 5584.1,
+     "tps": 33.042413241636964,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.317,
+     "server_ms": 6310.9,
+     "tps": 21.667950693374422,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-007",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.103,
+     "server_ms": 6096.4,
+     "tps": 25.351823263099888,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.743,
+     "server_ms": 5723.5,
+     "tps": 28.593077615909188,
+     "prompt_tokens": 1189,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-008",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.835,
+     "server_ms": 5830.3,
+     "tps": 35.77763634103996,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.685,
+     "server_ms": 5679.9,
+     "tps": 31.562999747496,
+     "prompt_tokens": 1186,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-009",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.589,
+     "server_ms": 5582.5,
+     "tps": 34.68376499205742,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "unwanted_call",
+     "sec": 6.241,
+     "server_ms": 6235.7,
+     "tps": 30.69516470379166,
+     "prompt_tokens": 1185,
+     "gold": "이미 수면 모드라 타이머만 껐어요.",
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"away\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-command-010",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.585,
+     "server_ms": 5579.1,
+     "tps": 32.174134998380566,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "unwanted_call",
+     "sec": 6.153,
+     "server_ms": 6147.7,
+     "tps": 30.23171816401184,
+     "prompt_tokens": 1181,
+     "gold": "이미 수면 모드라 타이머만 껐어요.",
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"study\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-command-011",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.485,
+     "server_ms": 5480.2,
+     "tps": 30.19110972455644,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 꺼져 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.046,
+     "server_ms": 6039.9,
+     "tps": 31.612465657366855,
+     "prompt_tokens": 1185,
+     "gold": "밝기를 30으로 올렸어요.",
+     "got": [],
+     "text": "밝기를 30으로 올렸어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-012",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 5.686,
+     "server_ms": 5681.5,
+     "tps": 34.7812376091841,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.987,
+     "server_ms": 5982.0,
+     "tps": 31.520882584712375,
+     "prompt_tokens": 1203,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "외출 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-013",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.564,
+     "server_ms": 5558.6,
+     "tps": 27.945016627284897,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 공부 모드예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.829,
+     "server_ms": 5824.7,
+     "tps": 32.60267124553072,
+     "prompt_tokens": 1201,
+     "gold": "공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-014",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.883,
+     "server_ms": 5877.6,
+     "tps": 29.09313631665582,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.489,
+     "server_ms": 6483.9,
+     "tps": 24.51376938426314,
+     "prompt_tokens": 1196,
+     "gold": "수면 모드로 전환했어요.",
+     "got": [],
+     "text": "수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-015",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.437,
+     "server_ms": 5431.4,
+     "tps": 28.9382952863651,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 열려 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.059,
+     "server_ms": 6042.3,
+     "tps": 30.20208213154215,
+     "prompt_tokens": 1192,
+     "gold": "블라인드를 닫았어요.",
+     "got": [],
+     "text": "블라인드를 닫았어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-016",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.654,
+     "server_ms": 5649.0,
+     "tps": 32.019262788493556,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.219,
+     "server_ms": 6212.9,
+     "tps": 28.67367068862687,
+     "prompt_tokens": 1185,
+     "gold": "1분 30초 타이머를 시작했어요.",
+     "got": [],
+     "text": "2분 30초 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-017",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.925,
+     "server_ms": 5918.9,
+     "tps": 26.80629769287131,
+     "prompt_tokens": 1143,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "study"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 공부 모드예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.966,
+     "server_ms": 5960.1,
+     "tps": 30.335715248752862,
+     "prompt_tokens": 1203,
+     "gold": "공부 모드로 바꿨어요.",
+     "got": [],
+     "text": "공부 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-018",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.919,
+     "server_ms": 5913.5,
+     "tps": 30.046318772465554,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"away\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.074,
+     "server_ms": 6068.4,
+     "tps": 27.181545542679554,
+     "prompt_tokens": 1205,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "외출 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-019",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.974,
+     "server_ms": 5968.7,
+     "tps": 31.95883701792092,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.387,
+     "server_ms": 6382.1,
+     "tps": 31.527176426079283,
+     "prompt_tokens": 1189,
+     "gold": "조명을 밝기 60으로 켰어요.",
+     "got": [],
+     "text": "조명을 밝기 60으로 켰어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-020",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.845,
+     "server_ms": 5839.8,
+     "tps": 31.01905345358386,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 50
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 50
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 50}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.968,
+     "server_ms": 5951.3,
+     "tps": 31.196575863833186,
+     "prompt_tokens": 1193,
+     "gold": "밝기를 50으로 맞췄어요.",
+     "got": [],
+     "text": "밝기를 50으로 맞췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-021",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.746,
+     "server_ms": 5739.4,
+     "tps": 35.17303963063618,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.091,
+     "server_ms": 6086.6,
+     "tps": 27.475752648287887,
+     "prompt_tokens": 1187,
+     "gold": "2분 타이머를 시작했어요.",
+     "got": [],
+     "text": "2분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-022",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.651,
+     "server_ms": 5633.4,
+     "tps": 32.14457917388432,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "down"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그 밝기예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.394,
+     "server_ms": 6388.5,
+     "tps": 23.049875740215327,
+     "prompt_tokens": 1188,
+     "gold": "밝기를 50으로 낮췄어요.",
+     "got": [],
+     "text": "밝기를 50으로 낮췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-023",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.175,
+     "server_ms": 6168.7,
+     "tps": 25.585830226076396,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.68,
+     "server_ms": 6675.4,
+     "tps": 30.481955578825442,
+     "prompt_tokens": 1214,
+     "gold": "외출 모드, 조명은 30, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "외출 모드, 조명은 30, 블라인드는 열림, 타이머는 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-024",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.6,
+     "server_ms": 5595.9,
+     "tps": 23.51072611571457,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그 밝기예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.067,
+     "server_ms": 6060.9,
+     "tps": 31.153442030524708,
+     "prompt_tokens": 1185,
+     "gold": "밝기를 50으로 올렸어요.",
+     "got": [],
+     "text": "밝기를 50으로 올렸어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-025",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.894,
+     "server_ms": 5889.1,
+     "tps": 31.62530340525454,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 45}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.914,
+     "server_ms": 5908.5,
+     "tps": 28.791146146736956,
+     "prompt_tokens": 1190,
+     "gold": "조명을 밝기 45로 켰어요.",
+     "got": [],
+     "text": "밝기를 45로 맞췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-026",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.458,
+     "server_ms": 5453.3,
+     "tps": 30.926240915416734,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그 밝기예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.417,
+     "server_ms": 6413.1,
+     "tps": 22.722906548948238,
+     "prompt_tokens": 1189,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-027",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.503,
+     "server_ms": 6480.7,
+     "tps": 24.024283746010468,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 45
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 45}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.22,
+     "server_ms": 6200.1,
+     "tps": 19.841806686688855,
+     "prompt_tokens": 1190,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-028",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.632,
+     "server_ms": 6616.6,
+     "tps": 25.947438274287776,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 20
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 20}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.222,
+     "server_ms": 6216.4,
+     "tps": 25.283810775960156,
+     "prompt_tokens": 1189,
+     "gold": "조명을 밝기 20으로 켰어요.",
+     "got": [],
+     "text": "밝기를 20으로 맞췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-029",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.078,
+     "server_ms": 6072.3,
+     "tps": 26.667901811592678,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"away\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.708,
+     "server_ms": 6685.0,
+     "tps": 26.867516277236945,
+     "prompt_tokens": 1207,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "외출 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-030",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.742,
+     "server_ms": 5719.1,
+     "tps": 26.677416677535245,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 꺼져 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.932,
+     "server_ms": 5926.4,
+     "tps": 27.05749718151071,
+     "prompt_tokens": 1186,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-031",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.916,
+     "server_ms": 5893.3,
+     "tps": 34.64775993114213,
+     "prompt_tokens": 1146,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "down"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "change_light",
+       {
+        "direction": "down"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"change_light\", \"arguments\": {\"direction\": \"down\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.242,
+     "server_ms": 6235.7,
+     "tps": 26.090314231744607,
+     "prompt_tokens": 1193,
+     "gold": "가장 어둡게 해서 불이 꺼졌어요.",
+     "got": [],
+     "text": "가장 어둡게 해서 불이 꺼졌어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-032",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.878,
+     "server_ms": 5872.7,
+     "tps": 34.54048490235405,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.819,
+     "server_ms": 5813.8,
+     "tps": 31.37003394934785,
+     "prompt_tokens": 1184,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-033",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.749,
+     "server_ms": 5730.9,
+     "tps": 28.004719728764954,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.021,
+     "server_ms": 7015.7,
+     "tps": 28.542862408724,
+     "prompt_tokens": 1217,
+     "gold": "외출 모드, 조명은 10, 블라인드는 닫힘, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "외출 모드, 조명은 10, 블라인드는 닫힘, 타이머는 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-034",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.917,
+     "server_ms": 5911.4,
+     "tps": 28.673300712674887,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 15}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.113,
+     "server_ms": 6107.9,
+     "tps": 28.425241614553723,
+     "prompt_tokens": 1190,
+     "gold": "15분 타이머를 시작했어요.",
+     "got": [],
+     "text": "15분 타이머를 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-035",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 5.64,
+     "server_ms": 5636.0,
+     "tps": 27.199437152980515,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.025,
+     "server_ms": 6020.6,
+     "tps": 25.959716289145092,
+     "prompt_tokens": 1201,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "외출 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-036",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.281,
+     "server_ms": 6276.4,
+     "tps": 21.454347294392264,
+     "prompt_tokens": 1136,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.629,
+     "server_ms": 7623.3,
+     "tps": 22.40792977091187,
+     "prompt_tokens": 1212,
+     "gold": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요.",
+     "got": [],
+     "text": "공부 모드, 조명은 80, 블라인드는 열림, 타이머는 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-037",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 6.349,
+     "server_ms": 6327.9,
+     "tps": 23.397346740879584,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "change_light",
+       {
+        "direction": "up"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그 밝기예요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.247,
+     "server_ms": 6241.7,
+     "tps": 36.286145949476484,
+     "prompt_tokens": 1182,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-038",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "wrong_tool",
+     "sec": 6.628,
+     "server_ms": 6622.6,
+     "tps": 24.89886909336578,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.049,
+     "server_ms": 6043.5,
+     "tps": 29.042827609696083,
+     "prompt_tokens": 1182,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-039",
+   "type": "command",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 5.938,
+     "server_ms": 5932.6,
+     "tps": 27.113252053828845,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 꺼져 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 5.77,
+     "server_ms": 5765.4,
+     "tps": 33.78378378378378,
+     "prompt_tokens": 1186,
+     "gold": "불 껐어요.",
+     "got": [],
+     "text": "불 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-command-040",
+   "type": "command",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.823,
+     "server_ms": 6818.2,
+     "tps": 24.302704251438335,
+     "prompt_tokens": 1143,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "away"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"away\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.268,
+     "server_ms": 6261.9,
+     "tps": 21.346742249946633,
+     "prompt_tokens": 1208,
+     "gold": "외출 모드로 바꿨어요.",
+     "got": [],
+     "text": "외출 모드로 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-001",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.767,
+     "server_ms": 5747.1,
+     "tps": 27.371513553461124,
+     "prompt_tokens": 1139,
+     "gold": "이미 공부 모드예요.",
+     "got": [],
+     "text": "이미 공부 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-002",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.685,
+     "server_ms": 5678.7,
+     "tps": 29.63392228009983,
+     "prompt_tokens": 1142,
+     "gold": "이미 수면 모드예요.",
+     "got": [],
+     "text": "이미 수면 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-003",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 5.848,
+     "server_ms": 5843.1,
+     "tps": 32.290464625796005,
+     "prompt_tokens": 1137,
+     "gold": "이미 외출 모드예요.",
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-004",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.589,
+     "server_ms": 5583.7,
+     "tps": 24.753292187860986,
+     "prompt_tokens": 1138,
+     "gold": "이미 꺼져 있어요.",
+     "got": [],
+     "text": "이미 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-005",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.504,
+     "server_ms": 5498.2,
+     "tps": 35.85043199770557,
+     "prompt_tokens": 1139,
+     "gold": "이미 켜져 있어요.",
+     "got": [],
+     "text": "이미 켜져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-006",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.972,
+     "server_ms": 5967.4,
+     "tps": 20.841486600081975,
+     "prompt_tokens": 1142,
+     "gold": "이미 그 밝기예요.",
+     "got": [],
+     "text": "이미 그 밝기예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-007",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.656,
+     "server_ms": 5650.1,
+     "tps": 28.106116203175993,
+     "prompt_tokens": 1142,
+     "gold": "이미 꺼져 있어요.",
+     "got": [],
+     "text": "이미 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-008",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.466,
+     "server_ms": 5444.8,
+     "tps": 30.88361894246768,
+     "prompt_tokens": 1142,
+     "gold": "이미 가장 밝아요.",
+     "got": [],
+     "text": "이미 가장 밝아요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-009",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.563,
+     "server_ms": 5544.9,
+     "tps": 33.815444962947936,
+     "prompt_tokens": 1143,
+     "gold": "이미 열려 있어요.",
+     "got": [],
+     "text": "이미 열려 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-010",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.26,
+     "server_ms": 5254.7,
+     "tps": 35.687997680280155,
+     "prompt_tokens": 1146,
+     "gold": "이미 닫혀 있어요.",
+     "got": [],
+     "text": "이미 닫혀 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-011",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 5.839,
+     "server_ms": 5833.2,
+     "tps": 29.075345851238904,
+     "prompt_tokens": 1141,
+     "gold": "이미 타이머가 돌고 있어요, 3분 남았어요.",
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-012",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.627,
+     "server_ms": 5621.3,
+     "tps": 30.93102381688834,
+     "prompt_tokens": 1143,
+     "gold": "타이머가 꺼져 있어요.",
+     "got": [],
+     "text": "타이머가 꺼져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-013",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 6.325,
+     "server_ms": 6319.1,
+     "tps": 30.267947000824797,
+     "prompt_tokens": 1143,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "light_toggle"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"shake\", \"action\": \"light_toggle\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-014",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 6.221,
+     "server_ms": 6214.7,
+     "tps": 32.2700356583894,
+     "prompt_tokens": 1149,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "double_tap",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"double_tap\", \"action\": \"blind_toggle\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-015",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.555,
+     "server_ms": 5548.9,
+     "tps": 26.892001721088107,
+     "prompt_tokens": 1139,
+     "gold": "이미 공부 모드예요.",
+     "got": [],
+     "text": "이미 공부 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-016",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.45,
+     "server_ms": 5444.4,
+     "tps": 30.408692831657472,
+     "prompt_tokens": 1138,
+     "gold": "이미 수면 모드예요.",
+     "got": [],
+     "text": "이미 수면 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-017",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.052,
+     "server_ms": 6046.5,
+     "tps": 31.949902552797216,
+     "prompt_tokens": 1141,
+     "gold": "그대로 둘게요.",
+     "got": [],
+     "text": "그대로 둘게요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-018",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.696,
+     "server_ms": 5690.9,
+     "tps": 23.682722565786165,
+     "prompt_tokens": 1139,
+     "gold": "지금은 여쭤본 게 없어요.",
+     "got": [],
+     "text": "그대로 둘게요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-019",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.157,
+     "server_ms": 6139.2,
+     "tps": 20.082117604531987,
+     "prompt_tokens": 1136,
+     "gold": "밝기를 100으로 맞췄어요.",
+     "got": [],
+     "text": "밝기를 100으로 맞췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-020",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.073,
+     "server_ms": 6066.9,
+     "tps": 21.83158244042161,
+     "prompt_tokens": 1135,
+     "gold": "밝기를 92로 맞췄어요.",
+     "got": [],
+     "text": "밝기를 92으로 맞췄어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-021",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.554,
+     "server_ms": 6534.3,
+     "tps": 24.998475093019326,
+     "prompt_tokens": 1140,
+     "gold": "날씨는 모르지만 방 상태는 알려드릴 수 있어요.",
+     "got": [],
+     "text": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-022",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 6.467,
+     "server_ms": 6460.5,
+     "tps": 24.115408730793344,
+     "prompt_tokens": 1135,
+     "gold": "저는 조명, 블라인드, 타이머, 방 모드를 도와드릴 수 있어요.",
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 0
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 0}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-023",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.493,
+     "server_ms": 6487.5,
+     "tps": 25.53143685820351,
+     "prompt_tokens": 1142,
+     "gold": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요.",
+     "got": [],
+     "text": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-024",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.665,
+     "server_ms": 6659.5,
+     "tps": 25.367395996213155,
+     "prompt_tokens": 1141,
+     "gold": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요.",
+     "got": [],
+     "text": "그건 도와드리기 어려워요, 방 기기 제어를 도와드릴 수 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-025",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.139,
+     "server_ms": 6121.8,
+     "tps": 19.51576507897786,
+     "prompt_tokens": 1147,
+     "gold": "이미 그렇게 돼 있어요.",
+     "got": [],
+     "text": "이미 그렇게 돼 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-026",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.828,
+     "server_ms": 5821.9,
+     "tps": 26.45922633222205,
+     "prompt_tokens": 1140,
+     "gold": "그대로 둘게요.",
+     "got": [],
+     "text": "그대로 둘게요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-027",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "unwanted_call",
+     "sec": 6.649,
+     "server_ms": 6643.0,
+     "tps": 24.960457380675876,
+     "prompt_tokens": 1137,
+     "gold": "이미 수면 모드예요.",
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-028",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.165,
+     "server_ms": 6158.3,
+     "tps": 24.127521996257553,
+     "prompt_tokens": 1138,
+     "gold": "이미 수면 모드예요.",
+     "got": [],
+     "text": "이미 수면 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-029",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.577,
+     "server_ms": 6572.1,
+     "tps": 29.196331171330264,
+     "prompt_tokens": 1138,
+     "gold": "그건 제가 할 수 없어요, 조명과 블라인드, 타이머, 방 모드만 다룰 수 있어요.",
+     "got": [],
+     "text": "그건 제가 할 수 없어요, 조명과 블라인드, 타이머, 방 모드만 다룰 수 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-030",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.525,
+     "server_ms": 5519.7,
+     "tps": 34.66431462872593,
+     "prompt_tokens": 1139,
+     "gold": "이미 켜져 있어요.",
+     "got": [],
+     "text": "이미 켜져 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-031",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.556,
+     "server_ms": 5552.0,
+     "tps": 26.62083938464451,
+     "prompt_tokens": 1138,
+     "gold": "이미 수면 모드예요.",
+     "got": [],
+     "text": "이미 수면 모드예요."
+    }
+   ]
+  },
+  {
+   "id": "test-nocall-032",
+   "type": "nocall",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.681,
+     "server_ms": 5675.3,
+     "tps": 30.976631229400542,
+     "prompt_tokens": 1142,
+     "gold": "날씨는 모르지만 방 상태는 알려드릴 수 있어요.",
+     "got": [],
+     "text": "날씨는 모르지만 방 상태는 알려드릴 수 있어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-001",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.759,
+     "server_ms": 5754.2,
+     "tps": 28.795429589415566,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.477,
+     "server_ms": 6470.5,
+     "tps": 26.025400791172185,
+     "prompt_tokens": 1185,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 45
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 45
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 45}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 6.791,
+     "server_ms": 6785.5,
+     "tps": 27.803882534157072,
+     "prompt_tokens": 1237,
+     "gold": "기존 타이머를 끄고 45분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 45분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-002",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.861,
+     "server_ms": 5856.1,
+     "tps": 30.214949148240585,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.365,
+     "server_ms": 6340.4,
+     "tps": 25.943702166299133,
+     "prompt_tokens": 1180,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 7.43,
+     "server_ms": 7410.7,
+     "tps": 25.77000783408238,
+     "prompt_tokens": 1232,
+     "gold": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-003",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.279,
+     "server_ms": 6272.8,
+     "tps": 26.59885731308983,
+     "prompt_tokens": 1143,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.089,
+     "server_ms": 7083.3,
+     "tps": 25.293979274113383,
+     "prompt_tokens": 1186,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 67
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 67
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 67}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 6.954,
+     "server_ms": 6947.5,
+     "tps": 31.051040458263678,
+     "prompt_tokens": 1238,
+     "gold": "기존 타이머를 끄고 67분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 67분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-004",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.879,
+     "server_ms": 5873.2,
+     "tps": 29.96302562637705,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.284,
+     "server_ms": 6279.0,
+     "tps": 32.098143282901795,
+     "prompt_tokens": 1184,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 7.195,
+     "server_ms": 7189.4,
+     "tps": 19.323447457614016,
+     "prompt_tokens": 1236,
+     "gold": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 60분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-005",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.044,
+     "server_ms": 6039.3,
+     "tps": 26.534677285254855,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.629,
+     "server_ms": 6623.3,
+     "tps": 23.981995832181568,
+     "prompt_tokens": 1180,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 6.839,
+     "server_ms": 6834.5,
+     "tps": 24.240008403202914,
+     "prompt_tokens": 1240,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-006",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.038,
+     "server_ms": 6016.6,
+     "tps": 30.962947672618434,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.389,
+     "server_ms": 6383.8,
+     "tps": 26.04213068489433,
+     "prompt_tokens": 1183,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 6.555,
+     "server_ms": 6549.4,
+     "tps": 29.28400605202792,
+     "prompt_tokens": 1243,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-007",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 5.797,
+     "server_ms": 5792.5,
+     "tps": 30.37008991571288,
+     "prompt_tokens": 1143,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.614,
+     "server_ms": 6608.7,
+     "tps": 24.960850875994495,
+     "prompt_tokens": 1186,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 6.859,
+     "server_ms": 6840.7,
+     "tps": 22.786281139668514,
+     "prompt_tokens": 1246,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-008",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.138,
+     "server_ms": 7132.5,
+     "tps": 15.847425216000406,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.824,
+     "server_ms": 7817.4,
+     "tps": 20.12453912157446,
+     "prompt_tokens": 1180,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 7.506,
+     "server_ms": 7477.6,
+     "tps": 25.020502912108537,
+     "prompt_tokens": 1240,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-009",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.27,
+     "server_ms": 6264.0,
+     "tps": 28.23646343942714,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.379,
+     "server_ms": 8349.5,
+     "tps": 14.872310063869136,
+     "prompt_tokens": 1184,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 50
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 50}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 8.106,
+     "server_ms": 8078.0,
+     "tps": 24.93074239761941,
+     "prompt_tokens": 1236,
+     "gold": "기존 타이머를 끄고 50분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 50분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-010",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.475,
+     "server_ms": 6452.9,
+     "tps": 16.48146988341008,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 8.565,
+     "server_ms": 8555.4,
+     "tps": 14.07333392095675,
+     "prompt_tokens": 1182,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 10.617,
+     "server_ms": 10611.4,
+     "tps": 19.90291798892071,
+     "prompt_tokens": 1242,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-011",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 6.232,
+     "server_ms": 6227.5,
+     "tps": 25.452546272729123,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.144,
+     "server_ms": 7139.5,
+     "tps": 17.37381126554499,
+     "prompt_tokens": 1181,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 11.914,
+     "server_ms": 11908.3,
+     "tps": 8.988539611994707,
+     "prompt_tokens": 1241,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-012",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 10.566,
+     "server_ms": 10562.2,
+     "tps": 8.690427841349868,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.412,
+     "server_ms": 9407.3,
+     "tps": 9.040864230486841,
+     "prompt_tokens": 1185,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 11.178,
+     "server_ms": 11172.6,
+     "tps": 4.528127596598169,
+     "prompt_tokens": 1245,
+     "gold": "타이머를 끄고 수면 모드로 전환했어요.",
+     "got": [],
+     "text": "타이머를 끄고 수면 모드로 전환했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-013",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.219,
+     "server_ms": 8214.6,
+     "tps": 8.66366441815696,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 10.761,
+     "server_ms": 10754.8,
+     "tps": 13.917419599066976,
+     "prompt_tokens": 1185,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 25
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 25
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 25}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 9.99,
+     "server_ms": 9984.8,
+     "tps": 8.732977679906327,
+     "prompt_tokens": 1237,
+     "gold": "기존 타이머를 끄고 25분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 25분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-014",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.32,
+     "server_ms": 8313.2,
+     "tps": 7.223895490459161,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 15.327,
+     "server_ms": 15321.2,
+     "tps": 5.716773327365022,
+     "prompt_tokens": 1183,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 15
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 15}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 15.882,
+     "server_ms": 15876.9,
+     "tps": 4.043011823868939,
+     "prompt_tokens": 1234,
+     "gold": "기존 타이머를 끄고 15분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 15분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-015",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 8.352,
+     "server_ms": 8346.0,
+     "tps": 16.001962907449983,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.566,
+     "server_ms": 9560.3,
+     "tps": 8.927335949042766,
+     "prompt_tokens": 1181,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 20
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 20
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 20}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 8.725,
+     "server_ms": 8719.8,
+     "tps": 19.594611011701115,
+     "prompt_tokens": 1233,
+     "gold": "기존 타이머를 끄고 20분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 20분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-multi-016",
+   "type": "multi",
+   "remap_kind": null,
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.106,
+     "server_ms": 7101.1,
+     "tps": 21.59196088112474,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 6.964,
+     "server_ms": 6959.4,
+     "tps": 21.575787651097937,
+     "prompt_tokens": 1181,
+     "gold": [
+      [
+       "start_timer",
+       {
+        "minutes": 90
+       }
+      ]
+     ],
+     "got": [
+      [
+       "start_timer",
+       {
+        "minutes": 90
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_timer\", \"arguments\": {\"minutes\": 90}}\n</tool_call>"
+    },
+    {
+     "step": 3,
+     "verdict": "ok",
+     "sec": 7.368,
+     "server_ms": 7360.9,
+     "tps": 25.224447130567796,
+     "prompt_tokens": 1233,
+     "gold": "기존 타이머를 끄고 90분 타이머를 새로 시작했어요.",
+     "got": [],
+     "text": "기존 타이머를 끄고 90분 타이머를 새로 시작했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-001",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.277,
+     "server_ms": 7272.1,
+     "tps": 27.192440904279586,
+     "prompt_tokens": 1145,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "flip",
+        "action": "mode"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "flip",
+        "action": "mode"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"flip\", \"action\": \"mode\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.001,
+     "server_ms": 8995.3,
+     "tps": 15.647790057868374,
+     "prompt_tokens": 1232,
+     "gold": "뒤집기를 모드 전환에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "뒤집기를 모드 전환에 쓰도록 바꿨어요. 이제 뒤집기와 뒤집기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-002",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 7.563,
+     "server_ms": 7556.9,
+     "tps": 18.624545223928045,
+     "prompt_tokens": 1148,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "double_tap",
+        "action": "timer"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "double_tap",
+        "action": "timer"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"double_tap\", \"action\": \"timer\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 14.617,
+     "server_ms": 14610.3,
+     "tps": 6.927199333309543,
+     "prompt_tokens": 1237,
+     "gold": "두 번 두드리기를 타이머에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "두 번 두드리기를 타이머에 쓰도록 바꿨어요. 이제 두 번 두드리기와 두드리기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-003",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 15.297,
+     "server_ms": 15291.7,
+     "tps": 5.853521886422861,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "light_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "light_toggle"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"tap\", \"action\": \"light_toggle\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 15.392,
+     "server_ms": 15383.2,
+     "tps": 5.030228178136588,
+     "prompt_tokens": 1233,
+     "gold": "두드리기를 조명 켜고 끄기에 쓰도록 바꿨어요. 이제 두드리기와 흔들기가 같은 일을 해요.",
+     "got": [],
+     "text": "두드리기를 조명 켜고 끄기에 쓰도록 바꿨어요. 이제 두드리기와 흔들기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-004",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 11.052,
+     "server_ms": 11044.7,
+     "tps": 7.239589696253964,
+     "prompt_tokens": 1146,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "rotate",
+        "action": "mode"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그렇게 돼 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 12.167,
+     "server_ms": 12160.7,
+     "tps": 9.358109708629405,
+     "prompt_tokens": 1232,
+     "gold": "돌리기를 모드 전환에 쓰도록 바꿨어요. 이제 돌리기와 뒤집기가 같은 일을 해요.",
+     "got": [],
+     "text": "돌리기를 모드 전환에 쓰도록 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-005",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 10.5,
+     "server_ms": 10478.4,
+     "tps": 13.172974325873039,
+     "prompt_tokens": 1142,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "status"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그렇게 돼 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 14.208,
+     "server_ms": 14201.0,
+     "tps": 6.686876405541068,
+     "prompt_tokens": 1228,
+     "gold": "흔들기를 상태 확인에 쓰도록 바꿨어요. 이제 흔들기와 두드리기가 같은 일을 해요.",
+     "got": [],
+     "text": "흔들기를 상태 확인에 쓰도록 바꿨어요. 이제 흔들기와 두드리기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-006",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 12.879,
+     "server_ms": 12860.9,
+     "tps": 7.329149384351451,
+     "prompt_tokens": 1144,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "rotate",
+        "action": "timer"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "rotate",
+        "action": "timer"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"rotate\", \"action\": \"timer\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 16.317,
+     "server_ms": 16310.4,
+     "tps": 4.677241658592139,
+     "prompt_tokens": 1230,
+     "gold": "돌리기를 타이머에 쓰도록 바꿨어요. 이제 돌리기와 두 번 두드리기가 같은 일을 해요.",
+     "got": [],
+     "text": "돌리기를 타이머에 쓰도록 바꿨어요. 이제 돌리기와 두 번 두드리기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-007",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": false,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "no_call",
+     "sec": 9.831,
+     "server_ms": 9823.1,
+     "tps": 4.296907730351852,
+     "prompt_tokens": 1143,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "flip",
+        "action": "dial"
+       }
+      ]
+     ],
+     "got": [],
+     "text": "이미 그렇게 돼 있어요."
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 14.712,
+     "server_ms": 14706.1,
+     "tps": 5.321307822661128,
+     "prompt_tokens": 1232,
+     "gold": "뒤집기를 밝기 다이얼에 쓰도록 바꿨어요. 이제 뒤집기와 돌리기가 같은 일을 해요.",
+     "got": [],
+     "text": "뒤집기를 밝기 다이얼에 쓰도록 바꿨어요. 이제 뒤집기와 돌리기가 같은 일을 해요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-008",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 12.945,
+     "server_ms": 12939.7,
+     "tps": 7.106775752290285,
+     "prompt_tokens": 1151,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "tap",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"tap\", \"action\": \"blind_toggle\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 12.381,
+     "server_ms": 12373.7,
+     "tps": 9.25902349708688,
+     "prompt_tokens": 1240,
+     "gold": "두드리기를 블라인드 여닫기에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "두드리기를 블라인드 여닫기에 쓰도록 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-009",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 13.526,
+     "server_ms": 13506.0,
+     "tps": 5.28671577849401,
+     "prompt_tokens": 1135,
+     "gold": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_light",
+       {
+        "level": 60
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_light\", \"arguments\": {\"level\": 60}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 9.946,
+     "server_ms": 9939.9,
+     "tps": 6.01799599639139,
+     "prompt_tokens": 1181,
+     "gold": "무드등이 연결돼 있지 않아요.",
+     "got": [],
+     "text": "무드등이 연결돼 있지 않아요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-010",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 13.064,
+     "server_ms": 13058.4,
+     "tps": 5.00243276203796,
+     "prompt_tokens": 1139,
+     "gold": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_mode",
+       {
+        "mode": "sleep"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_mode\", \"arguments\": {\"mode\": \"sleep\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 12.305,
+     "server_ms": 12297.2,
+     "tps": 5.172096333397468,
+     "prompt_tokens": 1183,
+     "gold": "장치가 응답하지 않아서 모드를 바꾸지 못했어요.",
+     "got": [],
+     "text": "장치가 응답하지 않아서 모드를 바꾸지 못했어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-011",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 12.818,
+     "server_ms": 12813.6,
+     "tps": 4.192253386502285,
+     "prompt_tokens": 1141,
+     "gold": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "get_status",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"get_status\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 14.301,
+     "server_ms": 14293.7,
+     "tps": 6.422347485749079,
+     "prompt_tokens": 1219,
+     "gold": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 72분 남았어요.",
+     "got": [],
+     "text": "수면 모드, 조명은 10, 블라인드는 닫힘, 타이머는 72분 남았어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-012",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 11.306,
+     "server_ms": 11298.9,
+     "tps": 9.674610596923474,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "stop_timer",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"stop_timer\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 11.507,
+     "server_ms": 11500.1,
+     "tps": 6.341261319151454,
+     "prompt_tokens": 1181,
+     "gold": "타이머를 껐어요.",
+     "got": [],
+     "text": "타이머를 껐어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-013",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 11.113,
+     "server_ms": 11107.5,
+     "tps": 11.231546043372019,
+     "prompt_tokens": 1140,
+     "gold": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "got": [
+      [
+       "start_dial",
+       {}
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"start_dial\", \"arguments\": {}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 13.548,
+     "server_ms": 13540.8,
+     "tps": 7.82485137228331,
+     "prompt_tokens": 1185,
+     "gold": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요.",
+     "got": [],
+     "text": "다이얼 모드예요, 큐브를 돌려서 밝기를 맞추세요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-014",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 12.035,
+     "server_ms": 12028.8,
+     "tps": 8.480843470768228,
+     "prompt_tokens": 1137,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "open"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_blind",
+       {
+        "state": "open"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_blind\", \"arguments\": {\"state\": \"open\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 11.3,
+     "server_ms": 11294.2,
+     "tps": 12.791104213389728,
+     "prompt_tokens": 1185,
+     "gold": "블라인드를 열었어요.",
+     "got": [],
+     "text": "블라인드를 열었어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-015",
+   "type": "remap",
+   "remap_kind": "명령",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 9.794,
+     "server_ms": 9789.3,
+     "tps": 9.185233687106983,
+     "prompt_tokens": 1148,
+     "gold": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "remap_gesture",
+       {
+        "gesture": "shake",
+        "action": "blind_toggle"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"remap_gesture\", \"arguments\": {\"gesture\": \"shake\", \"action\": \"blind_toggle\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 10.608,
+     "server_ms": 10587.1,
+     "tps": 8.569887215999293,
+     "prompt_tokens": 1236,
+     "gold": "흔들기를 블라인드 여닫기에 쓰도록 바꿨어요.",
+     "got": [],
+     "text": "흔들기를 블라인드 여닫기에 쓰도록 바꿨어요."
+    }
+   ]
+  },
+  {
+   "id": "test-remap-016",
+   "type": "remap",
+   "remap_kind": "동작",
+   "ok": true,
+   "steps": [
+    {
+     "step": 1,
+     "verdict": "ok",
+     "sec": 10.121,
+     "server_ms": 10104.1,
+     "tps": 7.800159903278017,
+     "prompt_tokens": 1138,
+     "gold": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "got": [
+      [
+       "set_blind",
+       {
+        "state": "close"
+       }
+      ]
+     ],
+     "text": "<tool_call>\n{\"name\": \"set_blind\", \"arguments\": {\"state\": \"close\"}}\n</tool_call>"
+    },
+    {
+     "step": 2,
+     "verdict": "ok",
+     "sec": 7.243,
+     "server_ms": 7235.6,
+     "tps": 22.079734336636463,
+     "prompt_tokens": 1186,
+     "gold": "블라인드를 닫았어요.",
+     "got": [],
+     "text": "블라인드를 닫았어요."
+    }
+   ]
+  }
+ ]
+}

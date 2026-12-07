@@ -26,6 +26,9 @@
 | 12/7 | 승하 | PR #10 리뷰 반영: 다이얼 세션 번호(옛 `dial_end`가 새 다이얼을 안 끝냄), 다이얼 중 rec 멈춤·끝나면 `hold()`, 다이얼 중 감지된 늦은 동작 버림, `llm_url` 전달, `infer_ms` 로그 — 찬희 재현 시나리오로 확인 | `hub/` |
 | 12/7 | 승하 | PR #12 리뷰 반영: 시계를 HTTPS 전에 맞춤·인증서 오류 구분, 기존 `cube.conf`·비밀번호 파일 보존(백업·`--force-mqtt-conf`), MQTT 실제 리스너·접속 확인, setup 끝나는 코드 유지, LLM 서버는 도커 이미지로, `kit/models`, 여유 10GB — 가짜 명령으로 맥에서 확인 | `jetson/` |
 | 12/7 | 승하 | PR #13 리뷰 반영: `A,VOICE`·`A,VOL`을 스피커 패킷 다 보낸 뒤에(전송 중 PC 명령 유실 방지), `already`는 "이미 …" 답에만, `voice_playing`은 마이크 연동 예정으로 표시, 문서 무드등 구매 문구 정리 | `firmware/`, `hub/`, `docs/` |
+| 12/7 | 승하 | **PR #8~#13 main에 머지** (승하 지시, #8은 찬희 변경 요청 상태에서 머지 → 재확인 요청) — 순서대로 대상 main으로 바꿔 머지, 브랜치는 #15·#16 때문에 남김 | main |
+| 12/7 | 승하 | 팀원 PR 리뷰: #14 승인(hub에 agent 붙여 가짜 서버로 확인), #15 승인 + main 충돌 해결해 올림, #16 승인(테스트 60/60, hub에 붙여 합성 녹화로 확인), #18 의견(Serial1로 스피커, BMI270 ODR), #17 수정 요청(무드등 예산·v4 숫자) | PR #14~#18 |
+| 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
 
 ## 0. 역할 분담
@@ -50,14 +53,16 @@
 - [x] 리뷰 1번 반영: Drive 중간 저장 대신 **Kaggle판 노트북**(Save & Run All, 탭 닫아도 안 끊김)으로 학습
 - [x] LoRA 학습 → GGUF → 튜닝 후 측정 (같은 160건): FunctionGemma **53.8%**, Qwen3 v1 **67.5%**, Qwen3 v2 **76.2%** — PR #3 리뷰·머지 (12/6)
 - [ ] 시연 장면 기준으로 v1·v2 고르기 — v2가 gesture 91.1→80.4, remap 75.0→50.0으로 떨어짐 (시연은 동작·remap 위주)
-- [ ] `llm/agent.py` `run_turn` (+ `timer_default_sec` 인자) → 메인 루프에 붙이기, GGUF 공유 + SHA256
+- [x] ~~`llm/agent.py` `run_turn` → 메인 루프에 붙이기~~ → PR #14 리뷰 때 hub에 붙여 가짜 서버로 확인 (12/7). GGUF는 드라이브로 받기
+- [ ] 팀이 정할 것: 시연 8번 문장("책 좀 보게 더 환하게 해 봐" → v4가 공부 모드로 읽음), `CUBE_GUARD` 켤지 (PR #14)
 
 ### B. 동작 인식 모델 — 담당: 선우
 - [x] ~~폰 IMU 앱으로 연습 데이터 수집~~ → **건너뜀**: 부품이 12/6 도착해서 바로 MPU6050으로
 - [x] 데이터 수집·점검 스크립트 `gesture/collect.py` — 연속 저장 + 스위치 구간 라벨, `--check`, `--audio` (가짜 Arduino로 시험 완료, **실물 테스트 전**) (3.2)
 - [x] 자동 분할 코드 `gesture/segment.py` — 1.5초(150샘플) 창, 쿨다운·pause/resume, 클래스별 잡힘률 표 (가짜 데이터로 검증, **실데이터 전**) (3.3)
 - [x] 1D CNN 학습 → ONNX 변환 `gesture/train_cnn.py` — opset 17·동적 배치, INT8 보정 묶음, FLOPs (가짜 데이터로 검증, **실데이터 전**) (3.6)
-- [ ] 실시간 인식 `gesture/realtime.py` (`rec.push`) — `Segmenter` + ONNX로 (선우)
+- [x] ~~실시간 인식 `gesture/realtime.py`~~ → PR #16 (선우, 승인). B는 승하가 이어받음
+- [ ] 팀이 정할 것: 큐브 안 보드 구성 A/B(Nano 33 BLE 하나 / Nano + UNO), 스피커 살릴지, Whisper 할지 (PR #17·#18)
 - [ ] TensorRT 변환·INT8 보정 스크립트 Colab GPU에서 미리 확인 (3.6)
 - [ ] Roofline 준비: 모델 FLOPs·메모리 이동량, Orin Nano 연산 성능·대역폭 값 (3.6)
 

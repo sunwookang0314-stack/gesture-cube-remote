@@ -1,4 +1,4 @@
-# 동작 데이터 수집 (B 파트)
+# 동작 인식 (B 파트): 수집 → 창 자르기 → 학습 → 젯슨
 
 기준: `docs/AIoT_기말프로젝트_방향성_최종.md` 2.5(핀), 2.6(Serial), 3.2(수집 계획)
 
@@ -63,30 +63,70 @@ python collect.py --person seungha --label tap --face 1 --count 40 --audio   # �
 창 자르기는 여기서 하지 않는다. 시연과 같은 자동 분할 코드(`segment.py`)로 자른다(3.2, 3.3).
 `.wav`는 용량이 커서 git에 올리지 않는다(`.gitignore`). 필요하면 드라이브 링크로 공유한다.
 
-## 5. 창 자르기 (`segment.py`, 3.3)
+## 5. 창 자르기·데이터 묶음 (`dataset.py`, `segment.py`, 3.2·3.3)
 
 ```bash
-python segment.py                    # data/raw/** → data/windows.npz + 클래스별 잡힘률 표
-python segment.py --acc-thr 0.3      # 잡힘률 90% 밑인 클래스가 있으면 기준값을 바꿔 본다
+python dataset.py data/raw --out data/windows.npz      # 사람별 하위 폴더까지 읽음 (.json·.wav는 무시)
 ```
 
-- 움직임 세기(|‖a‖−1g| > 0.25g 또는 ‖자이로‖ > 60°/s)가 기준을 넘으면 그 앞 0.25초 + 뒤 1.25초 = **1.5초(150샘플)** 창
-- 라벨: 창 시작점이 누른 구간 안이면 그 라벨. 한 누름에서 **첫 창만** (idle은 전부), 누르지 않은 구간의 창은 버림
-- 표의 `잡힘률`이 낮으면 그 클래스는 기준이 높거나 동작이 약한 것 → 기준값을 바꾸거나 다시 찍는다
-- **창끼리 원시 샘플을 나눠 쓰지 않는다** — 새 창은 앞 창의 마지막 샘플 뒤에서만 시작 (같은 샘플이 학습·시험 양쪽에 들어가지 않게). `windows.npz`에 창마다 `i_start`(파일 안 샘플 번호)를 같이 저장
-- 잡힌 창이 0개면 표만 보여 주고 저장하지 않는다 (수집·기준값 확인 안내)
-- 시연 때도 같은 `Segmenter` 클래스를 쓴다: 창 → 분류 → idle이 아니면 `cooldown()`(인식한 때부터 1.5초) + `pause()` → LLM·ACK 끝나면 `resume()`(멈춤만 풂). 1.5초와 ACK 끝 **둘 다** 지나야 새 창 (3.3)
+- 파일마다 `누름 N / 창 M`과 버린 이유를 한 줄씩 찍는다. `← 동작이 버려짐, 다시 찍기`가 붙은 파일은 다시 찍는다
+- 같은 줄의 `누름→첫 감지 중앙값`이 0~3샘플이면 누르는 충격이 움직임으로 잡힌 것이다 (스위치가 큐브에 붙어 있음 → 3절)
+- 감지: |‖a‖−1g| > 0.25g 또는 ‖자이로‖ > 60°/s (`segment.py`의 `ACC_TH`·`GYR_TH`). 문서 3.3은 가속도만 적었지만 rotate는 가속도 크기가 거의 안 변해서 자이로를 같이 본다
+- idle 아닌 동작: 누름마다 창 하나, 그 움직임이 시작하기 0.25초 전부터 1.5초(150샘플). 이웃 누름의 창끼리는 겹칠 수 있다 (1.5초보다 빨리 반복하면 창을 안 겹치게 할 때 동작 중간부터 잘리고 마지막 반복이 빠졌다)
+- 버리는 누름: 누름 안에 움직임 없음 / 누르기 0.25초 넘게 전에 움직임 시작 / 움직임 시작 앞 0.25초(double_tap은 0.4초) 안에 다른 움직임 / 창이 파일 끝을 넘음 / 창 안 샘플 간격이 15ms 넘음(센서 끊김)
+- idle: 누른 구간 안에서 잘린 창을 전부 쓰고, 창끼리는 안 겹친다
+- 나누기: 파일마다 누름을 시간 순으로 70/15/15 (train/val/test). val·test 창과 원시 샘플을 같이 쓰는 train 창은 뺀다(`split = -1`, 파일마다 경계에서 1개 안팎). 누름이 3번 이하인 파일은 전부 train으로 가고, val·test에 창이 0개인 사람·동작은 끝에 경고로 나온다
+- npz 칸: `X`[N,150,6] 원시 int16, `y`, `person`, `face`, `src`(파일), `start`(파일 안 시작 샘플), `group`(누름 번호), `split`(0/1/2/−1), `classes`
+- 기준값(0.25g, 60°/s, 0.25초)은 합성 데이터로만 맞췄다. 실제 첫 파일의 출력을 보고 바꾼다
 
-## 6. 학습 (`train_cnn.py`, 3.6)
+## 6. 학습 (`train.py`, 3.6)
 
 ```bash
 pip install torch onnx onnxruntime
-python train_cnn.py                  # data/windows.npz → runs/<시각>/
-python train_cnn.py --epochs 80 --width 48 --device cuda
+python train.py data/windows.npz --out out             # CPU로 충분 (합성 726창 60 epoch 약 10초)
 ```
 
-- 1D CNN (Conv 3층 + BatchNorm + 전역 평균 + FC, 약 2.5만 파라미터). 정규화(평균·표준편차)는 모델 안에 들어 있어서 실행 때 따로 안 해도 된다
-- 나누기: **누름 단위**로 묶어서 (사람, 동작)별 70/15/15 — 같은 누름의 창이 학습·시험에 갈라지지 않게. 나눈 뒤 ① train·val·test 중 빈 세트가 있으면 누름이 3개 미만인 (사람, 동작)을 알려 주고 멈춤 ② 다른 세트끼리 같은 원시 샘플을 쓰는 창이 있으면 멈춤
-- 늘리기: 큐브 180° 회전(두 축 부호 뒤집기), 시간 이동 ±8샘플, 크기 0.9~1.1, 잡음. `--no-rot`로 회전 끔
-- 결과 폴더: `model.pt`, `model.onnx`(opset 17, 동적 배치, 출력은 softmax 확률), `metrics.json`(정확도·macro F1·혼동행렬·conf 0.6 거르기 효과·FLOPs), `labels.json`, `calib_val.npy`(INT8 보정용), `test_x.npy`·`test_y.npy`(TensorRT 정밀도별 정확도용)
-- 12/5 가짜 데이터로만 흐름 확인 (ONNX 출력이 PyTorch와 같음, 배치 1·8·32 실행). **실데이터 정확도는 아직 없음**
+- 1D CNN: Conv 3층(마지막 층 dilation 4, 0.3초 간격 두 번 두드리기를 한 특징이 같이 보게) + BatchNorm + 전역 평균 + FC, 파라미터 24,742개. 입력은 원시 int16을 float로 바꾼 [배치,150,6] 그대로고 단위 맞추기는 모델 안에서 한다 (젯슨 코드·TensorRT·INT8 보정이 같은 입력)
+- 늘리기: 정육면체 회전 24가지 (행렬식 +1인 축 순서·부호 바꾸기. 축 하나만 뒤집으면 거울상이라 자이로 방향이 실제로 안 나오는 값이 된다). 이게 '다른 면이 위'와 같아지려면 센서가 큐브 한가운데에 면과 평행하게 붙어 있어야 한다
+- 손실에 클래스 빈도 역수 가중치, 정확도는 균형 정확도(동작별 재현율 평균). 모델은 마지막 epoch (학습률 cosine)
+- 입구 검사 (PR #9 찬희 리뷰): dataset.py가 만든 npz가 아니면(예전 segment.py 결과 등) 멈춤 · train 창이 val·test 창과 원시 샘플을 같이 쓰면 멈춤 · train·val·test 중 0개인 세트가 있으면 멈춤 · val·test에 없는 동작은 경고하고 metrics에 `null`로 남김 (0으로 안 찍힘)
+- 결과 `out/`: `model.pt`, `model.onnx`(opset 17, 동적 배치, 출력 logits), `metrics.json`(균형 정확도, 동작별 재현율, `idle_false_trigger` = test idle 창을 conf 0.6 이상 동작으로 읽은 비율 = 시연 오작동, 혼동행렬, ONNX 배치 1·8·32·128 확인), `eval_sets.npz`
+- 합성 데이터로만 돌렸다. **실데이터 정확도는 아직 없다**
+
+## 7. 시연 때 인식 (`realtime.py`)
+
+```python
+from realtime import GestureRecognizer, CONF_MIN      # CONF_MIN = 0.6
+rec = GestureRecognizer()      # 젯슨 trt_results/engines/fp16_b1.engine → 노트북 out/model.onnx 순서로 찾음
+ev = rec.push([ax, ay, az, gx, gy, gz])   # D줄 하나마다. 창이 차면 {"gesture", "conf", "t", "i", "infer_ms"}, 아니면 None
+```
+
+- 창 자르기는 5절과 같은 `Segmenter`. 결과는 움직임 감지 뒤 약 1.24초에 나온다 (`t` = 감지 샘플의 epoch 시각)
+- 쿨다운: idle이 아니고 conf ≥ 0.6이면 인식한 때부터 1.5초 감지 안 함. 실제 시간으로 재서 LLM을 기다리는 동안 IMU가 안 들어와도 늘어나지 않는다 (PR #9 찬희 리뷰)
+- LLM·ACK 기다리는 동안 `rec.paused = True`, 풀면 멈춤만 풀린다. 다이얼이 끝나면 `rec.paused = False` 다음 `rec.hold()`
+- `push`는 Serial 읽기 스레드에서 샘플이 오는 대로 부른다. 수집 파일을 빠르게 다시 넣어 볼 때는 `GestureRecognizer(모델, replay=True)` (쿨다운을 샘플 수로 셈 → 5절 창 위치와 같음)
+
+## 8. TensorRT·Roofline (3.6)
+
+```bash
+# 노트북: INT8 Q/DQ ONNX(보정 = val 창) + test 묶음 → trt_inputs/
+python prep_trt.py data/windows.npz out/model.onnx --out trt_inputs
+# 젯슨: LLM 서버 끄고 sudo jetson_clocks 뒤. fp32·fp16·int8 × 배치 1·8·32·128 = 엔진 12개, 정확도·지연
+python3 bench_trt.py trt_inputs --out trt_results
+# 노트북: FLOPs·이동량 + 젯슨 결과 + Orin Nano 한계값 → 표·그림
+python roofline.py trt_inputs/model.onnx --bench trt_results/results.json --peaks orin_peaks.json --plot roofline.png
+```
+
+- `trt_run.py`는 TensorRT 엔진 실행기. `realtime.py`에 `.engine` 경로를 주면 이걸로 돈다
+- 엔진은 만든 GPU·TensorRT 버전에서만 돈다 → 젯슨 숫자는 젯슨에서 만든 엔진으로만 잰다
+- `orin_peaks.json`은 찬희가 채운다 (전력 모드별 공식 값, 출처 링크)
+
+## 9. 부품 없이 흐름 확인 (`synth.py`, `phone.py`, `tests/`)
+
+```bash
+python synth.py --out raw_synth --people 3 --reps 20 --faces top bottom   # 합성 수집 파일. 정확도는 보고서에 안 씀
+python tests/test_1_synth.py && python tests/test_2_segment.py && python tests/test_3_dataset_train.py && python tests/test_4_realtime.py
+```
+
+- 테스트는 순서대로 돌린다 (1이 만든 합성 데이터를 2·3·4가 씀). 결과는 `tests/out/`(git 제외), 파일마다 끝에 `n/n 통과`, 하나라도 틀리면 끝나는 코드 1. 넷 합쳐 약 45초
+- `phone.py`: phyphox 내보내기 zip → 수집 CSV (스위치 없는 파일이라 `dataset.py --phone 폴더`로 읽음)

@@ -16,6 +16,8 @@ FILES = {"cube_tools.py": LLM / "cube_tools.py", "eval_fc.py": LLM / "eval_fc.py
 FILES_V2 = {"cube_tools.py": LLM / "cube_tools.py", "eval_fc.py": LLM / "eval_fc.py",
             "train_v2.jsonl": LLM / "data" / "train_v2.jsonl", "dev.jsonl": LLM / "data" / "dev.jsonl",
             "test.jsonl": LLM / "data" / "test.jsonl"}
+# v3: v2와 같고 학습 데이터만 train_v3.jsonl
+FILES_V3 = {**{k: v for k, v in FILES_V2.items() if k != "train_v2.jsonl"}, "train_v3.jsonl": LLM / "data" / "train_v3.jsonl"}
 
 MODELS = {
     "qwen3-0.6b": dict(
@@ -37,6 +39,13 @@ MODELS = {
         base_short=18.1, base_rules=18.8, old_file="qwen3-0.6b-arduino-Q8_0.gguf", jetson_mode="ft-qwen3-0.6b",
         how="LoRA (원래 가중치는 고정하고 층마다 붙인 작은 보조 행렬만 학습한 뒤 합친다)", size="약 610MB",
         w14="187스텝에 약 47분(가장 긴 줄 639토큰)", v2=True),
+    # v3: v2(76.2%)가 '이미 그 상태'로 답해 틀린 것을 고친 판. 설정은 v2와 같고 학습 데이터만 다르다
+    "qwen3-0.6b-v3": dict(
+        title="Qwen3 0.6B (v3 데이터)", model_id="Qwen/Qwen3-0.6B", lora=True, lr=2e-4,
+        out_dir="qwen3-0.6b-cube-v3", tag="ft-qwen3-0.6b-v3", server_extra=" --reasoning-budget 0",
+        base_short=18.1, base_rules=18.8, old_file="qwen3-0.6b-arduino-Q8_0.gguf", jetson_mode="ft-qwen3-0.6b",
+        how="LoRA (원래 가중치는 고정하고 층마다 붙인 작은 보조 행렬만 학습한 뒤 합친다)", size="약 610MB",
+        w14="187스텝에 약 47분(가장 긴 줄 639토큰)", v2=True, v3=True),
 }
 
 
@@ -55,10 +64,10 @@ def code(text):
 
 
 def cells(m, kaggle=False):
-    v2 = m.get("v2", False)
-    files = FILES_V2 if v2 else FILES
+    v2, v3 = m.get("v2", False), m.get("v3", False)
+    files = FILES_V3 if v3 else FILES_V2 if v2 else FILES
     need = {name: sha(p) for name, p in files.items()}
-    train_file = "train_v2.jsonl" if v2 else "train.jsonl"
+    train_file = "train_v3.jsonl" if v3 else "train_v2.jsonl" if v2 else "train.jsonl"
     n_rows = sum(1 for _ in open(files[train_file], encoding="utf-8"))
     n_files = len(files)
     plat = "Kaggle" if kaggle else "Colab"
@@ -106,6 +115,20 @@ for name in NEED:   # 올린 데이터셋(/kaggle/input 아래)에서 찾아 작
   3. 정밀도: bf16을 진짜로 지원하는 GPU(A100 등)에서만 bf16을 쓴다. T4는 bf16을 흉내만 내서 느리므로 fp32로 돌린다.'''
         file_rows = "| `train_v2.jsonl` | `llm/data/train_v2.jsonl` |\n| `dev.jsonl` | `llm/data/dev.jsonl` |"
         data_files = "데이터 4개(`cube_tools.py`, `train_v2.jsonl`, `dev.jsonl`, `test.jsonl`)"
+    epoch_reset = ""
+    if v3:
+        run_how = run_how.replace("v2 데이터는", "v3 데이터는").replace(
+            "v1(T4에서 학습 1시간 28분)보다 오래 걸릴 수 있다",
+            "v2와 비슷하게 걸린다(v2는 T4에서 dev 채점 4회를 포함한 학습 루프 약 2시간 30분, 커널 전체 약 2시간 45분)")
+        data_desc = (f"`train_v3.jsonl` {n_rows:,}줄 (`make_data.py --v3`). 문장 후보는 v2와 같고 뽑힌 문장은 상황 수가 바뀌어 일부 다르다. "
+                     f"'이미 그 상태'와 '바꿔야 함'이 지금 상태 하나 차이로 갈리는 상황을 더했다. "
+                     f"체크포인트 고르기용 `dev.jsonl` 100상황은 v2와 같다")
+        v2_note = v2_note.replace("위 `train_v2.jsonl`", "위 `train_v3.jsonl`") + '''
+  4. v3: v2(76.2%)는 v1이 맞힌 17상황을 틀렸고 그중 11개는 호출 없이 '이미'라고 답했다("이미 공부 모드예요" 5, "이미 그렇게 돼 있어요" 4, "이미 수면 모드예요" 2). test에서 공부·수면 모드일 때 뒤집은 12상황을 보면 v1은 바꿔야 하는 7개를 다 맞히고 '이미' 5개를 다 틀렸고, v2는 반대로 '이미' 5개만 맞히고 바꿔야 하는 7개 중 1개만 맞혔다. 밝기·시간을 비교하기보다 학습 데이터에 많은 쪽 답을 따라간 것으로 보여서, v3는 '이미'와 '바꿈'이 갈리는 경계 상황(예: 공부 모드인데 밝은 밤, 밝은 낮)끼리 수가 비슷하게 했다.
+  5. v3: epoch 끝에서 16으로 안 나눠떨어져 남은 기울기를 다음 epoch 첫 스텝에 섞지 않는다(PR #1 리뷰 3번). v3 데이터는 2,368줄 = 16×148이라 이번 학습에는 버릴 기울기가 없다.'''
+        file_rows = file_rows.replace("train_v2.jsonl", "train_v3.jsonl")
+        data_files = data_files.replace("train_v2.jsonl", "train_v3.jsonl")
+        epoch_reset = "\n    opt.zero_grad()   # 앞 epoch 끝에서 16으로 안 나눠떨어져 남은 기울기를 버린다 (PR #1 리뷰 3번)"
     lora_setup = '''
 torch.manual_seed(0)                      # LoRA 보조 행렬 초기값 고정 (다시 돌려도 같은 출발점)
 from peft import LoraConfig, get_peft_model
@@ -169,6 +192,8 @@ print(f"고른 체크포인트: step {best['step']} (dev {best['dev']}%) / dev �
 missing, unexpected = model.load_state_dict(best["state"], strict=False)
 assert not unexpected and not any("lora_" in k for k in missing), "LoRA 가중치를 되돌리지 못했다"'''
         dev_json = ', "chosen_step": best["step"], "dev_history": history'
+        if v3:
+            data_cell = data_cell.replace("train_v2.jsonl", "train_v3.jsonl")
 
     return [
         md(f'''
@@ -257,7 +282,7 @@ TEMPLATE_KW = dict(tools=TOOLS, enable_thinking=False)
 
 `eval_fc.run_item()`이 상황마다 정답 대화의 앞부분을 넣고 다음 assistant 메시지 하나를 예측하게 한다. 그 예측을 서버 대신 아래 `hf_predict()`가 맡는다. 판정(`grade`)과 집계(`summarize`)는 `eval_fc.py`와 같다.
 
-여기서는 **40상황만** 잰다(4개마다 1개, 유형이 고루 섞임). 채점 경로가 제대로 도는지 학습 전에 확인하는 용도다. 공식 튜닝 전 수치는 README에 있다: {m["title"]} 짧은 문구 {m["base_short"]}%, 규칙 문구 {m["base_rules"]}% (노트북 CPU, GGUF).
+여기서는 **40상황만** 잰다(4개마다 1개, 유형이 고루 섞임). 채점 경로가 제대로 도는지 학습 전에 확인하는 용도다. 공식 튜닝 전 수치는 README에 있다: 원본 {m["title"].split(" (")[0]} 짧은 문구 {m["base_short"]}%, 규칙 문구 {m["base_rules"]}% (노트북 CPU, GGUF).
 '''),
         code(f'''
 eos = model.generation_config.eos_token_id
@@ -347,7 +372,7 @@ def batches():
 random.seed(0)
 model.train()
 step, t0 = 0, time.time()
-for epoch in range(EPOCHS):
+for epoch in range(EPOCHS):{epoch_reset}
     for k, (ids, att, lab) in enumerate(batches()):
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
             loss = model(input_ids=ids, attention_mask=att, labels=lab).loss / ACCUM
