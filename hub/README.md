@@ -46,7 +46,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 |---|---|---|
 | 동작 인식 (선우) | `gesture/realtime.py` | `GestureRecognizer().push(raw6)` → `None` 또는 `{"gesture", "conf", "t", "infer_ms"}` (idle·낮은 conf도 돌려주면 화면 로그에 찍음, `infer_ms`는 로그에). `.paused`는 메인 루프가 LLM·ACK 동안, **다이얼 동안에도** True. 다이얼이 끝나면 `paused=False` + `hold()`(있으면). 1.5초 쿨다운은 rec 안에서 |
 | LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐. `url` 키워드를 받으면 config `llm_url`을 넘김 (`--check`가 보는 서버와 같은 곳) |
-| 무드등 | Arduino D6 | **기본 `light_backend: "serial"`** — LED 6개 램프를 메인 루프가 `C,LED,0~100`으로 직접 켬 (밝기만, `mode_color`는 안 씀). 배선은 `docs/wiring.html`, 커버 치수는 `docs/lamp.html`. BLE 제품으로 돌아가면 `"ble"` + `hub/light.py`(`set(level, color=None)` → `None` 또는 이유, 있으면 `connect()`) |
+| 무드등 | Arduino D6 | **기본 `light_backend: "serial"`** — LED 6개 램프를 메인 루프가 `C,LED,0~100`으로 직접 켬 (밝기만, `mode_color`는 안 씀). BLE 제품으로 돌아가면 `"ble"` + `hub/light.py`(`set(level, color=None)` → `None` 또는 이유, 있으면 `connect()`) |
 | MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
 
 `execute(name, args)`는 장치만 움직이고 ACK를 확인해 성공 `None` / 실패 이유를 돌려준다. 검증(`validate`)과 도구 결과(`tool_result`)는 `run_turn`이 만든다.

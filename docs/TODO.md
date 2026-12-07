@@ -31,7 +31,7 @@
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
 | 12/7 | 승하 | **PR #14·#15·#16·#19·#20 main에 머지** (승하 지시) | main |
-| 12/7 | 승하 | 선우 일정(12/8~14) 반영: hub 포트 두 개(`imu_port`, Nano 센서 + UNO 액추에이터) — 가짜 보드 두 개로 `--check`·다이얼 확인, `light_backend` 기본 `serial`(LED 램프 D6), 배선도 LED 6개 + NPN 램프로 교체, **찬희용 LED 램프 커버 설계도** | `hub/`, `docs/wiring.html`, `docs/lamp.html` |
+| 12/7 | 승하 | 선우 일정(12/8~14) 반영: hub 포트 두 개(`imu_port`, Nano 센서 + UNO 액추에이터) — 가짜 보드 두 개로 `--check`·다이얼 확인, `light_backend` 기본 `serial`(LED 램프 D6). 램프 배선도·커버는 선우가 맡기로 | `hub/` |
 
 ## 0. 역할 분담
 
@@ -86,8 +86,8 @@
 - [x] Python 메인 루프 + 4.4-A 규칙 P1~P9, 다이얼(중력 기준), 초기화·점검(`--check`), JSONL 로그 — `hub/` (가짜 부품·규칙 대역으로 시연 장면 2~10 확인, **실물·진짜 LLM 전**) (4.4-A, 3.4)
 - [ ] 맥 llama-server + 가짜 동작 이벤트로 전체 루프 돌려보기 — 선우 `llm/agent.py`·튜닝 GGUF 오면 `python hub/main.py --gestures keys --serial fake`
 - [x] ~~조명 출력 모듈·BLE 무드등 제품·`bleak` 모듈~~ → **BLE 무드등 안 삼**. LED 6개 램프를 D6 + NPN으로 (선우 일정 12/8~14). 허브는 `light_backend: "serial"` → `C,LED` (12/7)
-- [ ] LED 램프 커버 출력 — 치수·LED 배치 `docs/lamp.html` (**화요일 아침까지 찬희에게 전달**) — 찬희
-- [ ] LED 지름(3mm/5mm) 재서 찬희에게 → 판 구멍 지름 확정 — 승하
+- [ ] LED 램프 배선도·커버 설계 — 선우
+- [ ] LED 지름 선우에게 알려주기 (기본 LED는 보통 5mm → 판 구멍 5.2) — 승하
 - [ ] LED 램프 납땜(LED 6 + 150Ω 6) + 빵판 NPN·1kΩ → `C,LED,0/50/100` 확인 — 승하
 - [ ] 시연 장면 8 문장 "조금 더 밝았으면 좋겠어"로 바꾸기 — 찬희
 - [ ] 시연 네트워크 확인: 모바일 데이터 끈 폰 핫스팟이 유지되는지 (7장) — 찬희
