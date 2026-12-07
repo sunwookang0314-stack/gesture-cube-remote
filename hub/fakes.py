@@ -24,6 +24,7 @@ class FakeSerial:
         self.up = np.array([0.0, 0.0, 1.0])  # 센서 기준 '위' 방향
         self.w_world, self.rot_until = 0.0, 0.0
         self.port = "fake"
+        self.voice_playing = False
         self.bad_lines = 0
 
     def start(self, on_imu):
