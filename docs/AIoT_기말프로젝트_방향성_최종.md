@@ -3,6 +3,8 @@
 > 지능형 IoT 통신시스템 · 1조 · 작성일 2026-11-27 (v0.3 수정 2026-11-27, 독립 검수 반영 · **v1.0 최종 2026-11-30**)
 > 발표: **16주차 12/14** (발표 7분 + 질의응답 3분, 라이브 시연 포함)
 >
+> **v1.0 이후 수정 (12/5)**: 2.6 Serial 규칙을 실제 펌웨어에 맞춤 — `I` 머리표, `C,PING`, `C,BEEP,off` 추가, 오류는 `E,대상,영문코드`
+>
 > **v1.0 변경점 (v0.3 대비) — 방 조명을 블루투스 무드등으로**
 > 1. 방 조명(밝기 0~100)을 **키트 LED → 블루투스(BLE) 무드등**으로 바꿈. 젯슨이 BLE로 직접 제어하고, Arduino는 서보·부저·센서만 맡음 (1장, 2.7)
 > 2. **LLM 함수·데이터 형식은 그대로** (`set_light`·`change_light`의 0~100 그대로). 바뀌는 건 Python의 조명 출력 경로뿐
@@ -150,7 +152,7 @@
 - UNO의 PWM 핀은 3·5·6·9·10·11번. 이 표는 README "핀 연결표"에 그대로 들어감
 - 큐브까지 긴 I2C 선은 접촉 불량 때 Wire 라이브러리가 멈출 수 있음 → `Wire.setWireTimeout()` 사용 (AVR 코어 1.8.3 이상 필요. 11주차 실습 환경이 1.8.8이라 사용 가능)
 
-### 2.6 Serial 규칙 (초안)
+### 2.6 Serial 규칙 (12/5 펌웨어 구현 반영 — `firmware/cube_arduino`)
 
 - 속도 **115200** (14주차 에이전트는 9600 — 100Hz 6축 데이터를 같이 보내기엔 부족. D줄 최대 약 53바이트 × 100Hz ≈ 5.3kB/s, 115200이면 약 46% 사용)
 - 한 줄 = 한 메시지, **맨 앞 머리표**로 종류 구분
@@ -160,10 +162,15 @@
 | `D` | Arduino → Jetson | `D,12034,ax,ay,az,gx,gy,gz` | IMU 데이터 **100Hz 고정**, 앞 숫자는 ms, 값은 **원시 int16** (단위 변환은 Python) |
 | `L` | Arduino → Jetson | `L,312` | 조도 0~1023, **5Hz(200ms마다)** |
 | `B` | Arduino → Jetson | `B,1` | 스위치 (바뀔 때만) |
-| `C` | Jetson → Arduino | `C,SERVO,90` / `C,BEEP,confirm` (백업 조명일 때만 `C,LED,65`) | 명령 |
-| `A` / `E` | Arduino → Jetson | `A,SERVO` / `E,범위초과` | 명령 응답 (ACK) / 오류 |
+| `C` | Jetson → Arduino | `C,SERVO,0~180` / `C,BEEP,confirm·alert·off` / `C,PING` (백업 조명일 때만 `C,LED,0~100`) | 명령. `PING`은 연결 확인용 |
+| `A` | Arduino → Jetson | `A,SERVO` / `A,PING` | 명령 응답 (ACK) — 명령을 받아 적용했다는 뜻 |
+| `E` | Arduino → Jetson | `E,LED,RANGE` / `E,BEEP,BAD_PATTERN` / `E,IMU,READ_FAIL` / `E,CMD,BAD_FORMAT` | 오류: `E,대상,이유`. **이유는 영문 코드** (한글은 인코딩 문제 위험) |
+| `I` | Arduino → Jetson | `I,BOOT,cube_arduino v1` / `I,IMU,ok,who=0x68` | 부팅·센서 상태 정보 (구현하면서 추가). Python은 기록만 하고 판단에 안 씀 |
 
-- **MPU6050 측정 범위는 ±8g / ±1000°/s로 설정** (기본 ±2g / ±250°/s는 흔들기에서 쉽게 한계에 닿음)
+- **MPU6050 측정 범위는 ±8g / ±1000°/s로 설정** (기본 ±2g / ±250°/s는 흔들기에서 쉽게 한계에 닿음). 단위 변환: 가속도 4096 = 1g, 자이로 32.8 = 1°/s
+- MPU6050 내부 필터(DLPF) 44Hz로 앨리어싱 방지, 센서 갱신은 **1kHz(SMPLRT_DIV 0)** → Arduino가 10ms마다 읽을 때 늘 1ms 안의 새 값 (100Hz로 두면 센서 시계와 Arduino 시계가 어긋나 같은 값 두 번·건너뛰기가 생기고 끊김 검사로 안 보임)
+- I2C는 **100kHz** (큐브까지 1m 선이라 400kHz 대신) — 14바이트 읽기 약 1.6ms. `Wire.setWireTimeout(3ms)`로 접촉 불량에 안 멈추고, 센서가 빠지면 `E,IMU,READ_FAIL` 후 1초마다 다시 붙여 봄(자동 복구)
+- 포트를 열면 UNO가 리셋됨 → Python은 `I,IMU` 줄을 받을 때까지 기다린 뒤 시작
 - **Arduino 쪽은 `delay()` 금지, `millis()` 기반 비차단 방식** — 부저 패턴을 `delay()`로 만들면 그동안 IMU 데이터가 끊겨 동작 창이 깨짐 (11주차 BLINK가 `delay(150)` 반복이었음)
 - Python은 **읽는 스레드 하나**가 머리표별로 나눠 큐에 넣음 → 명령 응답을 기다리다 IMU 데이터를 놓치지 않게
 
