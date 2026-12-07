@@ -585,22 +585,27 @@
 
 ---
 
-## 10. 강좌 내용 매핑표 초안 (R6, E4)
+## 10. 강좌 내용 매핑표 (R6, E4)
 
-| 강좌 주제 | 적용 위치 | 적용 이유 |
-|---|---|---|
-| Serial 통신 (Lab.1) | Arduino ↔ Jetson 머리표 프로토콜(115200), 센서값 수신, 액추에이터 명령·ACK, 비차단 펌웨어 | 센서 스트리밍과 명령을 한 선에서 섞이지 않게 |
-| MQTT (Lab.2) | 젯슨 로컬 브로커, 폰 모니터링·명령, 알림 | 인터넷 없이 원격 제어와 이벤트 알림 |
-| Function Calling I | 함수 설계, llama-server 연동, 모델별 정확도 비교 | LLM이 시스템을 제어하는 방식 |
-| Function Calling II · Fine-tuning | 커스텀 데이터셋 LoRA 튜닝 → GGUF → Jetson | 함수 호출 정확도 개선 |
-| AIoT 성능 지표 | 정확도·지연·메모리·**전력** 측정, Pareto 관점 모델 선택 | Qwen3 vs FunctionGemma 선택 근거 |
-| AI 추론 최적화 (Roofline) | 동작 모델의 연산량·메모리 이동량을 Orin Nano 한계선과 비교, 배치별 측정 | 정밀도별 속도 차이가 작은 이유를 측정값 위치(두 한계선 아래 → 고정 비용 지배 여부)로 설명 |
-| 경량화 · PTQ | 동작 모델 INT8 양자화 (보정 데이터 = val) | 엣지 최적화 |
-| ONNX · TensorRT | 동작 모델 변환(동적 배치), 엔진 빌드 | Jetson 추론 가속 |
-| Jetson 추론 시간 측정 | 전력 모드·클럭 고정, TF32 끈 FP32와 FP16/INT8 비교 | 공정한 성능 비교 |
-| Edge AI 보안 | 로컬 MQTT 브로커 아이디·비밀번호 인증 (암호화는 안 함, 이유 기재) | 원격 명령 보호 |
+공지 R6 표 형식(강좌 주제 · 적용 위치 · 적용 이유)에 **효과·근거** 열을 더함 — E4 9~10점 조건이 "3개 이상 정확히 적용 + 선택 이유 + **효과**"라서. 순서는 공지의 강좌 주제 순서. 효과 열의 ☐는 젯슨 측정(12/9~10) 뒤 9장 숫자로 채움.
 
-- (12/7) 무드등을 BLE에서 Arduino D6 LED 램프로 바꿔서 강좌 외 기술(BLE)이 빠짐 → 조명도 Serial 통신(Lab.1) 행의 액추에이터에 들어감
+| 강좌 주제 | 적용 위치 | 적용 이유 | 효과·근거 |
+|---|---|---|---|
+| **Serial 통신 (Lab.1)** | `firmware/cube_arduino/cube_arduino.ino` ↔ `hub/serial_link.py`. 115200, 머리표 줄 프로토콜(보드 → 허브 `D` 센서 · `L` 조도 · `B` 스위치 · `P` 음성 모듈 BUSY · `I` 상태, 허브 → 보드 `C,대상,값`, 응답 `A` ACK / `E` 오류), 명령마다 ACK·범위 검사, 비차단 루프(100Hz IMU 스케줄), 스위치·BUSY 디바운스 20ms, MPU DLPF 44Hz. 포트 2개(`imu_port` 센서 · `serial_port` 액추에이터) | 센서 스트리밍과 명령·응답이 한 선에서 섞이지 않게, 명령이 실제로 실행됐는지 ACK로 확인 | ☐ 동작 → 무드등 ACK 시간 (`hub/report_logs.py`의 `at_ms`), ACK 실패 횟수 |
+| **MQTT (Lab.2)** | `hub/mqtt_link.py`, 젯슨 로컬 mosquitto. 토픽 `cube/cmd`(폰 → 큐브) · `cube/mode` · `cube/alert` · `cube/log` | 인터넷 없이 폰으로 상태 보기·원격 명령·알림. 허브와 폰이 서로 주소를 몰라도 됨 | ☐ 시연에서 폰 명령 → 장치 반응, 알림 수신 확인 |
+| **Function Calling I** | `llm/cube_tools.py` 함수 정의(JSON 스키마), llama-server `--jinja` 연동(`llm/agent.py`), 실행 전 `validate()`가 모르는 함수·틀린 인자를 막음 | LLM이 장치를 직접 만지지 않고 정해진 함수로만 제어 → 엉뚱한 출력이 장치로 안 감 | 튜닝 전 정확도: FunctionGemma 1.9% / 3.1%, Qwen3 0.6B 18.1% / 18.8% (test 160, system 문구 짧게 / 규칙 포함) → 튜닝이 필요한 근거 |
+| **Function Calling II · Fine-tuning** | `llm/make_data.py` 팀 데이터셋(학습/dev/test 분리, test 160 고정 해시), `llm/colab/` LoRA 노트북(Colab·Kaggle) → GGUF Q8_0 → 젯슨 llama.cpp | 작은 모델(0.6B)을 우리 함수·규칙에 맞춰 엣지에서 돌릴 수 있게 | test 160 정확도: Qwen3 18.1% → v1 67.5% → v2 76.2% → v3 79.4% → **v4 98.1%**, FunctionGemma 1.9% → 53.8% (노트북 CPU, ☐ 젯슨 재채점) |
+| **AIoT 하드웨어·성능 지표** | 9장 측정: 정확도·지연·루프 시간·메모리·**전력**(tegrastats VDD_IN, 대기/LLM 추론 중 구간별) — `hub/report_logs.py --tegra` | 모델·정밀도를 정확도 하나가 아니라 지연·메모리·전력까지 보고 고르기 | ☐ Qwen3 vs FunctionGemma, FP32/FP16/INT8 비교표 |
+| **AI 추론 최적화 (Roofline)** | `gesture/roofline.py`: ONNX에서 연산량(FLOPs)·메모리 이동량 계산 → 배치별 측정값을 Orin Nano 한계선 위에 찍음 | 정밀도·배치를 바꿨을 때 속도 차이가 왜 그만큼인지(연산 한계 / 메모리 한계 / 고정 비용) 설명 | ☐ 그림 `roofline.png`. **`gesture/orin_peaks.json`(최대 연산·대역폭)이 아직 비어 있음** — 출처 있는 값으로 채워야 그림이 나옴 |
+| **모델 경량화 · PTQ/QAT** | `gesture/prep_trt.py`: 동작 모델 **PTQ** INT8(Q/DQ), 보정 데이터 = val 창, 대칭, 가중치는 채널별, Conv/Gemm만. LLM은 GGUF Q8_0 | 학습을 다시 안 하고 정밀도를 낮춰 지연·메모리를 줄임. 보정에 test를 안 써서 test 정확도가 공정 | ☐ FP32 대비 INT8 정확도 차이·지연. **QAT·가지치기는 안 함** (PTQ로 정확도가 충분하면 안 함, 떨어지면 보고서에 적음) |
+| **ONNX · TensorRT** | `gesture/train.py` ONNX(opset 17, 동적 배치) → `gesture/bench_trt.py` 엔진 12개(fp32 TF32 끔 / fp16 / int8 × 배치 1·8·32·128), `gesture/realtime.py`가 시연 때 엔진으로 추론 | 프레임워크와 상관없는 형식으로 내보낸 뒤 젯슨 GPU에 맞는 엔진으로 가속 | ☐ 엔진별 정확도·GPU 지연·처리량(`trt_results/results.csv`), onnxruntime FP32 출력과 일치율 |
+| **Jetson 추론 시간 측정** | `bench_trt.py`: `nvpmodel -q` 기록 + `jetson_clocks` 고정, LLM 서버 끄고 측정, CUDA 이벤트 중앙값 + 복사 포함 왕복, trtexec로 교차 확인. LLM은 llama-server 응답 시간 | 클럭·다른 프로세스·첫 실행 때문에 숫자가 흔들리지 않게 → 정밀도 비교가 공정 | ☐ 9장 표 (중앙값·p90) |
+| 분산·연합학습 (선택) | **적용 안 함** | 기기 하나 · 데이터 한 곳(팀 수집)이라 나눠 학습할 이유가 없음 | — |
+| **Edge AI 보안 · 적대적 공격** | MQTT 익명 접속 거절 + 아이디·비밀번호(`jetson/jetson_setup.sh`가 설정, `jetson_check.sh`가 익명 거절 확인), LLM 출력은 `validate()` 통과한 것만 실행. 적대적 공격 실험은 안 함 | 같은 Wi-Fi의 다른 사람이 큐브에 명령을 못 넣게, 이상한 LLM 출력이 장치로 안 가게. 암호화(TLS)는 시연이 로컬 망 하나라 안 함 → 보고서에 한계로 적음 | `jetson_check.sh`의 auth 줄(익명 거절 OK), ☐ validate가 막은 횟수(로그) |
+
+- 정확히 적용했다고 말할 수 있는 것: Serial · MQTT · Function Calling I·II · ONNX·TensorRT · PTQ · Jetson 측정 · 성능 지표 (Roofline은 `orin_peaks.json` 채우면 포함)
+- 강좌 밖 기술 (가산점 없음, 쓰인 곳만 적음): llama.cpp 도커 이미지, 마이크 RMS로 탭 소리 구분(B2 퓨전), NPN 트랜지스터·PWM으로 LED 6개 밝기 조절
+- (12/7) 무드등을 BLE에서 Arduino D6 LED 램프로 바꿔서 강좌 밖 기술(BLE)이 빠짐 → 조명도 Serial 통신(Lab.1) 행의 액추에이터에 들어감
 
 ---
 
