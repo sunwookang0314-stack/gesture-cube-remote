@@ -30,6 +30,7 @@
 | 12/7 | 승하 | 팀원 PR 리뷰: #14 승인(hub에 agent 붙여 가짜 서버로 확인), #15 승인 + main 충돌 해결해 올림, #16 승인(테스트 60/60, hub에 붙여 합성 녹화로 확인), #18 의견(Serial1로 스피커, BMI270 ODR), #17 수정 요청(무드등 예산·v4 숫자) | PR #14~#18 |
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
+| 12/7 | 승하 | 젯슨 인터넷 없을 때용 파이썬 패키지 `jetson/wheels/`(aarch64·py3.10, jinja2 포함) + `install_wheels.sh` — 레포 scp하면 같이 감 | `jetson/` |
 
 ## 0. 역할 분담
 
@@ -108,6 +109,7 @@
 ## 3. 젯슨 빌릴 때 몰아서 (9장)
 
 - [x] 젯슨 점검·설치 스크립트 `jetson/jetson_check.sh` · `jetson_setup.sh` (승하, **실제 젯슨에서는 아직**)
+- [x] 인터넷 없을 때 파이썬 패키지: `bash jetson/install_wheels.sh` (12/7, 오프라인 설치 해석까지 맥에서 확인)
 - [ ] 받는 날: check → (폰 핫스팟) setup → jetson_kit 해시 확인 → 다시 로그인 → check (`CUBE_MQTT_PASS=… bash jetson/jetson_check.sh`로 MQTT 로그인까지)
 - [ ] 받는 날: 도커로 시연 LLM 서버 띄우기 (`jetson/README.md` '시연 LLM 서버') → `python hub/main.py --check`
 - [x] ~~선우: jetson_kit에 `SHA256SUMS` 넣기~~ → `make_kit.py`가 이미 만듦 (PR #12 선우 리뷰)

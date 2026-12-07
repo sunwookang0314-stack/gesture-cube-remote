@@ -9,6 +9,24 @@ bash jetson/jetson_setup.sh            # FAIL·WARN 난 것만 설치·설정 �
 CUBE_MQTT_PASS=<비밀번호> bash jetson/jetson_check.sh   # MQTT 로그인 접속까지 확인
 ```
 
+## 인터넷 없이 파이썬 패키지 깔기
+
+젯슨에 인터넷이 안 되면(교내 Wi-Fi 로그인, 핫스팟 실패) `jetson_setup.sh`의 pip 단계가 막힌다. 그때는 레포에 들어 있는 `jetson/wheels/`로 깐다. 레포를 `scp -r iot_final hansungai@192.168.55.1:~/`로 복사하면 같이 가므로 노트북이 맥이든 윈도우든 따로 챙길 것은 없다.
+
+```bash
+cd ~/iot_final
+bash jetson/install_wheels.sh --dry-run   # 없는 것만 골라서 보여 줌
+bash jetson/install_wheels.sh             # pip --user 로 설치 → import 확인
+```
+
+들어 있는 것: pyserial · paho-mqtt · requests(+certifi·charset_normalizer·idna·urllib3) · **jinja2**(+markupsafe, `llm/agent.py`가 프롬프트를 만들 때 씀) · numpy 1.26.4. 전부 aarch64 · 파이썬 3.10(JetPack 6) 용. numpy는 젯슨에 이미 있으면 안 건드린다. 다시 받을 때(아무 노트북):
+
+```bash
+python3 -m pip download pyserial paho-mqtt requests jinja2 "numpy<2" -d jetson/wheels --only-binary=:all: \
+  --python-version 3.10 --implementation cp --abi cp310 \
+  --platform manylinux_2_35_aarch64 --platform manylinux_2_28_aarch64 --platform manylinux_2_17_aarch64 --platform manylinux2014_aarch64
+```
+
 ## 점검하는 것
 
 | 묶음 | 항목 |
