@@ -1,0 +1,5 @@
+Mon Dec  7 04:36:06 PM KST 2026
+NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super
+NV Power Mode: MAXN_SUPER
+2
+sha256:eaac0f57fdf15704e60a062e059af3bd3151059a33d0d2d453a45e17967ed3ab
