@@ -24,7 +24,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1 ;;
     --force-mqtt-conf) FORCE_MQ=1 ;;
     --mqtt-user) MQTT_USER="$2"; shift ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   esac
   shift
 done
