@@ -5,27 +5,40 @@
 ```bash
 bash jetson/jetson_check.sh            # 점검표: 항목마다 OK / FAIL / WARN / INFO 한 줄, 끝나는 코드 = FAIL 개수
 bash jetson/jetson_setup.sh --dry-run  # 무엇을 깔고 바꿀지 명령만 보기
-bash jetson/jetson_setup.sh            # FAIL·WARN 난 것만 설치·설정 → 끝나면 점검 다시
-bash jetson/jetson_setup.sh --build-llama   # llama-server가 없을 때 CUDA로 빌드 (20~40분)
+bash jetson/jetson_setup.sh            # FAIL·WARN 난 것만 설치·설정 → 끝나면 점검 다시, 끝나는 코드 = 남은 FAIL 개수
+CUBE_MQTT_PASS=<비밀번호> bash jetson/jetson_check.sh   # MQTT 로그인 접속까지 확인
 ```
 
 ## 점검하는 것
 
 | 묶음 | 항목 |
 |---|---|
-| 보드 | JetPack(L4T) 버전, python3, `import tensorrt`, `trtexec`, CUDA·pycuda, 전력 모드(`nvpmodel -q`), `tegrastats`, `jtop` |
-| 자원 | 홈 여유 5GB 이상 (GGUF 4개 약 2GB + 엔진), RAM·스왑, **시각**(낮/밤 판단에 들어감), 인터넷 여부 |
+| 보드 | JetPack(L4T) 버전, python3, `import tensorrt`, `trtexec`, 전력 모드(`nvpmodel -q`), `tegrastats`, `jtop` (nvcc·pycuda·cuda-python은 INFO만 — 선우 TensorRT 스크립트는 ctypes로 `libcudart`를 부름) |
+| 자원 | 홈 여유 **10GB 이상** (jetson_kit 약 3GB + llama.cpp 도커 이미지 몇 GB), RAM·스왑, **시각**(낮/밤 판단에 들어감), 인터넷 여부 |
 | 무드등 | 블루투스 컨트롤러 켜짐, `bleak`로 BLE 기기 스캔 |
-| MQTT (7장) | mosquitto 설치, **설정 3줄**(`listener 1883` · `allow_anonymous false` · `password_file`), 브로커 실행 중 |
+| MQTT (7장) | mosquitto 설치, **설정 3줄**(`listener 1883` · `allow_anonymous false` · `password_file`) — mosquitto가 실제로 읽는 `mosquitto.conf`·`conf.d/*.conf`만, 주석 줄 빼고. 브로커 실행 중, **실제로 열린 주소**(`ss -ltn`, 127.0.0.1에만 열리면 FAIL), **실제 접속**(익명은 거절돼야 OK, `CUBE_MQTT_PASS`를 주면 `cube` 로그인 접속까지) |
 | 파이썬 | numpy · pyserial · jinja2 · requests · bleak · paho-mqtt (sounddevice는 마이크 쓸 때만) |
 | 장치 | dialout 그룹(Serial 권한), `/dev/ttyACM*` 읽기·쓰기, USB 마이크(`arecord -l`) |
-| LLM | `llama-server` 위치와 CUDA 빌드 여부 (`LLAMA_SERVER=경로`로 지정 가능), `~/jetson_kit` 해시(`SHA256SUMS`) |
+| LLM | **도커**: sudo 없이 `docker info`, nvidia 런타임, `docker image inspect` 14주차 llama.cpp 이미지(선우 `run_llm_eval.sh`와 같음). 직접 빌드한 `llama-server`는 있든 없든 INFO. `~/jetson_kit` 해시(`SHA256SUMS`)와 `models/*.gguf` 개수 |
 
 ## setup이 하는 것 / 안 하는 것
 
-- **함**: apt(bluez, mosquitto, alsa-utils, libportaudio2), `pip install --user`(여러 사람이 쓰는 젯슨), 블루투스 켜기, dialout 그룹, MQTT 비밀번호·설정 3줄·재시작, jtop, **시계 맞추기**(웹 서버 Date 머리글로 — NTP가 막힌 망에서도 됨), `--build-llama`면 llama.cpp CUDA 빌드
-- **안 함 (안내만)**: JetPack 구성품(TensorRT·trtexec·nvpmodel·tegrastats), 전력 모드 변경, 남의 파일 지우기
-- 처음 실행할 때 지금 상태를 `~/.cube_snapshot`에 적어 둠 (전력 모드, 활성 네트워크, 그룹, mosquitto가 원래 있었는지)
+- **함**: **맨 먼저 시계 맞추기**(HTTP 응답의 Date 머리글 — 인증서 검사가 없어서 시계가 많이 틀려도 됨, NTP가 막힌 망에서도 됨) → 그다음 HTTPS 확인(인증서 오류면 '시계 확인' 안내, 그 밖은 '핫스팟' 안내로 나눔), apt(bluez, mosquitto, alsa-utils, libportaudio2), `pip install --user`(여러 사람이 쓰는 젯슨), 블루투스 켜기, dialout·docker 그룹, llama.cpp 도커 이미지 받기, MQTT 비밀번호·설정 3줄·재시작, jtop
+- **안 덮음**: `conf.d/cube.conf`가 이미 있고 우리 3줄과 다르면 그대로 두고 내용만 보여 줌 → 바꿔도 되면 `--force-mqtt-conf`(백업 뒤 바꿈). 비밀번호 파일이 이미 있으면 `cube` 계정만 추가(백업 뒤)
+- **안 함 (안내만)**: JetPack 구성품(TensorRT·trtexec·nvpmodel·tegrastats), nvidia 컨테이너 런타임, 전력 모드 변경, 남의 파일 지우기
+- 처음 실행할 때 지금 상태를 `~/.cube_snapshot`에 적고 (전력 모드, 활성 네트워크, 그룹, mosquitto가 원래 있었는지), `/etc/mosquitto` 원본을 내용째 `~/.cube_backup/mosquitto-orig`에 복사. 바꾸는 파일은 `~/.cube_backup/<이름>.<시각>`으로 백업
+
+## 시연 LLM 서버 (도커, 선우 `run_llm_eval.sh`와 같은 이미지)
+
+```bash
+docker run -d --name cube_demo --runtime=nvidia --network host \
+  -v ~/jetson_kit/models:/models:ro \
+  ghcr.io/nvidia-ai-iot/llama_cpp:r36.4-tegra-aarch64-cu126-22.04 \
+  llama-server -m /models/qwen3-0.6b-cube-v4-Q8_0.gguf --jinja -c 4096 -ngl 99 --reasoning-budget 0 \
+  --host 127.0.0.1 --port 8080
+```
+
+hub `config.json`의 `llm_url`(`http://127.0.0.1:8080`)과 같은 주소. 끄기: `docker rm -f cube_demo`
 
 ## 젯슨 받는 날 순서 (선우 문서 5절)
 
@@ -33,18 +46,32 @@ bash jetson/jetson_setup.sh --build-llama   # llama-server가 없을 때 CUDA로
 2. `bash jetson/jetson_check.sh` → FAIL이 있으면 젯슨을 **폰 핫스팟(데이터 켬)** 에 붙이고 `bash jetson/jetson_setup.sh`
    - 교내 Wi-Fi(HANSUNG-INFO)는 로그인 페이지에 막혀서 apt·pip가 안 됨
    - `nmcli dev wifi connect "<이름>" password "<비밀번호>"`
-3. `jetson_kit` 복사 → `bash jetson/jetson_check.sh`의 `kit` 줄이 OK(해시 일치)인지
-   - 선우: kit 폴더에 `sha256sum *.gguf *.onnx > SHA256SUMS` 넣어 주기
-4. dialout·jtop을 새로 깔았으면 **다시 로그인**한 뒤 점검 한 번 더
-5. 그다음은 측정(TensorRT 벤치 → 전체 루프 → LLM 채점 6회)
+3. `jetson_kit` 복사 → `bash jetson/jetson_check.sh`의 `kit` 줄이 OK(해시 일치, `SHA256SUMS`는 선우 `make_kit.py`가 만듦)인지
+4. dialout·docker 그룹·jtop을 새로 깔았으면 **다시 로그인**한 뒤 점검 한 번 더
+5. 그다음은 측정(TensorRT 벤치 → 전체 루프 → LLM 채점 8회, `run_llm_eval.sh`)
 
 ## 반납 전 되돌리기
 
 `~/.cube_snapshot`를 보고:
 - 전력 모드: `sudo nvpmodel -m <원래 번호>`
 - 네트워크: 추가한 핫스팟 연결 지우기 `nmcli con delete "<핫스팟 이름>"`
-- MQTT: 원래 mosquitto가 없었으면 `sudo systemctl disable --now mosquitto`, 우리 설정 `sudo rm /etc/mosquitto/conf.d/cube.conf /etc/mosquitto/passwd`
+- MQTT:
+  - 원래 mosquitto가 **있었으면** 원본으로: `sudo rm -rf /etc/mosquitto && sudo cp -a ~/.cube_backup/mosquitto-orig /etc/mosquitto && sudo systemctl restart mosquitto`
+  - 원래 **없었으면**: `sudo systemctl disable --now mosquitto`, 우리 설정 `sudo rm /etc/mosquitto/conf.d/cube.conf /etc/mosquitto/passwd`
+- 도커: `docker rm -f cube_demo`, 원래 docker 그룹이 아니었으면 `sudo gpasswd -d $USER docker`
 - 결과 파일(로그·측정 JSON) 챙기기
+
+## 확인한 것 (12/7, PR #12 리뷰 반영)
+
+가짜 명령(curl·sudo·date·ss·mosquitto_pub·docker)을 PATH 앞에 두고 `CUBE_MQ_DIR`(시험용, 설정 폴더 위치)로 맥에서 돌림:
+- 설정 OK + 0.0.0.0 열림 + 익명 거절 → mosq_conf·listen·auth OK
+- `listener 1883 127.0.0.1` + 인증 줄은 `.bak`에만 + 익명 됨 → conf·listen·auth 셋 다 FAIL, 주석 처리된 설정 → FAIL
+- `CUBE_MQTT_PASS` 틀림 → auth FAIL, docker 권한 없음 → docker_group FAIL, 이미지 없음 → setup이 `docker pull`
+- 기존 `cube.conf`(listener 2883) → setup이 안 덮고 안내, `--force-mqtt-conf` → `~/.cube_backup/cube.conf.<시각>` 백업 뒤 바꿈, `mosquitto-orig`에 원본 그대로
+- 기존 비밀번호 파일 → 백업 뒤 `cube`만 추가
+- pypi 인증서 오류(curl 60) → 시계부터 맞춘 뒤 '시계 확인' 안내·코드 1, 연결 안 됨(curl 6) → '핫스팟' 안내
+- 마지막 점검 FAIL 8개 → setup 끝나는 코드 8 (안내문을 찍어도 유지), `--dry-run`은 0
+- `jetson_kit/models/*.gguf` 2개 + 해시 → `kit` OK, GGUF 2개
 
 ## 확인한 것 (12/6)
 
