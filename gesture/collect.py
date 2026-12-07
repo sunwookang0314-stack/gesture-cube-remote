@@ -7,6 +7,7 @@ Arduino(firmware/cube_arduino)가 보내는 100Hz IMU를 끊김 없이 파일에
     # 1) 하드웨어 점검 (IMU 100Hz, 중력 1g, 조도, 스위치, PING)
     python collect.py --check
     python collect.py --check --actuators        # 부저·LED·서보도 한 번씩 움직여 봄
+    python collect.py --check --sec 30 --shake   # 30초 세게 흔들면서 끊김만 확인 (선 접촉)
 
     # 2) 수집: 한 번 실행 = 한 사람 · 한 동작 · 한 윗면
     python collect.py --person seungha --label shake --face 1 --count 40
@@ -38,6 +39,8 @@ ACC_LSB_PER_G = 4096.0      # ±8g (2.6)
 GYRO_LSB_PER_DPS = 32.8     # ±1000°/s (2.6)
 IMU_HZ = 100
 GAP_MS = 15                 # 샘플 간격이 이보다 길면 끊김으로 셈
+STALE_SEC = 0.05            # 점검 끝에 마지막 샘플이 이보다 오래됐으면 스트림이 멈춘 것
+INT16 = (-32768, 32767)
 HERE = Path(__file__).resolve().parent
 
 
@@ -66,6 +69,19 @@ def open_board(port):
                 return ser, info
     print("부팅 정보를 못 받았다 (펌웨어를 올렸는지, 포트·속도 115200이 맞는지 확인). 그래도 계속한다.")
     return ser, info
+
+
+def parse_d(p):
+    """D줄 칸 목록 → (ms, [6축]) 또는 None. 칸 수 8개, 정수, ms ≥ 0, 6축이 int16 범위일 때만 유효한 샘플."""
+    if len(p) != 8 or p[0] != "D":
+        return None
+    try:
+        ms, *v = (int(x) for x in p[1:])
+    except ValueError:
+        return None
+    if ms < 0 or any(not INT16[0] <= x <= INT16[1] for x in v):
+        return None
+    return ms, v
 
 
 def send(ser, text):
@@ -98,24 +114,30 @@ class Audio:
         return {"rate": self.rate, "t0_host": self.t0, "frames": self.frames, "seconds": round(self.frames / self.rate, 2)}
 
 
-def check(ser, actuators):
+def check(ser, actuators, sec=5.0, shake=False):
     send(ser, "C,PING")
-    stats = {"D": 0, "gaps": 0, "ack": [], "err": []}
+    stats = {"D": 0, "gaps": 0, "bad": 0, "ack": [], "err": []}
     last = {"light": None, "sw": None, "acc_g": None, "gyro_dps": None}
-    prev_ms, t0 = None, time.time()
+    prev_ms, last_d, t0 = None, None, time.time()
     plan = [(1.0, "C,BEEP,confirm"), (1.5, "C,LED,50"), (2.5, "C,LED,0"), (3.0, "C,SERVO,60"), (4.0, "C,SERVO,90")] if actuators else []
-    while time.time() - t0 < 5:
+    if shake:
+        print(f"  {sec:.0f}초 동안 큐브를 세게 흔든다 (선 접촉 확인)")
+    while time.time() - t0 < sec:
         while plan and time.time() - t0 >= plan[0][0]:
             send(ser, plan.pop(0)[1])
         f = ser.readline().decode("ascii", "ignore").strip().split(",")
-        if f[0] == "D" and len(f) == 8 and all(x.lstrip("-").isdigit() for x in f[1:]):
-            v = [int(x) for x in f[1:]]
-            if prev_ms is not None and v[0] - prev_ms > GAP_MS:
+        if f[0] == "D":
+            d = parse_d(f)
+            if d is None:                                   # 칸 수·범위가 틀린 줄은 샘플로 안 셈
+                stats["bad"] += 1
+                continue
+            ms, v = d
+            if prev_ms is not None and ms - prev_ms > GAP_MS:
                 stats["gaps"] += 1
-            prev_ms = v[0]
+            prev_ms, last_d = ms, time.time()
             stats["D"] += 1
-            last["acc_g"] = round(sum(a * a for a in v[1:4]) ** 0.5 / ACC_LSB_PER_G, 3)
-            last["gyro_dps"] = round(max(abs(g) for g in v[4:7]) / GYRO_LSB_PER_DPS, 1)
+            last["acc_g"] = round(sum(a * a for a in v[0:3]) ** 0.5 / ACC_LSB_PER_G, 3)
+            last["gyro_dps"] = round(max(abs(g) for g in v[3:6]) / GYRO_LSB_PER_DPS, 1)
         elif f[0] == "L" and len(f) == 2 and f[1].isdigit():
             last["light"] = int(f[1])
         elif f[0] == "B" and len(f) == 2 and f[1] in ("0", "1"):
@@ -125,9 +147,14 @@ def check(ser, actuators):
             stats["ack"].append(f[1])
         elif f[0] == "E":
             stats["err"].append(",".join(f))
-    rate = stats["D"] / 5
+    rate = stats["D"] / sec
+    stale = None if last_d is None else time.time() - last_d        # 끝 무렵 멈춤은 다음 샘플이 없어 간격으로 안 잡힘
+    if stale is not None and stale > STALE_SEC:
+        stats["gaps"] += 1
     imu_err = [e for e in stats["err"] if e.startswith("E,IMU")]
-    print(f"\nIMU {rate:.1f}Hz (목표 {IMU_HZ}) · 끊김 {stats['gaps']} · 가속도 크기 {last['acc_g']}g (가만히 두면 약 1.0) · "
+    print(f"\nIMU {rate:.1f}Hz (목표 {IMU_HZ}) · 끊김 {stats['gaps']}"
+          + (f" (끝 {stale * 1000:.0f}ms 동안 샘플 없음)" if stale is not None and stale > STALE_SEC else "")
+          + f" · 깨진 D줄 {stats['bad']} · 가속도 크기 {last['acc_g']}g (가만히 두면 약 1.0) · "
           f"자이로 최대 {last['gyro_dps']}°/s · 조도 {last['light']} · 스위치 {last['sw']}")
     print("ACK:", stats["ack"] or "없음", "| 오류:", stats["err"] or "없음")
     # README 2절 통과 기준: 약 100Hz, 끊김 0, IMU 읽기 오류 없음, 가만히 1g, PING 응답
@@ -138,7 +165,9 @@ def check(ser, actuators):
         fails.append(f"끊김 {stats['gaps']}")
     if imu_err:
         fails.append(f"IMU 읽기 오류 {len(imu_err)}")
-    if not (last["acc_g"] and 0.8 < last["acc_g"] < 1.2):
+    if stats["bad"]:
+        fails.append(f"깨진 D줄 {stats['bad']}")
+    if not shake and not (last["acc_g"] and 0.8 < last["acc_g"] < 1.2):     # 흔들기 점검은 1g를 안 봄
         fails.append(f"가속도 {last['acc_g']}g")
     if "PING" not in stats["ack"]:
         fails.append("PING 응답 없음")
@@ -173,9 +202,10 @@ def collect(ser, info, args):
             p = raw.decode("ascii", "ignore").strip().split(",")
             try:
                 if p[0] == "D":
-                    ms, *v = (int(x) for x in p[1:8])
-                    if len(v) != 6:
+                    d = parse_d(p)
+                    if d is None:                                # 칸 수·int16 범위가 틀리면 저장·집계 안 함
                         raise ValueError
+                    ms, v = d
                     if prev_ms is not None and ms - prev_ms > GAP_MS:
                         gaps += 1
                     prev_ms = ms
@@ -198,7 +228,7 @@ def collect(ser, info, args):
                         pr.update(t_end=round(now, 4), ms_end=prev_ms, sec=round(now - pr["t_start"], 2))
                         if pr["n"] == 0:                                 # IMU가 빠졌거나 끊긴 동안 누름
                             pr["ok"] = False
-                            print(f"  ✗ {args.label} {pr['sec']:.2f}s — IMU 샘플 0개, 안 셈 (큐브 선 확인 후 다시)")
+                            print(f"  ✗ {args.label} {pr['sec']:.2f}s — 유효한 IMU 샘플 0개, 안 셈 (큐브 선 확인 후 다시)")
                         else:
                             pr["ok"] = True
                             valid += 1
@@ -250,6 +280,8 @@ def main():
     ap.add_argument("--port", help="예: /dev/cu.usbmodem1101, COM3 (없으면 자동으로 찾음)")
     ap.add_argument("--check", action="store_true", help="하드웨어 점검 5초")
     ap.add_argument("--actuators", action="store_true", help="--check 때 부저·LED·서보도 움직여 봄")
+    ap.add_argument("--sec", type=float, default=5.0, help="--check 측정 시간 (초)")
+    ap.add_argument("--shake", action="store_true", help="--check를 흔들면서: 끊김만 보고 1g 기준은 안 봄 (보통 --sec 30)")
     ap.add_argument("--person", help="수집한 사람 (영문, 예: seungha)")
     ap.add_argument("--label", choices=LABELS)
     ap.add_argument("--face", type=int, choices=range(1, 7), help="위를 향한 면 번호 1~6")
@@ -263,7 +295,7 @@ def main():
     ser, info = open_board(args.port or find_port())
     try:
         if args.check:
-            sys.exit(0 if check(ser, args.actuators) else 1)
+            sys.exit(0 if check(ser, args.actuators, args.sec, args.shake) else 1)
         if not collect(ser, info, args):
             sys.exit(1)
     finally:
