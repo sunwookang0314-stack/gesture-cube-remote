@@ -32,8 +32,8 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 
 | 모듈 | 위치 | 모양 |
 |---|---|---|
-| 동작 인식 (선우) | `gesture/realtime.py` | `GestureRecognizer().push(raw6)` → `None` 또는 `{"gesture", "conf", "t"}` (idle·낮은 conf도 돌려주면 화면 로그에 찍음). `.paused`는 메인 루프가 LLM·ACK 동안 True. 1.5초 쿨다운은 rec 안에서 |
-| LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐 |
+| 동작 인식 (선우) | `gesture/realtime.py` | `GestureRecognizer().push(raw6)` → `None` 또는 `{"gesture", "conf", "t", "infer_ms"}` (idle·낮은 conf도 돌려주면 화면 로그에 찍음, `infer_ms`는 로그에). `.paused`는 메인 루프가 LLM·ACK 동안, **다이얼 동안에도** True. 다이얼이 끝나면 `paused=False` + `hold()`(있으면). 1.5초 쿨다운은 rec 안에서 |
+| LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐. `url` 키워드를 받으면 config `llm_url`을 넘김 (`--check`가 보는 서버와 같은 곳) |
 | 무드등 (찬희) | `hub/light.py` | 모듈 함수 `set(level, color=None)` → `None` 또는 이유 문자열, 있으면 `connect()`. `color`는 RGB 3개(config `mode_color`), `None`이면 지금 색 유지. **백업 LED는 메인 루프가 처리**(`config.json`의 `light_backend: "serial"` → `C,LED`) |
 | MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
 
@@ -46,7 +46,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | P1 idle·conf 0.6 미만 무시 | `Hub.on_gesture` |
 | P2 쿨다운 | rec 안(1.5초) + `rec.paused`(LLM·ACK·부저 끝날 때까지) |
 | P3 한 번에 하나, 명령 먼저, 대화 기록 없음 | 우선순위 큐 + 처리 스레드 하나, 턴마다 context 새로 |
-| P4 다이얼 중 동작은 LLM에 안 보냄, tap = 끝, 명령 오면 보고 없이 끝 | `on_gesture`, `on_command`, `finish_dial` — 다이얼 종료 이벤트가 큐에 남아 있어도 명령보다 먼저 마무리하고, 큐의 종료 이벤트는 무시 (`dial_open`) |
+| P4 다이얼 중 동작은 LLM에 안 보냄, tap = 끝, 명령 오면 보고 없이 끝 | `on_gesture`, `on_command`, `finish_dial` — 다이얼 종료 이벤트가 큐에 남아 있어도 명령보다 먼저 마무리하고, 큐의 종료 이벤트는 무시 (`dial_open`). 종료 이벤트엔 세션 번호(`Dial.start()`가 돌려줌)가 붙어서 옛 세션의 늦은 종료가 새 다이얼을 끝내지 않음. 마무리 전에 감지된(`ev["t"]` < 마무리 시각) 늦은 동작 결과는 버림. 실물에선 rec가 다이얼 동안 멈춰 있어 tap 종료는 키보드(`--fake`)에서만 되고, 실제로는 멈춤·무회전·폰 명령으로 끝남 |
 | 장치 일부만 성공 (예: 공부 모드에서 조명 OK·서보 실패) | `execute`가 성공한 장치 값을 `applied`에 모아 턴 뒤 상태에 반영 → 다음 "불 꺼줘"가 실제로 끔 |
 | 다이얼 마지막 쓰기 실패 | 마지막으로 성공한 밝기를 상태로 두고, LLM 없이 "무드등이 응답하지 않아 밝기를 N에서 멈췄어요" (`Hub.say`) |
 | P5 자동 확인 60분, 1시간에 1번, pending 지우기(명령 1개·10분·조명 0) | `tick`, `turn`, `on_command` |
@@ -60,7 +60,8 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 ## 확인한 것 (12/6, 부품 없이)
 
 - `--fake --script hub/demo_scenes.txt`: 장면 2~10이 문서대로 나옴 — 공부 모드 → "이미 공부 모드예요"(부저 없음) → 타이머 → 어두우면 수면 → idle·conf 0.42 무시 → 흔들기 remap → 블라인드 → "더 환하게" 10→40 → 다이얼 90° → 밝기 90 → 타이머 끝 alert, 자동 확인 → "응" → 끔
-- 다이얼: **뒤집은 큐브도 같은 방향으로 돌리면 밝기가 같은 쪽으로**, tap·폰 명령·5초 무회전으로 끝남
+- 다이얼: **뒤집은 큐브도 같은 방향으로 돌리면 밝기가 같은 쪽으로**, tap(키보드)·폰 명령·5초 무회전으로 끝남
+- 다이얼 경합: 옛 세션 종료가 큐에 남은 채 새 다이얼 시작 → 옛 종료 무시, 새 다이얼 유지 → "불 꺼줘"가 끔. 다이얼 중 감지된 동작이 끝난 뒤 도착 → 버림. 다이얼 동안 rec 멈춤, 끝나면 풀고 hold()
 - 실패: 서보 ACK 없음 → "블라인드가 응답하지 않아요"(부저 없음), 무드등 끊김 → "무드등이 연결돼 있지 않아요"
 - 실제 `serial_link` 경로: 가상 시리얼 포트의 가짜 Arduino로 `I,IMU` 대기, PING·SERVO ACK 확인
 - **아직 안 한 것**: 실물 Arduino, 진짜 LLM(`llm/agent.py`), 무드등 BLE, MQTT 브로커. 다이얼 감도(`deg_per_step` 1.8 = 반 바퀴에 0→100)와 방향(`sign`)은 실물에서 맞춤
