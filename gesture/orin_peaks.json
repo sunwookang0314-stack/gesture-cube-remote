@@ -1,0 +1,7 @@
+{
+ "_설명": "찬희가 채움. Orin Nano 공식 값을 젯슨 측정 때 쓴 전력 모드(nvpmodel -q 결과) 기준으로. 단위: GB/s, GFLOPS(초당 10억 번). 출처 링크 필수",
+ "power_mode": null,
+ "bandwidth_GBps": null,
+ "peak_GFLOPS": {"fp32": null, "fp16": null, "int8": null},
+ "sources": []
+}

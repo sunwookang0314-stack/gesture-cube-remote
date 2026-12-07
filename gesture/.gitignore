@@ -1,0 +1,8 @@
+# 스크립트가 만드는 것 (README 5~8절). 수집 CSV(data/raw)는 올린다
+out/
+raw_synth/
+trt_inputs/
+trt_results/
+tests/out/
+*.npz
+*.npy
