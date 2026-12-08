@@ -6,7 +6,7 @@
     MPU6050(GY-521)  SDA A4, SCL A5, VCC 5V, GND   (I2C 0x68, AD0 미연결)
     조도센서(CdS)     A0 (10kΩ 분압)
     스위치           D2 (INPUT_PULLUP, 누르면 LOW)   ※ 11주차 배선의 D6에서 옮김
-    LED(백업 조명)    D6 (PWM)                       ※ 평소 조명은 BLE 무드등 — 이 LED는 BLE가 안 될 때만
+    LED 램프          D6 (PWM) → 1kΩ → NPN 베이스, LED 6개(각 150Ω)는 컬렉터 쪽   ※ 무드등 = 이 램프 (C,LED,0~100)
     부저(능동)        D8 (트랜지스터 구동 권장)
     서보(블라인드)     D9                             ※ Servo 라이브러리가 D9·D10 PWM을 막으므로 LED를 D10에 두지 않음
     음성 스피커       D5 → 1kΩ → 스피커 RX, 스피커 TX → D4, BUSY → D3   (DFRobot DFR1173, UART 9600)
@@ -102,9 +102,13 @@ bool mpuRead(int16_t v[6]) {
   return true;
 }
 
-void imuStart() {
+void imuStart(bool retry) {
   int who = mpuWhoAmI();
   imuOk = (who >= 0) && mpuInit();
+  if (retry && !imuOk) {            // 다시 붙여 보기 실패는 안 찍음 (센서 없는 보드에서 1초마다 줄이 쌓이지 않게). 빠진 순간은 E,IMU,READ_FAIL
+    if (Wire.getWireTimeoutFlag()) Wire.clearWireTimeoutFlag();
+    return;
+  }
   Serial.print(F("I,IMU,"));
   if (imuOk) {
     Serial.print(F("ok,who=0x"));
@@ -299,7 +303,7 @@ void setup() {
   Wire.setWireTimeout(3000, true);      // 3ms 안에 안 끝나면 버스 리셋 — 접촉 불량에 멈추지 않게 (2.5)
 
   Serial.println(F("I,BOOT,cube_arduino v2"));
-  imuStart();
+  imuStart(false);                  // 부팅 때는 ok든 not_found든 한 번 찍음 (허브가 이 줄로 부팅 끝을 앎)
   swStable = swLast = digitalRead(PIN_SWITCH);
   Serial.print(F("B,"));
   Serial.println(swStable == LOW ? 1 : 0);
@@ -336,7 +340,7 @@ void loop() {
       }
     } else if (millis() - lastImuRetry >= IMU_RETRY_MS) {
       lastImuRetry = millis();
-      imuStart();                         // 선이 다시 붙으면 자동 복구
+      imuStart(true);                     // 선이 다시 붙으면 자동 복구 (I,IMU,ok는 붙었을 때만 찍힘)
     }
   }
 
