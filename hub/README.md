@@ -40,6 +40,10 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 
 젯슨에서는 `/dev/ttyACM0`·`ACM1` 번호가 꽂는 순서에 따라 바뀌므로 `ls /dev/serial/by-id/`에 나오는 이름을 쓴다. `--check`의 IMU 줄에 어느 포트에서 받았는지 나온다. 센서 보드 펌웨어가 `I,IMU,ok`를 안 보내도 `D` 줄이 오면 IMU OK로 본다.
 
+- 포트 두 개면 `serial_port`·`imu_port` **둘 다 직접, 서로 다르게** 적어야 시작한다 (`auto`면 `/dev/ttyACM*` 첫 번째라 두 링크가 같은 보드를 열 수 있음). 포트는 혼자만 열어서(exclusive) 시리얼 모니터·`collect.py`가 열고 있으면 `FAIL … 포트 열기` 줄로 멈춘다
+- USB가 빠지면 같은 경로를 1초마다 다시 연다 (by-id 이름이라 다시 꽂으면 같은 이름). 다이얼 중에 센서 보드가 빠지면 다이얼을 `imu_lost`로 끝내고 그때 밝기로 보고한다
+- 같은 `I` 줄이 연달아 오면 한 번만 찍는다 (UNO에 센서가 없으면 옛 펌웨어가 `I,IMU,not_found`를 1초마다 보냄. 펌웨어도 이제 다시 붙었을 때만 찍음)
+
 ## 팀원 모듈과 맞춘 모양 (선우 문서 0절)
 
 | 모듈 | 위치 | 모양 |

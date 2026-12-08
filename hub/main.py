@@ -3,15 +3,15 @@
     python hub/main.py --fake                 # 부품·모델 없이: 키보드로 동작·명령 넣기 (아래 '키보드 입력')
     python hub/main.py --fake --script hub/demo_scenes.txt    # 시연 8장 2~10번을 자동으로
     python hub/main.py --check                # 초기화·점검만 하고 끝 (시연 8장 0번)
-    python hub/main.py                        # 실물: Arduino + 선우 rec·run_turn + 찬희 light·mqtt_link
+    python hub/main.py                        # 실물: Arduino(무드등 = D6 LED 램프 C,LED) + 선우 rec·run_turn + 찬희 mqtt_link
     python hub/main.py --gestures keys        # 실물 Arduino인데 동작 모델이 아직 없을 때 (동작은 키보드로)
 
 부품은 따로따로 가짜로 바꿀 수 있다: --serial fake / --gestures keys / --llm rules / --light fake / --mqtt fake
 팀원 모듈이 아직 없으면 경고를 찍고 가짜로 돈다.
   선우: gesture/realtime.py  GestureRecognizer().push(raw6) → None | {"gesture","conf","t"}, .paused
         llm/agent.py         run_turn(ctx, command, execute) → {"say","calls","state","ms"}
-  찬희: hub/light.py         set(level, color=None) → None | 이유, (있으면) connect()
-        hub/mqtt_link.py     start(on_cmd), publish(topic, text)
+  조명: 기본은 UNO D6 LED 램프(config light_backend "serial" → C,LED,0~100). "module"이면 hub/light.py set(level) → None | 이유
+  찬희: hub/mqtt_link.py     start(on_cmd), publish(topic, text)
 
 키보드 입력 (--fake 또는 --gestures keys):
   shake / flip / tap / double_tap / rotate / idle [conf]   동작 (conf 기본 0.95)
@@ -30,6 +30,7 @@ import importlib
 import inspect
 import itertools
 import json
+import os
 import queue
 import sys
 import threading
@@ -75,7 +76,7 @@ def voice_key(calls, say=""):
 
 
 class SerialLed:
-    """백업 조명 (2.7): 무드등 대신 Arduino D6 LED."""
+    """무드등 (2.7): UNO D6 → NPN → LED 6개 램프. 밝기만 (C,LED,0~100, ACK = A,LED)."""
     def __init__(self, link):
         self.link = link
 
@@ -140,6 +141,11 @@ class Hub:
             ev = self.rec.push(raw6)
             if ev:
                 self.put(PRIO_GESTURE, ("gesture", ev))
+
+    def on_imu_lost(self):                    # IMU 링크 USB가 빠짐 (읽는 스레드에서). D줄이 안 오면 다이얼이 혼자 못 끝나서 여기서 끝냄
+        gen = self.dial.gen
+        if self.dial.active and self.dial.end("imu_lost", gen):
+            self.put(PRIO_EVENT, ("dial_end", (gen, "imu_lost")))   # 처리 스레드가 finish_dial → dial_end 기록(reason imu_lost)
 
     def on_phone(self, text):                 # mqtt_link가 cube/cmd를 받으면
         self.put(PRIO_CMD, ("cmd", text))
@@ -574,12 +580,18 @@ def main():
     imu_link = None
     if (a.serial or cfg["serial_port"]) != "fake":
         from hub.serial_link import SerialLink
-        link = SerialLink(a.serial or cfg["serial_port"], cfg["baud"], cfg["ack_timeout_sec"],
+        sp = a.serial or cfg["serial_port"]
+        if cfg.get("imu_port"):          # 포트 두 개: auto는 /dev/ttyACM* 첫 번째라 두 링크가 같은 보드(나노)를 열 수 있음
+            ip = cfg["imu_port"]
+            if "auto" in (sp, ip) or os.path.realpath(sp) == os.path.realpath(ip):
+                raise SystemExit(f"포트 두 개면 serial_port(UNO)·imu_port(나노) 둘 다 ls /dev/serial/by-id/ 이름으로, 서로 다르게 적기"
+                                 f" (지금 serial_port={sp}, imu_port={ip})")
+        link = SerialLink(sp, cfg["baud"], cfg["ack_timeout_sec"],
                           on_info=lambda line: echo(f"   [Arduino] {line}"))
         if cfg.get("imu_port"):          # 나노 경로: 큐브 안 나노는 IMU(D줄)만, 명령·조도는 UNO (serial_port)
             imu_link = SerialLink(cfg["imu_port"], cfg["baud"], cfg["ack_timeout_sec"],
                                   on_info=lambda line: echo(f"   [나노] {line}"))
-    # 조명 (찬희, 백업은 Arduino LED)
+    # 조명 (기본 UNO D6 LED 램프, module이면 hub/light.py)
     fake_light = None
     backend = a.light or ("serial" if cfg["light_backend"] == "serial" else "module")
     light = SerialLed(link) if backend == "serial" else (load("light") if backend == "module" else None)
@@ -599,12 +611,23 @@ def main():
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
-    if imu_link:
-        hub.imu_link = imu_link
-        link.start(lambda t, raw6: None)  # UNO의 D줄은 안 씀 (MPU가 없으면 오지도 않음)
-        imu_link.start(hub.on_imu)
-    else:
-        link.start(hub.on_imu)
+    starting = link
+    try:
+        if imu_link:
+            hub.imu_link = imu_link
+            imu_link.on_lost = hub.on_imu_lost
+            link.start(lambda t, raw6: None)  # UNO의 D줄은 안 씀 (MPU가 없으면 오지도 않음)
+            starting = imu_link
+            imu_link.start(hub.on_imu)
+        else:
+            link.on_lost = hub.on_imu_lost
+            link.start(hub.on_imu)
+    except Exception as e:                    # 포트가 없음·다른 프로그램이 열고 있음 (exclusive)
+        echo(f"  FAIL {'IMU' if starting is imu_link else 'Arduino'} 포트 열기 — {starting.port}: {type(e).__name__}: {e}")
+        echo("       ls /dev/serial/by-id/ 로 이름 확인, 시리얼 모니터·collect.py가 열고 있으면 닫기")
+        link.close()
+        hub.logf.close()
+        sys.exit(1)
     try:
         if mqtt_real:
             mqtt.start(hub.on_phone, config=cfg)
