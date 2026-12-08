@@ -93,6 +93,7 @@ class Hub:
         self.busy = False
         self.stopped = False
         self.skew = 0.0                       # 'skip'으로 시계 앞당기기 (시험용)
+        self.turn_t0 = None                   # 지금 턴의 입력 시각 (time.time) — 호출 로그 at_ms 기준
         self.force_tod = None
         self.state = initial_state()
         self.timer_end = None
@@ -122,7 +123,10 @@ class Hub:
         return time.time() + self.skew
 
     def log(self, kind, **kw):                # P9: 입력·context·호출·ACK·지연 전부 JSONL
-        self.logf.write(json.dumps({"t": round(self.clock(), 3), "kind": kind, **kw}, ensure_ascii=False) + "\n")
+        rec = {"t": round(self.clock(), 3), "kind": kind}
+        if self.skew:                         # skip으로 시계를 앞당겼으면 실제 시각도 (tegrastats와 맞출 때 씀)
+            rec["wall"] = round(time.time(), 3)
+        self.logf.write(json.dumps({**rec, **kw}, ensure_ascii=False) + "\n")
         self.logf.flush()
 
     def put(self, prio, item):
@@ -187,7 +191,8 @@ class Hub:
     def on_gesture(self, ev):
         g, conf = ev["gesture"], float(ev.get("conf", 1.0))
         t_det = ev.get("t")
-        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, infer_ms=ev.get("infer_ms"))
+        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, got=round(time.time(), 3),   # got-t = 인식 대기(창 채우기+추론)
+                 infer_ms=ev.get("infer_ms"))
         if t_det is not None and not self.dial_open and t_det < self.dial_closed_at:   # 다이얼 중(돌리는 손)에 감지된 늦은 결과
             echo(f"   ({g} — 다이얼 중 감지라 무시)")
             return
@@ -287,6 +292,7 @@ class Hub:
         if self.rec is not None:
             self.rec.paused = True                                  # P2 뒷부분: LLM·ACK 끝날 때까지
         t0 = time.time()
+        self.turn_t0 = t_in or t0
         self.applied = {}
         try:
             out = self.run_turn(ctx, command, self.execute, **self.turn_kw)
@@ -317,7 +323,8 @@ class Hub:
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
         self.log("turn", ctx=ctx, command=command, calls=[[n, a, r] for n, a, r in calls], say=say,
-                 llm_ms=out.get("ms"), loop_ms=loop_ms, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+                 llm_ms=out.get("ms"), loop_ms=loop_ms, t_in=t_in, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+        self.turn_t0 = None
 
     def speak(self, key):
         """음성 스피커 (2.5·3.6): 결과 종류 → 미리 녹음한 파일 번호 → C,VOICE. 꺼져 있거나 파일이 없으면 None."""
@@ -335,6 +342,7 @@ class Hub:
         """선우 run_turn이 함수마다 부름. 장치를 움직이고 ACK 확인 → 성공 None, 실패 이유 (도구 결과는 run_turn이 만듦)."""
         t0 = time.perf_counter()
         err = None
+        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 서보·발행 시간과 나눠 보려고
         try:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
@@ -348,6 +356,8 @@ class Hub:
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
                 lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
+                light_mark = (round((time.perf_counter() - t0) * 1000, 1),
+                              round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None)
                 if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
                     self.applied["light"] = self.live["light"] = p["light"]
                 serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
@@ -373,7 +383,9 @@ class Hub:
             _, self.live = tool_result(name, args, self.live, timer_default_sec=self.cfg["timer_default_sec"])
         echo(f"   {'✓' if not err else '✗'} {name}{json.dumps(args, ensure_ascii=False) if args else '()'}"
              f"  {ms}ms" + (f"  ({err})" if err else ""))
-        self.log("call", name=name, args=args, error=err, ms=ms)
+        at_ms = round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None   # 입력(동작 감지·명령)부터 이 장치 ACK까지
+        extra = {"light_ms": light_mark[0], "light_at_ms": light_mark[1]} if light_mark else {}
+        self.log("call", name=name, args=args, error=err, ms=ms, at_ms=at_ms, **extra)
         return err
 
     # ---------- 시간으로 생기는 일 ----------
@@ -533,6 +545,7 @@ def load(modname, attr=None):
 
 
 def main():
+    t_launch = time.time()                   # 모델 로드 전 — 측정 정리(report_logs)가 허브 구간 시작으로 씀
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "hub" / "config.json"))
     ap.add_argument("--fake", action="store_true", help="전부 가짜 (부품·모델 없이)")
@@ -611,6 +624,7 @@ def main():
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
+    hub.log("start", launch=round(t_launch, 3), utc_offset=time.localtime().tm_gmtoff / 3600, check=a.check)
     starting = link
     try:
         if imu_link:
@@ -626,6 +640,7 @@ def main():
         echo(f"  FAIL {'IMU' if starting is imu_link else 'Arduino'} 포트 열기 — {starting.port}: {type(e).__name__}: {e}")
         echo("       ls /dev/serial/by-id/ 로 이름 확인, 시리얼 모니터·collect.py가 열고 있으면 닫기")
         link.close()
+        hub.log("stop")
         hub.logf.close()
         sys.exit(1)
     try:
@@ -652,6 +667,7 @@ def main():
         if a.check:
             sys.exit(130)
     finally:
+        hub.log("stop")                      # 허브 구간 끝 (report_logs가 tegrastats를 나눌 때)
         if mqtt_real:
             mqtt.stop()
         link.close()
