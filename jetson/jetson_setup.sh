@@ -92,6 +92,7 @@ if [ ! -f "$SNAP" ] && [ "$DRY" = 0 ]; then
     echo "## mosquitto 설치돼 있었나"; (have mosquitto || [ -x /usr/sbin/mosquitto ]) && echo yes || echo no
     echo "## $MQ_DIR/conf.d"; ls $MQ_DIR/conf.d 2>/dev/null
     echo "## docker 그룹"; id -nG | tr ' ' '\n' | grep -qx docker && echo yes || echo no
+    echo "## pip --user (설치 전)"; python3 -m pip list --user --format=freeze 2>/dev/null
   } > "$SNAP"
   echo "지금 상태를 $SNAP 에 적어 둠 (반납 전에 되돌릴 때 봄)"
   if [ -d $MQ_DIR ]; then                     # 설정 파일 내용까지 원본 그대로 (파일 이름만으론 못 되돌림)

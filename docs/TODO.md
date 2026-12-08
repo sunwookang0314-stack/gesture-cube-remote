@@ -33,6 +33,7 @@
 | 12/7 | 승하 | 젯슨 인터넷 없을 때용 파이썬 패키지 `jetson/wheels/`(aarch64·py3.10, jinja2 포함) + `install_wheels.sh` — 레포 scp하면 같이 감 | `jetson/` |
 | 12/7 | 승하 | 젯슨 점검·설치를 선우 일정표에 맞춤: 블루투스 검사 빼기, 인터넷 없으면 멈추지 않고 오프라인 모드(파이썬은 wheels), Arduino 포트 전부·`/dev/serial/by-id` 이름 출력(`imu_port`용) | `jetson/` |
 | 12/8 | 승하 | PR #22 선우 리뷰 반영: `.gitattributes`(`*.sh` LF — 윈도우에서 보내도 안 죽게) + 이미 받은 사본용 `sed` 한 줄, 인터넷 확인을 머리글만(50MB 목록 → 작은 주소, 느림 따로 안내), paho는 2.x만 OK·설치, docker 권한 없을 때 안내 | `jetson/` |
+| 12/8 | 승하 | PR #22 남은 것: pip 없을 때 없는 패키지와 그 의존만 풀기(시스템 requests 등 안 덮음), 새로 깐 것 기록 + 반납용 `uninstall_wheels.sh`, 스냅샷에 설치 전 `pip --user` 목록, 시계 점검을 인터넷 시각과 비교(2분 넘으면 FAIL, 오프라인 WARN) — 가짜 python3·시계로 맥에서 확인 | `jetson/` |
 
 ## 0. 역할 분담
 

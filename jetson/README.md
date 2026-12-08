@@ -34,7 +34,7 @@ python3 -m pip download pyserial paho-mqtt requests jinja2 "numpy<2" -d jetson/w
 | 묶음 | 항목 |
 |---|---|
 | 보드 | JetPack(L4T) 버전, python3, `import tensorrt`, `trtexec`, 전력 모드(`nvpmodel -q`), `tegrastats`, `jtop` (nvcc·pycuda·cuda-python은 INFO만 — 선우 TensorRT 스크립트는 ctypes로 `libcudart`를 부름) |
-| 자원 | 홈 여유 **10GB 이상** (jetson_kit 약 3GB + llama.cpp 도커 이미지 몇 GB), RAM·스왑, **시각**(낮/밤 판단에 들어감), 인터넷 여부 |
+| 자원 | 홈 여유 **10GB 이상** (jetson_kit 약 3GB + llama.cpp 도커 이미지 몇 GB), RAM·스왑, **시각**(낮/밤 판단에 들어감 — 인터넷 시각과 2분 넘게 다르면 FAIL, 인터넷이 없으면 WARN으로 지금 시각을 보여 줌), 인터넷 여부 |
 | MQTT (7장) | mosquitto 설치, **설정 3줄**(`listener 1883` · `allow_anonymous false` · `password_file`) — mosquitto가 실제로 읽는 `mosquitto.conf`·`conf.d/*.conf`만, 주석 줄 빼고. 브로커 실행 중, **실제로 열린 주소**(`ss -ltn`, 127.0.0.1에만 열리면 FAIL), **실제 접속**(익명은 거절돼야 OK, `CUBE_MQTT_PASS`를 주면 `cube` 로그인 접속까지) |
 | 파이썬 | numpy · pyserial · jinja2 · requests · paho-mqtt (sounddevice는 마이크 쓸 때만). 무드등은 LED 램프(Arduino D6)라 블루투스 검사는 뺐음 |
 | 장치 | dialout 그룹(Serial 권한), `/dev/ttyACM*` **전부** 읽기·쓰기(나노 + UNO면 둘), `/dev/serial/by-id/` 이름 출력 → `hub/config.json` `serial_port`·`imu_port`에 그대로, USB 마이크(`arecord -l`) |
@@ -79,6 +79,7 @@ hub `config.json`의 `llm_url`(`http://127.0.0.1:8080`)과 같은 주소. 끄기
   - 원래 mosquitto가 **있었으면** 원본으로: `sudo rm -rf /etc/mosquitto && sudo cp -a ~/.cube_backup/mosquitto-orig /etc/mosquitto && sudo systemctl restart mosquitto`
   - 원래 **없었으면**: `sudo systemctl disable --now mosquitto`, 우리 설정 `sudo rm /etc/mosquitto/conf.d/cube.conf /etc/mosquitto/passwd`
 - 도커: `docker rm -f cube_demo`, 원래 docker 그룹이 아니었으면 `sudo gpasswd -d $USER docker`
+- 파이썬 패키지: `bash jetson/uninstall_wheels.sh` — `install_wheels.sh`가 새로 깐 것만 지움(기록 `~/.cube_backup/wheels_installed.txt`, 먼저 `--dry-run`으로 보기). 설치 전 `pip --user` 목록은 `~/.cube_snapshot`에
 - 결과 파일(로그·측정 JSON) 챙기기
 
 ## 확인한 것 (12/7, 오프라인 모드)

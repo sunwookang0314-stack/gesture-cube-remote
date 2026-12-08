@@ -25,27 +25,46 @@ import jinja2|jinja2
 import numpy|numpy
 LIST
 [ -z "$PKGS" ] && { echo "전부 있음"; exit 0; }
+REC="$HOME/.cube_backup/wheels_installed.txt"   # 반납 전 되돌리기용: 이 스크립트가 새로 깐 것 (jetson/uninstall_wheels.sh가 읽음)
+user_list() { python3 -m pip list --user --format=freeze 2>/dev/null | cut -d= -f1 | sort; }
 
 if python3 -m pip --version >/dev/null 2>&1; then
   CMD="python3 -m pip install --user --no-index --find-links $DIR$PKGS"
   echo "+ $CMD"
   [ $DRY = 1 ] && exit 0
+  before=$(user_list)
   $CMD || exit 1
+  mkdir -p "$(dirname "$REC")"
+  comm -13 <(echo "$before") <(user_list) | sed 's/^/pip /' >> "$REC"   # 의존(certifi 등)까지 새로 생긴 것만
+  echo "새로 깐 것: $(grep -c '^pip ' "$REC" 2>/dev/null)개 → $REC (반납 전 bash jetson/uninstall_wheels.sh)"
 else
   # pip조차 없으면: wheel은 zip이라 사용자 site-packages에 그대로 풀면 import 됨 (numpy가 이미 있으면 numpy는 빼고)
-  echo "pip 없음 → wheel을 사용자 site-packages에 직접 풀기"
+  echo "pip 없음 → 없는 것과 그 의존 wheel만 사용자 site-packages에 직접 풀기 (시스템에 있는 requests·urllib3 등은 안 덮음)"
   [ $DRY = 1 ] && exit 0
-  SKIP_NUMPY=0; python3 -c "import numpy" 2>/dev/null && SKIP_NUMPY=1
-  python3 - "$DIR" "$SKIP_NUMPY" <<'PY' || exit 1
-import site, sys, zipfile
+  mkdir -p "$(dirname "$REC")"
+  python3 - "$DIR" "$REC" $PKGS <<'PY' || exit 1
+import importlib.util, site, sys, zipfile
 from pathlib import Path
-src, skip_numpy = Path(sys.argv[1]), sys.argv[2] == "1"
+src, rec, pkgs = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+DEPS = {"pyserial": [], "paho-mqtt>=2": [], "numpy": [], "jinja2": ["markupsafe"],
+        "requests": ["certifi", "charset_normalizer", "idna", "urllib3"]}
+WHEEL = {"pyserial": "pyserial", "paho-mqtt>=2": "paho_mqtt", "numpy": "numpy", "jinja2": "jinja2", "requests": "requests"}
+want = []
+for p in pkgs:
+    want.append(WHEEL[p])
+    want += [d for d in DEPS[p] if importlib.util.find_spec(d) is None]   # 의존은 없을 때만
 dst = Path(site.getusersitepackages()); dst.mkdir(parents=True, exist_ok=True)
-for w in sorted(src.glob("*.whl")):
-    if skip_numpy and w.name.startswith("numpy-"):
-        continue
-    zipfile.ZipFile(w).extractall(dst)
-    print("풀었음", w.name)
+with open(rec, "a") as out:
+    for name in want:
+        w = next(iter(sorted(src.glob(name + "-*.whl"))), None)
+        if w is None:
+            sys.exit(f"wheel 없음: {name}")
+        z = zipfile.ZipFile(w)
+        tops = sorted({n.split("/")[0] for n in z.namelist()})
+        z.extractall(dst)
+        for t in tops:
+            out.write(f"dir {dst / t}\n")
+        print("풀었음", w.name)
 PY
 fi
 python3 -c "import serial, numpy, requests, jinja2, paho.mqtt.client as m; m.CallbackAPIVersion; print('import 확인 OK')"

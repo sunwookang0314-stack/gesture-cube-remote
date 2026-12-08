@@ -99,10 +99,16 @@ if [ -r /proc/meminfo ]; then
   say INFO mem "RAM ${mt}GB · 스왑 ${sw}GB"
 fi
 yr=$(date +%Y)
-if [ "$yr" -ge 2026 ]; then
-  say OK time "$(date '+%F %T %Z') — 실제 시각과 다르면 setup이 맞춤 (낮/밤 판단에 들어감)"
+web=$(curl -sI -m 4 http://www.google.com 2>/dev/null | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | head -1)
+web_s=$( [ -n "$web" ] && python3 -c 'import sys, email.utils; print(int(email.utils.parsedate_to_datetime(sys.argv[1]).timestamp()))' "$web" 2>/dev/null )
+if [ "$yr" -lt 2026 ]; then
+  say FAIL time "$(date '+%F %T') — 시계가 밀림 (젯슨은 부팅 때마다), 낮/밤 판단이 틀어짐 → setup이 맞춤"
+elif [ -n "$web_s" ]; then
+  d=$(( $(date +%s) - web_s )); d=${d#-}
+  if [ "$d" -le 120 ]; then say OK time "$(date '+%F %T %Z') — 인터넷 시각과 ${d}초 차이"
+  else say FAIL time "$(date '+%F %T %Z') — 인터넷 시각과 ${d}초 차이 (낮/밤 판단·로그 시각이 틀어짐) → setup이 맞춤"; fi
 else
-  say FAIL time "$(date '+%F %T') — 시계가 밀림 (젯슨은 부팅 때마다), 낮/밤 판단이 틀어짐"
+  say WARN time "$(date '+%F %T %Z') — 인터넷이 없어 비교 못 함. 폰 시계와 같은지 눈으로 (다르면 sudo date -s 'YYYY-MM-DD HH:MM:SS')"
 fi
 if tmo 4 ping -c 1 8.8.8.8 >/dev/null 2>&1; then
   say INFO net "인터넷 됨 — 설치는 가능, 시연 때는 끊어야 함 (8장 1번)"
