@@ -5,10 +5,12 @@
 --person은 동작을 하는 사람 (영문). 사람마다 다르게 써야 데이터가 안 섞인다.
 동작마다 스페이스바(시작) → 동작 → 엔터(끝) (collect.py --key). 40번이 차면 다음 동작으로 넘어가기 전에 엔터를 한 번 더 기다린다.
 tap·double_tap·idle은 마이크도 녹음한다 (B2 소리 결합, 문서 3.5). 셋 다 같은 USB 마이크, 시연 때도 그 마이크.
+파일 하나를 다 찍을 때마다 check_file.py로 바로 점검한다 (버린 동작, 같은 값 줄, 감지 기준값 여유). '다시 찍기'면 끝에 모아서 알려 준다.
 """
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from collect import LABELS, find_port
@@ -31,8 +33,11 @@ def run(args):
 
 def mic_check():
     """맥은 터미널에 마이크 권한이 없으면 에러 없이 0만 녹음된다 → 시작 전에 2초 들어 본다."""
-    import numpy as np
-    import sounddevice as sd
+    try:
+        import numpy as np
+        import sounddevice as sd
+    except ImportError:
+        sys.exit("마이크 녹음에 sounddevice가 필요하다: pip install sounddevice numpy  (마이크 없이 하려면 --no-audio)")
     print(f"녹음 마이크: {sd.query_devices(sd.default.device[0])['name']}")
     input("2초 동안 책상을 손가락으로 두드린다. 준비되면 엔터 ")
     x = sd.rec(32000, samplerate=16000, channels=1, dtype="int16")
@@ -68,10 +73,16 @@ def main():
                 side = f"{f}번 면" + (" (1번의 반대쪽, 뒤집어 놓은 상태)" if f == 6 else "")
                 input(f"\n=== [{g}] {TIPS[g]} / {side}이 위로 / 준비되면 엔터 ")
                 audio = ["--audio"] if (not a.no_audio and g in AUDIO) else []
+                t0 = time.time()
                 if run(["--port", port, "--person", a.person, "--label", g, "--face", str(f),
                         "--count", str(a.count), "--key", *audio]):
                     failed.append(f"{g} 면{f}")
                     print(f"!! {g} 면{f} 다시 찍어야 함")
+                    continue
+                new = [p for p in (HERE / "data" / "raw" / a.person).glob(f"{g}_face{f}_*.csv") if p.stat().st_mtime >= t0 - 1]
+                if new and subprocess.run([sys.executable, str(HERE / "check_file.py"), str(max(new, key=lambda p: p.stat().st_mtime))]).returncode:
+                    failed.append(f"{g} 면{f}")
+                    print(f"!! {g} 면{f} 다시 찍어야 함 (위 점검)")
     except KeyboardInterrupt:
         print("\n중단")
     print(f"\n저장 위치: {HERE / 'data' / 'raw' / a.person}  (이 폴더를 통째로 압축해서 넘기기)")

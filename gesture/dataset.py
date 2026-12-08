@@ -24,36 +24,45 @@ SPLIT = (0.70, 0.15, 0.15)
 GAP_MS = 15          # 창 안 샘플 간격이 이보다 길면 센서가 끊긴 창이라 뺀다 (팀 수집기와 같은 기준)
 
 
+def cut_file(f, switch=True):
+    """수집 파일 하나 → 창 자르기 결과 dict (dataset.py와 check_file.py가 같이 씀).
+    wins = [(시작, 창, 구간)], drop = 버린 이유별 개수, redo = 다시 찍어야 할 만큼 버려졌나, line = 한 줄 요약."""
+    try:
+        p, label, fc = parse_name(f)
+        t, raw, btn = read_stream(f)
+        if len(raw) == 0:
+            raise ValueError("IMU 샘플(D줄)이 0개다 → 센서 연결 확인")
+        info = {}
+        wins = cut_windows(raw, btn, label, switch, info)
+    except ValueError as e:
+        raise ValueError(f"{f}: {e}") from None
+    drop = info.get("drop", {})
+    keep = [w for w in wins if np.diff(t[w[0]:w[0] + 150]).max() <= GAP_MS]
+    if len(keep) < len(wins):
+        drop["센서 끊김(샘플 간격 15ms 초과)"] = len(wins) - len(keep)
+        wins = keep
+    presses = int((np.diff(btn, prepend=0) == 1).sum())
+    note = "".join(f" · {k} {v}" for k, v in drop.items())
+    redo = sum(v for k, v in drop.items() if k != "창이 파일 끝을 넘음")
+    if redo:
+        note += "  ← 동작이 버려짐, 다시 찍기"
+    elif drop.get("창이 파일 끝을 넘음"):
+        note += " (수집이 마지막 반복 바로 뒤에 끝나서다. 다시 찍을 필요 없음)"
+    if info.get("delay"):
+        note += f" · 누름→첫 감지 중앙값 {int(np.median(info['delay']))}샘플"
+    line = f"누름 {presses if presses else '없음(창마다 1회)'} / 창 {len(wins)}{note}"
+    return dict(person=p, label=label, face=fc, t=t, raw=raw, btn=btn, wins=wins, drop=drop, redo=redo,
+                presses=presses, info=info, line=line)
+
+
 def build(dirs, phone_dirs=()):
     X, y, person, face, src, start, group = [], [], [], [], [], [], []
     for d, switch in [(d, True) for d in dirs] + [(d, False) for d in phone_dirs]:
         for f in sorted(Path(d).rglob("*.csv")):
-            try:
-                p, label, fc = parse_name(f)
-                t, raw, btn = read_stream(f)
-                if len(raw) == 0:
-                    raise ValueError("IMU 샘플(D줄)이 0개다 → 센서 연결 확인")
-                info = {}
-                wins = cut_windows(raw, btn, label, switch, info)
-            except ValueError as e:
-                raise ValueError(f"{f}: {e}") from None
-            drop = info.get("drop", {})
-            keep = [w for w in wins if np.diff(t[w[0]:w[0] + 150]).max() <= GAP_MS]
-            if len(keep) < len(wins):
-                drop["센서 끊김(샘플 간격 15ms 초과)"] = len(wins) - len(keep)
-                wins = keep
-            presses = int((np.diff(btn, prepend=0) == 1).sum())
-            note = "".join(f" · {k} {v}" for k, v in drop.items())
-            redo = sum(v for k, v in drop.items() if k != "창이 파일 끝을 넘음")
-            if redo:
-                note += "  ← 동작이 버려짐, 다시 찍기"
-            elif drop.get("창이 파일 끝을 넘음"):
-                note += " (수집이 마지막 반복 바로 뒤에 끝나서다. 다시 찍을 필요 없음)"
-            if info.get("delay"):
-                note += f" · 누름→첫 감지 중앙값 {int(np.median(info['delay']))}샘플"
-            print(f"{f.relative_to(d)}: 누름 {presses if presses else '없음(창마다 1회)'} / 창 {len(wins)}{note}")
-            for s, w, g in wins:
-                X.append(w), y.append(CLASSES.index(label)), person.append(p), face.append(fc)
+            r = cut_file(f, switch)
+            print(f"{f.relative_to(d)}: {r['line']}")
+            for s, w, g in r["wins"]:
+                X.append(w), y.append(CLASSES.index(r["label"])), person.append(r["person"]), face.append(r["face"])
                 src.append(str(f.relative_to(d))), start.append(s), group.append(g)
     return (np.array(X, np.int16).reshape(-1, 150, 6), np.array(y), np.array(person), np.array(face),
             np.array(src), np.array(start), np.array(group))
