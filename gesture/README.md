@@ -97,7 +97,7 @@ python train.py data/windows.npz --out out             # CPU로 충분 (합성 7
 
 ```python
 from realtime import GestureRecognizer, CONF_MIN      # CONF_MIN = 0.6
-rec = GestureRecognizer()      # 젯슨 trt_results/engines/fp16_b1.engine → 노트북 out/model.onnx 순서로 찾음
+rec = GestureRecognizer()      # gesture/trt_results/engines/fp16_b1.engine → ~/jetson_kit/gesture/trt_results/engines/fp16_b1.engine → out/model.onnx 순서로 찾음 (rec.model_path)
 ev = rec.push([ax, ay, az, gx, gy, gz])   # D줄 하나마다. 창이 차면 {"gesture", "conf", "t", "i", "infer_ms"}, 아니면 None
 ```
 

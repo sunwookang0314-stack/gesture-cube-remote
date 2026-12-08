@@ -24,7 +24,7 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | `mqtt_link.py` | 브로커 연결과 재연결, 폰 명령 구독, 결과 발행 |
 | `dial.py` | 다이얼(3.4). 가속도로 구한 '위' 방향 기준 회전 적분 → 밝기, 끝 조건 3개 |
 | `fakes.py` | 가짜 Arduino(IMU 100Hz, 돌리기·뒤집기 흉내)·무드등·MQTT, `run_turn` 대역(선우 `llm/rules.py` 정답 규칙) |
-| `config.json` | 포트, 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도, 스피커(`voice`) 등 — 젯슨에서는 여기만 바꿈 |
+| `config.json` | 포트, 동작 모델 경로(`gesture_model`, `null`이면 `realtime.py` 기본 순서), 서보 각도, 모드 색, 조도 기준값, 타이머 기본값, 다이얼 감도, 스피커(`voice`) 등 — 젯슨에서는 여기만 바꿈 |
 | `demo_scenes.txt` | 시연 장면 2~10 대본 (+ 자동 확인 P5) |
 
 로그: `hub/logs/<시각>.jsonl` (git 제외) — 입력, context, 호출·ACK·ms, 보고, LLM ms·전체 ms (P9, 9장 측정에 씀)
@@ -37,6 +37,8 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 | LLM 한 턴 (선우) | `llm/agent.py` | `run_turn(ctx, command, execute)` → `{"say", "calls": [(name, args, 결과)], "state", "ms"}`. **`timer_default_sec` 키워드를 받으면 config 값을 넘김** → `start_timer()` 결과의 `timer_sec`가 실제 타이머(시연용 초 단위)와 같아짐. `url` 키워드를 받으면 config `llm_url`을 넘김 (`--check`가 보는 서버와 같은 곳) |
 | 무드등 (찬희) | `hub/light.py` | 모듈 함수 `set(level, color=None)` → `None` 또는 이유 문자열, 있으면 `connect()`. `color`는 RGB 3개(config `mode_color`), `None`이면 지금 색 유지. **백업 LED는 메인 루프가 처리**(`config.json`의 `light_backend: "serial"` → `C,LED`) |
 | MQTT (찬희) | `hub/mqtt_link.py` | `start(on_cmd)` (cube/cmd 오면 `on_cmd(문장)`), `publish(topic, text)`, **`connected` 속성(또는 `is_connected()`)** — `--check`가 브로커 연결을 확인함 (없으면 FAIL) |
+
+`--check`의 `동작 인식` 줄에 연 모델 경로와 TensorRT / onnxruntime CPU가 나온다. 젯슨에서 엔진이 아니라 ONNX로 돌면 FAIL, 모델이 없어 키보드로 바뀌면 FAIL.
 
 `execute(name, args)`는 장치만 움직이고 ACK를 확인해 성공 `None` / 실패 이유를 돌려준다. 검증(`validate`)과 도구 결과(`tool_result`)는 `run_turn`이 만든다.
 

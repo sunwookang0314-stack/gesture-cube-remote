@@ -439,7 +439,16 @@ def reset_and_check(hub, llm_real, fallback=()):
     else:
         row("LLM", True, "규칙 대역 (직접 고름)")
     if "gestures" in fallback:
-        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(gesture/out/model.onnx, 젯슨 엔진)이 없어 키보드로 바뀜 — 실물 점검 안 됨")
+        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(젯슨 엔진, 노트북 gesture/out/model.onnx)이 없어 키보드로 바뀜 — 실물 점검 안 됨"
+            " (엔진 위치는 config gesture_model로 직접 줄 수 있음)")
+    elif hub.rec is not None:
+        mp = getattr(hub.rec, "model_path", None)
+        engine = mp is not None and mp.suffix in (".engine", ".plan")
+        on_jetson = Path("/etc/nv_tegra_release").exists()
+        row("동작 인식", engine or not on_jetson,
+            f"{mp} ({'TensorRT' if engine else 'onnxruntime CPU'})" if mp else "모델 경로 모름")
+        if on_jetson and not engine:
+            echo("       젯슨인데 TensorRT 엔진이 아니라 ONNX로 돎 — bench_trt.py 결과 fp16_b1.engine 경로를 config gesture_model에")
     if "mqtt" in fallback:
         row("MQTT", False, "hub/mqtt_link.py가 없어 가짜 MQTT로 바뀜 — 실물 점검 안 됨")
     elif type(hub.mqtt).__name__ == "FakeMQTT":
@@ -548,7 +557,7 @@ def main():
         GR = load("gesture.realtime", "GestureRecognizer")
         if GR:
             try:
-                rec = GR()
+                rec = GR(cfg["gesture_model"]) if cfg.get("gesture_model") else GR()   # config에 경로가 없으면 realtime.py 기본 순서
             except Exception as e:           # 모델 파일(gesture/out/model.onnx, 젯슨 엔진)이 아직 없음 등
                 echo(f"!! 동작 모델을 못 염 ({type(e).__name__}: {e}) → 동작은 키보드로")
                 fallback.add("gestures")

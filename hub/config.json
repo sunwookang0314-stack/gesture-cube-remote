@@ -13,6 +13,7 @@
   "night_until_hour": 6,
 
   "conf_min": 0.6,
+  "gesture_model": null,
   "timer_default_sec": 1500,
   "idle_check_min": 60,
   "idle_check_every_min": 60,

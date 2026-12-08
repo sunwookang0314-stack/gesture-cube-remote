@@ -30,6 +30,7 @@
 | 12/7 | 승하 | 팀원 PR 리뷰: #14 승인(hub에 agent 붙여 가짜 서버로 확인), #15 승인 + main 충돌 해결해 올림, #16 승인(테스트 60/60, hub에 붙여 합성 녹화로 확인), #18 의견(Serial1로 스피커, BMI270 ODR), #17 수정 요청(무드등 예산·v4 숫자) | PR #14~#18 |
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
+| 12/8 | 승하 | 허브 동작 모델 경로: `jetson_kit/gesture`에서 만든 엔진도 찾음, config `gesture_model`로 직접 지정, `--check`에 연 모델·TensorRT 여부(젯슨에서 ONNX면 FAIL), `jetson_check.sh`에 엔진 줄 — 목요일 측정이 키보드 입력으로 도는 것 방지 | `hub/`, `gesture/`, `jetson/` |
 
 ## 0. 역할 분담
 

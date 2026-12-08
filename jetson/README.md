@@ -19,7 +19,7 @@ CUBE_MQTT_PASS=<비밀번호> bash jetson/jetson_check.sh   # MQTT 로그인 접
 | MQTT (7장) | mosquitto 설치, **설정 3줄**(`listener 1883` · `allow_anonymous false` · `password_file`) — mosquitto가 실제로 읽는 `mosquitto.conf`·`conf.d/*.conf`만, 주석 줄 빼고. 브로커 실행 중, **실제로 열린 주소**(`ss -ltn`, 127.0.0.1에만 열리면 FAIL), **실제 접속**(익명은 거절돼야 OK, `CUBE_MQTT_PASS`를 주면 `cube` 로그인 접속까지) |
 | 파이썬 | numpy · pyserial · jinja2 · requests · bleak · paho-mqtt (sounddevice는 마이크 쓸 때만) |
 | 장치 | dialout 그룹(Serial 권한), `/dev/ttyACM*` 읽기·쓰기, USB 마이크(`arecord -l`) |
-| LLM | **도커**: sudo 없이 `docker info`, nvidia 런타임, `docker image inspect` 14주차 llama.cpp 이미지(선우 `run_llm_eval.sh`와 같음). 직접 빌드한 `llama-server`는 있든 없든 INFO. `~/jetson_kit` 해시(`SHA256SUMS`)와 `models/*.gguf` 개수 |
+| LLM | **도커**: sudo 없이 `docker info`, nvidia 런타임, `docker image inspect` 14주차 llama.cpp 이미지(선우 `run_llm_eval.sh`와 같음). 직접 빌드한 `llama-server`는 있든 없든 INFO. `~/jetson_kit` 해시(`SHA256SUMS`)와 `models/*.gguf` 개수, **동작 엔진** `fp16_b1.engine`(레포 `gesture/trt_results` 또는 `jetson_kit/gesture/trt_results` — 없으면 WARN, bench_trt 전이면 정상) |
 
 ## setup이 하는 것 / 안 하는 것
 
