@@ -297,7 +297,7 @@
 - 학습: Colab → PyTorch → **ONNX 변환 → Jetson에서 TensorRT 엔진 빌드**
 - 측정: **FP32 / FP16 / INT8 정밀도별 정확도와 추론 지연시간**, **배치 크기 1·8·32·128별로** (전력 모드·클럭 고정 후)
   - 배치별로 재려면 **동적 배치 ONNX + 최적화 프로필**(또는 배치별 엔진)이 필요
-  - **INT8 보정(calibration)**: Python 보정기로 **val 데이터**에서 보정 캐시를 만들고 `trtexec --int8 --calib=<캐시>`로 빌드. `--int8`만 주면 임의 범위로 엔진을 만들어서 속도는 재도 정확도는 의미 없음. 동적 배치면 보정용 프로필도 따로 필요. TensorRT 10에서 이 방식(암시적 보정)이 deprecated인지 확인 필요
+  - **INT8 보정(calibration)**: 실제 구현은 **명시적 양자화(Q/DQ)** — `gesture/prep_trt.py`가 onnxruntime으로 **val 창**에서 범위를 재서(대칭, 가중치 채널별, Conv/Gemm만) Q/DQ 노드가 든 ONNX를 만들고, `bench_trt.py`가 그걸로 INT8 엔진을 빌드. ~~`trtexec --int8 --calib`(암시적 보정)~~은 TensorRT 10에서 deprecated라 안 씀. `--int8`만 주면 임의 범위라 정확도는 의미 없음. 12/7 실측에선 작은 모델이라 INT8이 FP32보다 느렸음 (10장 PTQ 행)
   - **정밀도별 정확도**는 trtexec로 안 나옴 → test셋을 각 엔진에 돌리는 Python 스크립트로 잼
   - FP32 측정은 **TF32를 끄고** (`trtexec --noTF32` 등). Orin은 Ampere 계열이라 그대로 두면 FP32 엔진에서 TF32가 켜질 수 있음 (확인 필요)
 - 보고서 포인트 (E4): 모델이 아주 작으면 정밀도별 속도 차이가 작게 나올 수 있음
@@ -589,24 +589,25 @@
 
 ## 10. 강좌 내용 매핑표 (R6, E4)
 
-공지 R6 표 형식(강좌 주제 · 적용 위치 · 적용 이유)에 **효과·근거** 열을 더함 — E4 9~10점 조건이 "3개 이상 정확히 적용 + 선택 이유 + **효과**"라서. 순서는 공지의 강좌 주제 순서. 효과 열의 ☐는 젯슨 측정(12/9~10) 뒤 9장 숫자로 채움.
+공지 R6 표 형식(강좌 주제 · 적용 위치 · 적용 이유)에 **효과·근거** 열을 더함 — E4 9~10점 조건이 "3개 이상 정확히 적용 + 선택 이유 + **효과**"라서. 순서는 공지의 강좌 주제 순서. 숫자는 12/7 젯슨(Orin Nano Super, MAXN_SUPER) 실측 — 동작 모델은 **합성 데이터로 학습한 모델이라 지연만 유효**(정확도는 실데이터 뒤). ☐는 12/9~10 측정 뒤 9장 숫자로 채움.
 
 | 강좌 주제 | 적용 위치 | 적용 이유 | 효과·근거 |
 |---|---|---|---|
-| **Serial 통신 (Lab.1)** | `firmware/cube_arduino/cube_arduino.ino` ↔ `hub/serial_link.py`. 115200, 머리표 줄 프로토콜(보드 → 허브 `D` 센서 · `L` 조도 · `B` 스위치 · `P` 음성 모듈 BUSY · `I` 상태, 허브 → 보드 `C,대상,값`, 응답 `A` ACK / `E` 오류), 명령마다 ACK·범위 검사, 비차단 루프(100Hz IMU 스케줄), 스위치·BUSY 디바운스 20ms, MPU DLPF 44Hz. 포트 2개(`imu_port` 센서 · `serial_port` 액추에이터) | 센서 스트리밍과 명령·응답이 한 선에서 섞이지 않게, 명령이 실제로 실행됐는지 ACK로 확인 | ☐ 동작 → 무드등 ACK 시간 (`hub/report_logs.py`의 `at_ms`), ACK 실패 횟수 |
-| **MQTT (Lab.2)** | `hub/mqtt_link.py`, 젯슨 로컬 mosquitto. 토픽 `cube/cmd`(폰 → 큐브) · `cube/mode` · `cube/alert` · `cube/log` | 인터넷 없이 폰으로 상태 보기·원격 명령·알림. 허브와 폰이 서로 주소를 몰라도 됨 | ☐ 시연에서 폰 명령 → 장치 반응, 알림 수신 확인 |
-| **Function Calling I** | `llm/cube_tools.py` 함수 정의(JSON 스키마), llama-server `--jinja` 연동(`llm/agent.py`), 실행 전 `validate()`가 모르는 함수·틀린 인자를 막음 | LLM이 장치를 직접 만지지 않고 정해진 함수로만 제어 → 엉뚱한 출력이 장치로 안 감 | 튜닝 전 정확도: FunctionGemma 1.9% / 3.1%, Qwen3 0.6B 18.1% / 18.8% (test 160, system 문구 짧게 / 규칙 포함) → 튜닝이 필요한 근거 |
-| **Function Calling II · Fine-tuning** | `llm/make_data.py` 팀 데이터셋(학습/dev/test 분리, test 160 고정 해시), `llm/colab/` LoRA 노트북(Colab·Kaggle) → GGUF Q8_0 → 젯슨 llama.cpp | 작은 모델(0.6B)을 우리 함수·규칙에 맞춰 엣지에서 돌릴 수 있게 | test 160 정확도: Qwen3 18.1% → v1 67.5% → v2 76.2% → v3 79.4% → **v4 98.1%**, FunctionGemma 1.9% → 53.8% (노트북 CPU, ☐ 젯슨 재채점) |
-| **AIoT 하드웨어·성능 지표** | 9장 측정: 정확도·지연·루프 시간·메모리·**전력**(tegrastats VDD_IN, 대기/LLM 추론 중 구간별) — `hub/report_logs.py --tegra` | 모델·정밀도를 정확도 하나가 아니라 지연·메모리·전력까지 보고 고르기 | ☐ Qwen3 vs FunctionGemma, FP32/FP16/INT8 비교표 |
-| **AI 추론 최적화 (Roofline)** | `gesture/roofline.py`: ONNX에서 연산량(FLOPs)·메모리 이동량 계산 → 배치별 측정값을 Orin Nano 한계선 위에 찍음 | 정밀도·배치를 바꿨을 때 속도 차이가 왜 그만큼인지(연산 한계 / 메모리 한계 / 고정 비용) 설명 | ☐ 그림 `roofline.png`. **`gesture/orin_peaks.json`(최대 연산·대역폭)이 아직 비어 있음** — 출처 있는 값으로 채워야 그림이 나옴 |
-| **모델 경량화 · PTQ/QAT** | `gesture/prep_trt.py`: 동작 모델 **PTQ** INT8(Q/DQ), 보정 데이터 = val 창, 대칭, 가중치는 채널별, Conv/Gemm만. LLM은 GGUF Q8_0 | 학습을 다시 안 하고 정밀도를 낮춰 지연·메모리를 줄임. 보정에 test를 안 써서 test 정확도가 공정 | ☐ FP32 대비 INT8 정확도 차이·지연. **QAT·가지치기는 안 함** (PTQ로 정확도가 충분하면 안 함, 떨어지면 보고서에 적음) |
-| **ONNX · TensorRT** | `gesture/train.py` ONNX(opset 17, 동적 배치) → `gesture/bench_trt.py` 엔진 12개(fp32 TF32 끔 / fp16 / int8 × 배치 1·8·32·128), `gesture/realtime.py`가 시연 때 엔진으로 추론 | 프레임워크와 상관없는 형식으로 내보낸 뒤 젯슨 GPU에 맞는 엔진으로 가속 | ☐ 엔진별 정확도·GPU 지연·처리량(`trt_results/results.csv`), onnxruntime FP32 출력과 일치율 |
-| **Jetson 추론 시간 측정** | `bench_trt.py`: `nvpmodel -q` 기록 + `jetson_clocks` 고정, LLM 서버 끄고 측정, CUDA 이벤트 중앙값 + 복사 포함 왕복, trtexec로 교차 확인. LLM은 llama-server 응답 시간 | 클럭·다른 프로세스·첫 실행 때문에 숫자가 흔들리지 않게 → 정밀도 비교가 공정 | ☐ 9장 표 (중앙값·p90) |
+| **Serial 통신 (Lab.1)** | `firmware/cube_arduino/cube_arduino.ino` ↔ `hub/serial_link.py`. 115200, 머리표 줄 프로토콜(보드 → 허브 `D` 센서 · `L` 조도 · `B` 스위치 · `P` 음성 모듈 BUSY · `I` 상태, 허브 → 보드 `C,대상,값`, 응답 `A` ACK / `E` 오류), 명령마다 ACK·범위 검사, 비차단 루프(100Hz IMU 스케줄), 스위치 디바운스 20ms. 센서는 12/9에 하나로 정함: (MPU6050이면) 포트 하나·DLPF 44Hz / (Nano 33 BLE면) 포트 두 개(`imu_port` 센서 · `serial_port` 액추에이터). `P`(음성 모듈 BUSY)는 스피커를 살리면 | 센서 스트리밍과 명령·응답이 한 선에서 섞이지 않게, 명령이 실제로 실행됐는지 ACK로 확인 | ☐ 동작 감지 → 조명 ACK (`hub/report_logs.py`의 `at_ms`), ACK 실패 횟수 |
+| **MQTT (Lab.2)** | `hub/mqtt_link.py`, 젯슨 로컬 mosquitto. 토픽 `cube/cmd`(폰 → 큐브) · `cube/mode` · `cube/alert` · `cube/log` | 인터넷 없이 폰으로 상태 보기·원격 명령·알림. 폰은 토픽만 쓰고, 허브는 폰이 몇 대인지 몰라도 됨 (폰은 젯슨 IP로 접속) | ☐ 시연에서 폰 명령 → 장치 반응, 알림 수신 확인 |
+| **Function Calling I** | `llm/cube_tools.py` 함수 10개 JSON 스키마 → `llm/agent.py`가 GGUF 채팅 템플릿(`/props`)을 학습 때와 같은 jinja2 렌더로 그려 llama-server `/completion`에 보내고 호출 표시는 직접 해석(`eval_fc.parse`), 실행 전 `validate()`가 모르는 함수·틀린 인자를 막음 | LLM이 장치를 직접 만지지 않고 정해진 함수로만 제어 → 엉뚱한 출력이 장치로 안 감. 서버 chat 기능은 FunctionGemma의 앞 호출 인자를 학습과 다르게 그려서, 채점(`eval_fc`)과 시연(`agent`)이 같은 프롬프트·같은 해석을 쓰게 함 | 튜닝 전 정확도: FunctionGemma 1.9% / 3.1%, Qwen3 0.6B 18.1% / 18.8% (test 160, system 문구 짧게 / 규칙 포함) → 튜닝이 필요한 근거 |
+| **Function Calling II · Fine-tuning** | `llm/make_data.py` 팀 데이터셋(학습/dev/test 분리, test 160 — 해시는 `eval_fc.py`가 결과에 기록), `llm/colab/` LoRA 노트북(Colab·Kaggle) → GGUF Q8_0 → 젯슨 llama.cpp | 작은 모델(0.6B)을 우리 함수·규칙에 맞춰 엣지에서 돌릴 수 있게 | test 160 정확도: Qwen3 18.1% → v1 67.5% → v2 76.2% → v3 79.4% → **v4 98.1%**, FunctionGemma 1.9% → 53.8% (노트북 CPU). **젯슨 재채점(12/7, 같은 GGUF·같은 test)**: v4 98.1%(단계 304개 출력 100% 같음), v3 78.1%. 단계 중앙값 노트북 6,880ms → 젯슨 621ms, 생성 61 tok/s (`llm/results`, PR #27) |
+| **AIoT 하드웨어·성능 지표** | 9장 측정: 정확도·지연·루프 시간·메모리·**전력**(tegrastats VDD_IN, 대기/LLM 추론 중 구간별) — `hub/report_logs.py --tegra` | 모델·정밀도를 정확도 하나가 아니라 지연·메모리·전력까지 보고 고르기 (Pareto 관점의 모델 선택) | 12/7: 전력 대기 6.8W → LLM 추론 17.1W, RAM 1.68 → 2.56GB. ☐ Qwen3 vs FunctionGemma, FP32/FP16/INT8 비교표 |
+| **AI 추론 최적화 (Roofline)** | `gesture/roofline.py`: ONNX에서 연산량(FLOPs)·메모리 이동량 계산 → 배치별 측정값을 Orin Nano 한계선 위에 찍음 | 정밀도·배치를 바꿨을 때 속도 차이가 왜 그만큼인지(연산 한계 / 메모리 한계 / 고정 비용) 설명 | 창 하나 2.9 MFLOPs. 12/7 측정 GFLOPS는 있음 → ☐ 그림 `roofline.png`. **`gesture/orin_peaks.json`(최대 연산·대역폭)이 아직 비어 있음** — 출처 있는 값으로 채워야 그림이 나옴 |
+| **모델 경량화 · PTQ/QAT** | `gesture/prep_trt.py`: 동작 모델 **PTQ** INT8(Q/DQ), 보정 데이터 = val 창, 대칭, 가중치는 채널별, Conv/Gemm만. LLM은 GGUF Q8_0 | 학습 없이 INT8로 낮추면 지연이 줄어드는지 확인하려고 PTQ (보정 = val, test는 안 씀 → test 정확도가 공정) | **배치 1에서 INT8이 FP32보다 1.7배 느림** (GPU 중앙값 FP32 0.099 · FP16 0.108 · INT8 0.165ms, 엔진 185 · 163 · 167KB). 모델이 작아 커널 실행 고정비가 지배하고, 명시적 Q/DQ가 커널을 12개 → 18개로 늘림(trtexec 층별) → **시연은 FP16**. 배치 128에선 FP16 0.278 < INT8 0.431 < FP32 0.614ms. QAT·가지치기는 안 함 — 지연이 연산량이 아니라 고정비로 정해져서. ☐ 실데이터 정확도 |
+| **ONNX · TensorRT** | `gesture/train.py` ONNX(opset 17, 동적 배치) → `gesture/bench_trt.py` 엔진 12개(fp32 TF32 끔 / fp16 / int8 × 배치 1·8·32·128), `gesture/realtime.py`가 시연 때 엔진으로 추론 | 학습 프레임워크 없이 젯슨 GPU에서 돌리고, 정밀도·배치별 엔진을 같은 입력으로 비교해 시연 엔진을 고르려고 | 배치 1 GPU 0.10ms · 복사 포함 왕복 0.18ms (IMU 10ms 간격의 약 2%). LLM과 동시 실행 중 실시간 추론 중앙값 0.58ms · p95 2.95ms (혼자 0.55 · 0.62). FP32·FP16 엔진 출력이 onnxruntime FP32와 클래스 100% 일치. ☐ 실데이터 정확도 |
+| **Jetson 추론 시간 측정** | `bench_trt.py`: 결과에 `nvpmodel -q` 기록, CUDA 이벤트 중앙값 + 복사 포함 왕복, trtexec로 교차 확인. 측정 절차: `jetson_clocks`로 클럭 고정, LLM 서버 끄고 잼. LLM은 llama-server timings(단계별 ms·토큰) | 클럭·다른 프로세스·첫 실행 때문에 숫자가 흔들리지 않게 → 정밀도 비교가 공정 | ☐ 9장 표 (중앙값·p90) |
 | 분산·연합학습 (선택) | **적용 안 함** | 기기 하나 · 데이터 한 곳(팀 수집)이라 나눠 학습할 이유가 없음 | — |
-| **Edge AI 보안 · 적대적 공격** | MQTT 익명 접속 거절 + 아이디·비밀번호(`jetson/jetson_setup.sh`가 설정, `jetson_check.sh`가 익명 거절 확인), LLM 출력은 `validate()` 통과한 것만 실행. 적대적 공격 실험은 안 함 | 같은 Wi-Fi의 다른 사람이 큐브에 명령을 못 넣게, 이상한 LLM 출력이 장치로 안 가게. 암호화(TLS)는 시연이 로컬 망 하나라 안 함 → 보고서에 한계로 적음 | `jetson_check.sh`의 auth 줄(익명 거절 OK), ☐ validate가 막은 횟수(로그) |
+| **Edge AI 보안 · 적대적 공격** | MQTT 익명 접속 거절 + 아이디·비밀번호(`jetson/jetson_setup.sh`가 설정, `jetson_check.sh`가 익명 거절 확인), LLM 출력은 `validate()` 통과한 것만 실행. 적대적 공격 실험은 안 함 | 익명 접속 차단, 이상한 LLM 출력이 장치로 안 가게. TLS가 없어서 같은 망에서 엿들으면 비밀번호·명령이 보임 → 시연 망을 팀 핫스팟으로 한정, TLS는 한계로 적음 | ☐ `jetson_check.sh` auth 줄(익명 거절) — 젯슨에서 아직 안 돌림, ☐ 막힌 호출 수(`steps[].rejected` — validate 말고 실패 뒤 호출·반복 호출 차단도 섞임) |
 
-- 정확히 적용했다고 말할 수 있는 것: Serial · MQTT · Function Calling I·II · ONNX·TensorRT · PTQ · Jetson 측정 · 성능 지표 (Roofline은 `orin_peaks.json` 채우면 포함)
-- 강좌 밖 기술 (가산점 없음, 쓰인 곳만 적음): llama.cpp 도커 이미지, 마이크 RMS로 탭 소리 구분(B2 퓨전), NPN 트랜지스터·PWM으로 LED 6개 밝기 조절
+- 정확히 적용했다고 말할 수 있는 것: Serial · MQTT · Function Calling I·II · ONNX·TensorRT · PTQ(효과가 없었다는 것까지 원인과 함께) · Jetson 측정 · 성능 지표 (Roofline은 `orin_peaks.json` 채우면 포함)
+- `hub/report_logs.py`·`at_ms`·`imu_port`는 PR #21·#23, 젯슨 LLM 결과는 PR #27 — 보고서 전에 main에 들어가야 경로가 맞음. TRT 12/7 결과 파일(`jetson_results/1207_trt_synth`)은 아직 선우 로컬에만 있음
+- 강좌 밖 기술 (가산점 없음, 쓰인 곳만 적음): 도커(llama-server 컨테이너 — llama.cpp 자체는 강좌 기술), NPN 트랜지스터 + PWM(D6)으로 LED 6개 밝기 조절. 마이크(B2)는 12/9 마이크 확인 뒤 방식을 정해서 B2 절에 적음
 - (12/7) 무드등을 BLE에서 Arduino D6 LED 램프로 바꿔서 강좌 밖 기술(BLE)이 빠짐 → 조명도 Serial 통신(Lab.1) 행의 액추에이터에 들어감
 
 ---
