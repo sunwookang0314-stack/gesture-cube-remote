@@ -15,6 +15,9 @@ Arduino(firmware/cube_arduino)가 보내는 100Hz IMU를 끊김 없이 파일에
 
 동작 하나를 할 때마다 스위치를 누른 채로 하고, 끝나면 뗀다. idle은 누른 채로
 집어 들기·내려놓기·책상에 툭 놓기·들고 걷기를 섞는다(뒤집지 않고).
+스위치가 없으면 --key: 스페이스바를 누르고 동작, 끝나면 엔터 (윈도우·맥 공통, 이 터미널 창에서).
+    python collect.py --keytest          # 보드 없이 키 입력만 시험
+한 사람 몫을 한 번에 돌리는 건 collect_all.py.
 --count 번 떼면 2초 더 받은 뒤 끝난다 (마지막 동작의 1.5초 창이 다 들어가게). 중간에 Ctrl+C를 눌러도 그때까지 저장된다.
 
 결과: data/raw/<사람>/<동작>_face<면>_<시각>.csv (+ .json 기록, --audio면 .wav)
@@ -47,8 +50,9 @@ HERE = Path(__file__).resolve().parent
 
 def find_port():
     ports = list(list_ports.comports())
-    good = [p for p in ports if any(k in (p.device + " " + (p.description or "")).lower()
-                                    for k in ("usbmodem", "usbserial", "arduino", "ch340", "wchusb"))]
+    good = [p for p in ports if p.vid in (0x2341, 0x2A03, 0x1A86)          # Arduino, Arduino.org, CH340 (윈도우는 이름이 'USB 직렬 장치'라 VID로)
+            or any(k in (p.device + " " + (p.description or "")).lower()
+                   for k in ("usbmodem", "usbserial", "arduino", "ch340", "wchusb"))]
     if len(good) == 1:
         return good[0].device
     print("Arduino 포트를 고르지 못했다. --port로 지정한다. 보이는 포트:")
@@ -177,6 +181,45 @@ def check(ser, actuators, sec=5.0, shake=False):
     return not fails
 
 
+class Keys:
+    """--key: 스페이스바 = 누름 시작, 엔터 = 누름 끝 (윈도우·맥·리눅스 공통, 이 터미널 창에서).
+    터미널은 키를 뗀 순간을 알려 주지 않아서 '누르고 있는 동안'을 못 읽는다. 키 하나로 시작·끝을 번갈아 하면
+    꾹 눌렀을 때 자동 반복(윈도우 기본 0.5초 뒤부터)이 끝으로 읽혀 그 뒤가 다 뒤집힌다. 그래서 키를 둘로 나눴다:
+    스페이스는 몇 번을 눌러도 '시작', 엔터는 몇 번을 눌러도 '끝'이라 꾹 눌러도, 한 번 빼먹어도 어긋나지 않는다."""
+
+    def __init__(self, read=None):
+        self.state, self._restore = 0, None
+        if read:                                    # 시험용
+            self._read = read
+        elif sys.platform == "win32":
+            import msvcrt
+            self._read = lambda: msvcrt.getwch() if msvcrt.kbhit() else ""
+        else:
+            import os, select, termios, tty
+            if not sys.stdin.isatty():
+                sys.exit("--key는 터미널 창에서 직접 실행해야 한다")
+            fd = sys.stdin.fileno()
+            old = termios.tcgetattr(fd)
+            tty.setcbreak(fd)                       # 엔터 없이 한 글자씩, 화면에 안 찍힘 (Ctrl+C는 그대로)
+            self._restore = lambda: termios.tcsetattr(fd, termios.TCSAFLUSH, old)   # 남은 키 입력은 버림
+            self._read = lambda: os.read(fd, 1).decode("ascii", "ignore") if select.select([fd], [], [], 0)[0] else ""
+
+    def poll(self):
+        while True:
+            c = self._read()
+            if not c:
+                return self.state
+            if c == " ":
+                self.state = 1
+            elif c in "\r\n":
+                self.state = 0
+
+    def close(self):
+        self.poll()                                 # 윈도우: 남은 키 입력 비우기 (다음 엔터 대기로 새지 않게)
+        if self._restore:
+            self._restore()
+
+
 def collect(ser, info, args):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out = Path(args.out) / args.person
@@ -187,13 +230,40 @@ def collect(ser, info, args):
     w.writerow(["t_host", "ms", "ax", "ay", "az", "gx", "gy", "gz", "light", "sw", "seg", "label"])
     audio = Audio(base.with_suffix(".wav")) if args.audio else None
 
+    key = Keys() if args.key else None
     light, sw, seg, active, presses, events = None, 0, 0, False, [], []
     valid = 0                                   # IMU 샘플이 들어온 누름만 셈
     n_d, gaps, bad, prev_ms, last_flush = 0, 0, 0, None, time.time()
     done_at, t_start = None, time.time()
     if not any(i.startswith("I,IMU,ok") for i in info):
         print("! IMU가 준비되지 않았다 (I,IMU,ok 없음) — 큐브 선을 확인한다. IMU 샘플이 없는 누름은 세지 않는다.")
-    print(f"\n[{args.person}] {args.label} · 윗면 {args.face} · {args.count}번. 스위치를 누른 채로 동작하고 떼세요. (Ctrl+C로 중단)\n")
+
+    def switch(new, now):                       # 스위치(또는 --key 스페이스바)가 바뀜
+        nonlocal seg, active, valid, done_at, sw
+        if new == 1 and sw == 0 and done_at is None:          # 다 모은 뒤 꼬리 2초 동안의 누름은 기록 안 함
+            seg += 1
+            active = True
+            presses.append({"seg": seg, "t_start": round(now, 4), "ms_start": prev_ms, "n": 0})
+            if key:
+                print(f"  ▶ {valid + 1}번째 시작 (동작이 끝나면 엔터)")
+        elif new == 0 and active:
+            active = False
+            pr = presses[-1]
+            pr.update(t_end=round(now, 4), ms_end=prev_ms, sec=round(now - pr["t_start"], 2))
+            if pr["n"] == 0:                                 # IMU가 빠졌거나 끊긴 동안 누름
+                pr["ok"] = False
+                print(f"  ✗ {args.label} {pr['sec']:.2f}s — 유효한 IMU 샘플 0개, 안 셈 (큐브 선 확인 후 다시)")
+            else:
+                pr["ok"] = True
+                valid += 1
+                note = " ← 너무 짧음, 확인" if pr["sec"] < 0.2 else (" ← 김 (창은 1.5초)" if pr["sec"] > 4 else "")
+                print(f"  {valid:>3}/{args.count} {args.label} {pr['sec']:.2f}s · {pr['n']}샘플{note}")
+                if valid >= args.count:
+                    done_at = now + TAIL_SEC
+        sw = new
+
+    how = "스페이스바를 누르고 동작, 끝나면 엔터" if key else "스위치를 누른 채로 동작하고 떼세요"
+    print(f"\n[{args.person}] {args.label} · 윗면 {args.face} · {args.count}번. {how}. (Ctrl+C로 중단)\n")
     try:
         while done_at is None or time.time() < done_at:
             raw = ser.readline()
@@ -201,6 +271,10 @@ def collect(ser, info, args):
                 continue
             now = time.time()
             p = raw.decode("ascii", "ignore").strip().split(",")
+            if key:
+                k = key.poll()
+                if k != sw:
+                    switch(k, now)
             try:
                 if p[0] == "D":
                     d = parse_d(p)
@@ -218,26 +292,8 @@ def collect(ser, info, args):
                 elif p[0] == "L":
                     light = int(p[1])
                 elif p[0] == "B":
-                    new = int(p[1])
-                    if new == 1 and sw == 0 and done_at is None:          # 다 모은 뒤 꼬리 2초 동안의 누름은 기록 안 함
-                        seg += 1
-                        active = True
-                        presses.append({"seg": seg, "t_start": round(now, 4), "ms_start": prev_ms, "n": 0})
-                    elif new == 0 and active:
-                        active = False
-                        pr = presses[-1]
-                        pr.update(t_end=round(now, 4), ms_end=prev_ms, sec=round(now - pr["t_start"], 2))
-                        if pr["n"] == 0:                                 # IMU가 빠졌거나 끊긴 동안 누름
-                            pr["ok"] = False
-                            print(f"  ✗ {args.label} {pr['sec']:.2f}s — 유효한 IMU 샘플 0개, 안 셈 (큐브 선 확인 후 다시)")
-                        else:
-                            pr["ok"] = True
-                            valid += 1
-                            note = " ← 너무 짧음, 확인" if pr["sec"] < 0.2 else (" ← 김 (창은 1.5초)" if pr["sec"] > 4 else "")
-                            print(f"  {valid:>3}/{args.count} {args.label} {pr['sec']:.2f}s · {pr['n']}샘플{note}")
-                            if valid >= args.count:
-                                done_at = now + TAIL_SEC
-                    sw = new
+                    if not key:                                          # --key면 보드 스위치 줄은 안 씀
+                        switch(int(p[1]), now)
                 elif p[0] in ("E", "I", "A"):
                     events.append({"t": round(now, 4), "line": ",".join(p)})
                     if p[0] == "E":
@@ -254,6 +310,8 @@ def collect(ser, info, args):
     except serial.SerialException as e:
         print(f"\nArduino 연결이 끊겼다 ({e}) — 지금까지 받은 것을 저장한다. USB를 다시 꽂고 이 동작은 다시 모은다.")
     finally:
+        if key:
+            key.close()
         f.close()
         meta = {
             "person": args.person, "label": args.label, "face": args.face, "count_target": args.count,
@@ -288,8 +346,23 @@ def main():
     ap.add_argument("--face", type=int, choices=range(1, 7), help="위를 향한 면 번호 1~6")
     ap.add_argument("--count", type=int, default=40)
     ap.add_argument("--audio", action="store_true", help="마이크도 녹음 (pip install sounddevice numpy)")
+    ap.add_argument("--key", action="store_true", help="스위치 대신 키보드: 스페이스바 = 시작, 엔터 = 끝 (윈도우·맥)")
+    ap.add_argument("--keytest", action="store_true", help="보드 없이 --key 키 입력만 시험 (10초)")
     ap.add_argument("--out", default=str(HERE / "data" / "raw"), help="저장 폴더 (기본 gesture/data/raw)")
     args = ap.parse_args()
+    if args.keytest:
+        key, st, t0 = Keys(), 0, time.time()
+        print("10초 동안 스페이스(시작)와 엔터(끝)를 번갈아 눌러 본다. 꾹 누르거나 같은 키를 여러 번 눌러도 한 번만 찍혀야 정상")
+        try:
+            while time.time() - t0 < 10:
+                k = key.poll()
+                if k != st:
+                    st = k
+                    print(f"  {time.time() - t0:5.2f}s", "▶ 시작" if k else "■ 끝")
+                time.sleep(0.01)
+        finally:
+            key.close()
+        return
     if not args.check and not (args.person and args.label and args.face):
         ap.error("수집에는 --person, --label, --face가 필요하다 (점검만 하려면 --check)")
 
