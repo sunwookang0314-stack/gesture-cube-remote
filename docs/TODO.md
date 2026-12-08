@@ -30,6 +30,20 @@
 | 12/7 | 승하 | 팀원 PR 리뷰: #14 승인(hub에 agent 붙여 가짜 서버로 확인), #15 승인 + main 충돌 해결해 올림, #16 승인(테스트 60/60, hub에 붙여 합성 녹화로 확인), #18 의견(Serial1로 스피커, BMI270 ODR), #17 수정 요청(무드등 예산·v4 숫자) | PR #14~#18 |
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
+| 12/7 | 승하 | **PR #14·#15·#16·#19·#20 main에 머지** (승하 지시) | main |
+| 12/7 | 승하 | 선우 일정(12/8~14) 반영: hub 포트 두 개(`imu_port`, Nano 센서 + UNO 액추에이터) — 가짜 보드 두 개로 `--check`·다이얼 확인, `light_backend` 기본 `serial`(LED 램프 D6). 램프 배선도·커버는 선우가 맡기로 | `hub/` |
+| 12/8 | 승하 | PR #21 선우 리뷰 반영: 포트 두 개면 둘 다 직접·서로 다르게(아니면 멈춤) + exclusive 열기, USB 빠지면 1초마다 다시 열기·다이얼 `imu_lost`로 끝, 포트 열기 실패는 FAIL 줄, 같은 I줄 한 번만, 펌웨어 IMU 재시도 실패는 안 찍음·D6 주석 — 가짜 pty 보드로 확인 | `hub/`, `firmware/` |
+| 12/8 | 승하 | 선우 PR 리뷰: #28 승인(맥 테스트 80/80, pty로 `--keytest`), #27 승인(노트북 재생성 diff 0), #26 승인(BC547 문구·TX D4·auto 문구) + #21~#25에 반영 답글 | PR #21~#28 |
+| 12/7 | 승하 | 젯슨 인터넷 없을 때용 파이썬 패키지 `jetson/wheels/`(aarch64·py3.10, jinja2 포함) + `install_wheels.sh` — 레포 scp하면 같이 감 | `jetson/` |
+| 12/7 | 승하 | 젯슨 점검·설치를 선우 일정표에 맞춤: 블루투스 검사 빼기, 인터넷 없으면 멈추지 않고 오프라인 모드(파이썬은 wheels), Arduino 포트 전부·`/dev/serial/by-id` 이름 출력(`imu_port`용) | `jetson/` |
+| 12/8 | 승하 | PR #22 선우 리뷰 반영: `.gitattributes`(`*.sh` LF — 윈도우에서 보내도 안 죽게) + 이미 받은 사본용 `sed` 한 줄, 인터넷 확인을 머리글만(50MB 목록 → 작은 주소, 느림 따로 안내), paho는 2.x만 OK·설치, docker 권한 없을 때 안내 | `jetson/` |
+| 12/8 | 승하 | PR #22 남은 것: pip 없을 때 없는 패키지와 그 의존만 풀기(시스템 requests 등 안 덮음), 새로 깐 것 기록 + 반납용 `uninstall_wheels.sh`, 스냅샷에 설치 전 `pip --user` 목록, 시계 점검을 인터넷 시각과 비교(2분 넘으면 FAIL, 오프라인 WARN) — 가짜 python3·시계로 맥에서 확인 | `jetson/` |
+| 12/7 | 승하 | 측정 로그 정리 `hub/report_logs.py` — 허브 로그 + tegrastats → 9장 표(루프 시간, 동작→무드등 ACK, LLM 단계, 전력·메모리 구간별, 호출 로그 예시). 허브 로그에 `got`·`at_ms`·`t_in` 추가 — 가짜 시연 + 합성 tegrastats로 확인 | `hub/` |
+| 12/8 | 승하 | PR #23 선우 리뷰 반영: LLM 전력은 1초가 통째로 LLM 구간 안인 샘플만(12.6W → 17.1W로 바로잡힘, 합성 시나리오로 재현), 허브 `start`/`stop` 기록으로 구간·시간대(`utc_offset`), `skip` 쓰면 `wall`, 실패 턴·호출은 시간 표에서 빼고 개수만, 동작→무드등을 턴마다 짝지어 나눔(`set_mode`는 조명 ACK 직후), 토큰/초 토큰 가중, p90 보간, 윈도우 glob | `hub/` |
+| 12/7 | 승하 | 방향성 문서를 LED 램프로 갱신 — 0·1장, 2.1·2.2(무드등 안 삼, 스피커도 안 사면 예산 안)·2.5(D6+NPN, 센서 수요일 결정)·2.7 새로 씀, 3.4, 4.2·P6·5.1(색 없음, ACK = `A,LED`), 9~14장. 8장은 찬희 몫이라 안 건드림 | `docs/` |
+| 12/7 | 승하 | R6 강좌 매핑표 최종(10장) — 공지 강좌 주제 11개 전부, 열 = 강좌 주제·적용 위치(파일)·적용 이유·효과·근거, 안 한 것(QAT·연합학습·적대적 공격)도 적음 | `docs/` |
+| 12/8 | 승하 | PR #25 선우 리뷰 반영: 강좌 밖 기술에서 마이크 RMS 빼고 도커만, Function Calling 흐름을 실제대로(`/props` 템플릿 → jinja2 → `/completion`), PTQ·TensorRT 효과를 12/7 젯슨 실측으로(INT8이 배치 1에서 1.7배 느림 → 시연 FP16), 젯슨 재채점·전력·RAM 숫자, 보안·MQTT·Serial 문구, 3.6 INT8을 Q/DQ로 | `docs/` |
+| 12/8 | 승하 | PR #24 선우 리뷰 반영: 2.2 예산(남은 3,390원, 어댑터 먼저 찾기, 스피커 미정), 2.6 Serial 표(`C,LED`·`A,LED`·`E,VOICE`), 9장 측정 이름 = `report_logs` 표, LED 색별 저항·트랜지스터 이름·키트 확인 전 ☐, 13장 리스크(다리 순서, 전류 합계), Nano면 수집 스위치도 Nano | `docs/` |
 | 12/8 | 승하 | `gesture/orin_peaks.json` 채움 (B 파트 이어받음): MAXN_SUPER 대역폭 102 GB/s · FP16 17 TFLOPS · INT8 33 TOPS(Dense)는 NVIDIA 공식 표 2곳, FP32 2,089 GFLOPS는 계산값 — 12/7 측정 지연으로 그림까지 확인 | `gesture/` |
 
 ## 0. 역할 분담
@@ -63,7 +77,8 @@
 - [x] 자동 분할 코드 `gesture/segment.py` — 1.5초(150샘플) 창, 쿨다운·pause/resume, 클래스별 잡힘률 표 (가짜 데이터로 검증, **실데이터 전**) (3.3)
 - [x] 1D CNN 학습 → ONNX 변환 `gesture/train_cnn.py` — opset 17·동적 배치, INT8 보정 묶음, FLOPs (가짜 데이터로 검증, **실데이터 전**) (3.6)
 - [x] ~~실시간 인식 `gesture/realtime.py`~~ → PR #16 (선우, 승인). B는 승하가 이어받음
-- [ ] 팀이 정할 것: 큐브 안 보드 구성 A/B(Nano 33 BLE 하나 / Nano + UNO), 스피커 살릴지, Whisper 할지 (PR #17·#18)
+- [x] 큐브 안 보드 구성 → **B** (Nano = IMU·수집 버튼, UNO = 빵판 전부, 허브 `imu_port`, 12/7 · PR #21). 배선은 `docs/wiring.html` Nano 줄
+- [ ] 팀이 정할 것: 스피커 살릴지, Whisper 할지 (PR #17)
 - [ ] TensorRT 변환·INT8 보정 스크립트 Colab GPU에서 미리 확인 (3.6)
 - [x] Roofline 준비: 모델 FLOPs·메모리 이동량(`roofline.py`), Orin Nano 연산 성능·대역폭 값(`orin_peaks.json`, MAXN_SUPER 공식 값 + FP32 계산값, 12/8) (3.6)
 
@@ -73,20 +88,22 @@
 - [ ] Arduino IDE에 **Servo 라이브러리 설치** (맥에 없음) → 펌웨어 업로드
 - [x] collect.py 꼬리 1초 → 2초, README에 "스위치는 큐브에 붙이지 말고 다른 손으로" (선우 요청)
 - [x] 배선도 `docs/wiring.html` — 핀 표, 부품별 회로, 전원(서보 외부 5V), 조립 순서. 문서 2.5에 스피커 핀(D3~D5) 추가
-- [ ] 배선 준비물 사기 — NPN 트랜지스터, 470µF 캐패시터, 외부 5V 2A(서보), 4가닥 선 1m, 큐브 상자 (`docs/wiring.html` 준비물)
+- [ ] 배선 준비물 사기 — NPN 트랜지스터 2개(부저·램프), 150Ω 6개, 470µF 캐패시터, 외부 5V 2A(서보), 4가닥 선 1m, 큐브 상자 (`docs/wiring.html` 준비물)
 - [x] 펌웨어 스피커 `C,VOICE,1~999|stop`·`C,VOL,0~30`·`P,1/0`(BUSY) 추가 (12/6, 컴파일만 — 부품 오면 실물 확인)
 - [ ] 스피커 오면: 소리 파일 01~12 만들기(오프라인 TTS·녹음, 2.8 표) → 순서대로 복사 → `hub/config.json` `voice.enabled: true` → 재생 중 D줄 간격 확인
 - [ ] 스피커 오면: 시리얼 모니터에서 `C,VOICE,1` 직후 `C,PING` 여러 번 → `A,PING`이 다 오는지 (PR #13 찬희 리뷰)
 - [ ] 마이크 소리 인식(3.5 B2)을 만들면 `link.voice_playing`(재생 중)일 때 인식 멈추게 연결
-- [ ] 무드등·스피커 주문 (사비 — 보고서 구매 내역에 기재, 합계 2만 원 넘으면 -5)
+- [ ] ~~무드등~~ 안 삼(12/7) · 스피커는 살릴지부터 (PR #17) — 새로 산 부품은 누가 냈든 신청분과 합쳐 2만 원 이내(남은 3,390원), 넘으면 -5, 전부 구매 내역에
 - [x] 방향성 문서에 스피커 반영 — 2.2 사비 구매(-5 감수), 2.5, 2.6 `VOICE`·`VOL`·`P`, 2.8 신설, 13장 (12/6)
-- [ ] 무드등·스피커 주문 후 금액을 문서 2.2 표에 기입
+- [ ] 새로 산 부품(트랜지스터·저항·어댑터·스피커 등) 금액을 문서 2.2 표에 기입 — 외부 5V 어댑터는 집에 있는 것부터 찾기
 - [ ] Mosquitto 맥에서 띄워 폰 MQTT 연결 테스트 — 설정 3줄 (7장) — 찬희
 - [x] Python 메인 루프 + 4.4-A 규칙 P1~P9, 다이얼(중력 기준), 초기화·점검(`--check`), JSONL 로그 — `hub/` (가짜 부품·규칙 대역으로 시연 장면 2~10 확인, **실물·진짜 LLM 전**) (4.4-A, 3.4)
 - [ ] 맥 llama-server + 가짜 동작 이벤트로 전체 루프 돌려보기 — 선우 `llm/agent.py`·튜닝 GGUF 오면 `python hub/main.py --gestures keys --serial fake`
-- [ ] 조명 출력 모듈 `light.set()` — `ble` / `serial`(백업 LED) 전환 구조 (2.7) — 찬희
-- [ ] 무드등 제품 확정 — Python 제어 가능 · 밝기 조절 · BLE · USB/건전지 (2.7)
-- [ ] 무드등 BLE 제어 모듈 (`bleak`, 맥에서 개발) (2.7) — 찬희
+- [x] ~~조명 출력 모듈·BLE 무드등 제품·`bleak` 모듈~~ → **BLE 무드등 안 삼**. LED 6개 램프를 D6 + NPN으로 (선우 일정 12/8~14). 허브는 `light_backend: "serial"` → `C,LED` (12/7)
+- [ ] LED 램프 배선도·커버 설계 — 선우
+- [ ] LED 지름 선우에게 알려주기 (기본 LED는 보통 5mm → 판 구멍 5.2) — 승하
+- [ ] LED 램프 납땜(LED 6 + 150Ω 6) + 빵판 NPN·1kΩ → `C,LED,0/50/100` 확인 — 승하
+- [ ] 시연 장면 8 문장 "조금 더 밝았으면 좋겠어"로 바꾸기 — 찬희
 - [ ] 시연 네트워크 확인: 모바일 데이터 끈 폰 핫스팟이 유지되는지 (7장) — 찬희
 
 ---
@@ -109,16 +126,17 @@
 ## 3. 젯슨 빌릴 때 몰아서 (9장)
 
 - [x] 젯슨 점검·설치 스크립트 `jetson/jetson_check.sh` · `jetson_setup.sh` (승하, **실제 젯슨에서는 아직**)
-- [ ] 받는 날: check → (폰 핫스팟) setup → jetson_kit 해시 확인 → 다시 로그인 → check (`CUBE_MQTT_PASS=… bash jetson/jetson_check.sh`로 MQTT 로그인까지)
+- [x] 인터넷 없을 때 파이썬 패키지: `bash jetson/install_wheels.sh` (12/7, 오프라인 설치 해석까지 맥에서 확인)
+- [ ] 받는 날: 시계 → check → setup(인터넷 없으면 오프라인으로 wheels, mosquitto·docker pull만 핫스팟) → jetson_kit 해시 확인 → 다시 로그인 → check (`CUBE_MQTT_PASS=… bash jetson/jetson_check.sh`로 MQTT 로그인까지)
 - [ ] 받는 날: 도커로 시연 LLM 서버 띄우기 (`jetson/README.md` '시연 LLM 서버') → `python hub/main.py --check`
 - [x] ~~선우: jetson_kit에 `SHA256SUMS` 넣기~~ → `make_kit.py`가 이미 만듦 (PR #12 선우 리뷰)
 
-- [ ] 젯슨 블루투스 BLE 지원 확인 (`bluetoothctl`)
+- [x] ~~젯슨 블루투스 BLE 지원 확인~~ → LED 램프로 바꿔서 필요 없음, 점검에서도 뺌 (12/7)
 - [ ] TensorRT 엔진 빌드, FP32(TF32 끔) / FP16 / INT8 × 배치 1·8·32·128 지연시간·정확도
 - [ ] LLM 튜닝 전후 재채점 (모델 2개 × 3조건 = 6회), 토큰/초
 - [ ] LLM + 동작 모델 동시 실행 메모리
 - [ ] 전력 (대기 / 동작 모델만 / LLM 추론 중)
-- [ ] 전체 루프 응답 시간 (동작 → 무드등 반응), BLE 전송 지연 (핫스팟 켬/끔)
+- [ ] 전체 루프 응답 시간 (동작 → 무드등 반응) — 목요일 로그를 `python hub/report_logs.py hub/logs/<파일> --tegra <tegrastats 로그>`로 정리 (BLE 지연은 LED 램프로 바꿔서 없음)
 - [ ] 젯슨 로컬 Mosquitto + 시연 네트워크 + 인터넷 차단 상태 동작
 - [ ] (마이크 결합 시) 젯슨에서 IMU+소리 데이터 수집
 
@@ -128,6 +146,7 @@
 
 - [ ] 성능 측정 정리 — 혼동행렬, 정밀도별 표, 튜닝 전후 표, 퓨전 효과, 오작동 비교 3조건 (9장)
 - [ ] 보고서 PDF (권장 목차 15개 절)
+- [ ] 매핑표(10장) 효과 열 ☐ 채우기 — 젯슨 측정 숫자로. Roofline 행은 한계값을 채웠고(`orin_peaks.json`, 12/8) 그림 `roofline.png`만 남음
 - [ ] 발표자료 (AI 도구 활용 슬라이드, 역할·기여도 슬라이드 포함)
 - [ ] 백업 시연 영상 1분
 - [x] README 채우기 (12/6 — 모델 파일 경로·TensorRT 명령·JetPack 버전·기여도는 TBD)
