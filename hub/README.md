@@ -35,10 +35,13 @@ python hub/main.py --gestures keys                         # 실물 Arduino + �
 python hub/report_logs.py hub/logs/20261210-*.jsonl --tegra tegrastats_loop.log --md report_1210.md --json report_1210.json
 ```
 
-허브 로그(+ tegrastats)를 보고서용 표로 바꾼다. 전체 루프 응답 시간(입력 종류별 중앙값·p90), 동작 → 무드등 ACK(인식 대기·LLM·장치로 나눔), LLM 단계별 서버 시간, 동작 인식 `infer_ms`, 장치 ACK, 전력·메모리(대기 / 허브 실행 중 / LLM 추론 중), 함수 호출 로그 예시(R1·R2 증빙)까지 나온다.
-- 전력 구간을 나누려면 **tegrastats를 허브보다 먼저 켜고 허브를 끈 뒤에 끈다** (앞뒤가 '대기'). 젯슨 시간대는 자동으로 맞춤(`--tz-offset 9`로 고정 가능)
-- 측정 때는 `skip`(시계 앞당기기)을 쓰지 않는다 — 시각이 어긋남
-- 로그 필드: `gesture`의 `got - t` = 인식 대기, `call`의 `at_ms` = 입력부터 그 장치 ACK까지, `turn`의 `loop_ms`·`llm_ms`·`steps`
+허브 로그(+ tegrastats)를 보고서용 표로 바꾼다. 전체 루프 응답 시간(입력 종류별 중앙값·p90), 동작 → 무드등 ACK(턴마다 인식 대기·LLM 등·조명 ACK로 나눔), LLM 단계별 서버 시간·토큰/초, 동작 인식 `infer_ms`, 장치 ACK, 전력·메모리(허브 꺼짐 / 허브 켜짐·LLM 쉼 / LLM 추론 중), 함수 호출 로그 예시(R1·R2 증빙)까지 나온다.
+- 허브 구간은 파일마다 `start`(모델 로드 전)~`stop` 기록으로 나눈다 → 그날 아침 `--check` 파일이 같이 들어가도 구간이 안 섞임. 젯슨 시간대도 `start`의 `utc_offset`을 씀(옛 로그만 추정, `--tz-offset 9`로 고정 가능)
+- 'LLM 추론 중'은 그 1초가 통째로 턴의 `llm_ms` 구간 안에 든 tegrastats 샘플만 센다 (턴이 1~2초라 샘플이 적음). **보고서의 LLM 전력은 `eval_fc`로 요청을 연달아 보내는 구간에서 따로 재고**, 이 표는 참고로
+- 시간 표는 실패 없는 턴·성공한 호출만 (뺀 개수는 이유별로 따로 찍음)
+- 측정 때는 `skip`(시계 앞당기기)을 쓰지 않는다. 썼으면 경고가 나오고 전력 구간은 실제 시각(`wall`)으로 나눔
+- 로그 필드: `start`(`launch`·`utc_offset`)·`stop`, `gesture`의 `got - t` = 인식 대기, `call`의 `at_ms` = 입력부터 그 장치 ACK까지(`set_mode`는 조명 ACK 직후 `light_at_ms`·`light_ms`도), `turn`의 `loop_ms`·`llm_ms`·`t_in`·`steps`(`predicted_n`·`predicted_ms`가 있으면 토큰/초)
+- 윈도우 PowerShell에서도 `"hub/logs/20261210-*.jsonl"`처럼 따옴표로 주면 스크립트가 펼침
 
 ## 팀원 모듈과 맞춘 모양 (선우 문서 0절)
 

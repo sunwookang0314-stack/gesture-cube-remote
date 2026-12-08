@@ -121,7 +121,10 @@ class Hub:
         return time.time() + self.skew
 
     def log(self, kind, **kw):                # P9: 입력·context·호출·ACK·지연 전부 JSONL
-        self.logf.write(json.dumps({"t": round(self.clock(), 3), "kind": kind, **kw}, ensure_ascii=False) + "\n")
+        rec = {"t": round(self.clock(), 3), "kind": kind}
+        if self.skew:                         # skip으로 시계를 앞당겼으면 실제 시각도 (tegrastats와 맞출 때 씀)
+            rec["wall"] = round(time.time(), 3)
+        self.logf.write(json.dumps({**rec, **kw}, ensure_ascii=False) + "\n")
         self.logf.flush()
 
     def put(self, prio, item):
@@ -332,6 +335,7 @@ class Hub:
         """선우 run_turn이 함수마다 부름. 장치를 움직이고 ACK 확인 → 성공 None, 실패 이유 (도구 결과는 run_turn이 만듦)."""
         t0 = time.perf_counter()
         err = None
+        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 서보·발행 시간과 나눠 보려고
         try:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
@@ -345,6 +349,8 @@ class Hub:
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
                 lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
+                light_mark = (round((time.perf_counter() - t0) * 1000, 1),
+                              round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None)
                 if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
                     self.applied["light"] = self.live["light"] = p["light"]
                 serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
@@ -371,7 +377,8 @@ class Hub:
         echo(f"   {'✓' if not err else '✗'} {name}{json.dumps(args, ensure_ascii=False) if args else '()'}"
              f"  {ms}ms" + (f"  ({err})" if err else ""))
         at_ms = round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None   # 입력(동작 감지·명령)부터 이 장치 ACK까지
-        self.log("call", name=name, args=args, error=err, ms=ms, at_ms=at_ms)
+        extra = {"light_ms": light_mark[0], "light_at_ms": light_mark[1]} if light_mark else {}
+        self.log("call", name=name, args=args, error=err, ms=ms, at_ms=at_ms, **extra)
         return err
 
     # ---------- 시간으로 생기는 일 ----------
@@ -529,6 +536,7 @@ def load(modname, attr=None):
 
 
 def main():
+    t_launch = time.time()                   # 모델 로드 전 — 측정 정리(report_logs)가 허브 구간 시작으로 씀
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "hub" / "config.json"))
     ap.add_argument("--fake", action="store_true", help="전부 가짜 (부품·모델 없이)")
@@ -597,6 +605,7 @@ def main():
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
+    hub.log("start", launch=round(t_launch, 3), utc_offset=time.localtime().tm_gmtoff / 3600, check=a.check)
     link.start(hub.on_imu)
     try:
         if mqtt_real:
@@ -622,6 +631,7 @@ def main():
         if a.check:
             sys.exit(130)
     finally:
+        hub.log("stop")                      # 허브 구간 끝 (report_logs가 tegrastats를 나눌 때)
         if mqtt_real:
             mqtt.stop()
         link.close()

@@ -6,7 +6,8 @@
 입력
   - 허브 로그 (hub/logs/<시각>.jsonl, P9): 동작·명령·턴·장치 호출. 파일 여러 개·폴더 가능
   - tegrastats 로그 (선택): `tegrastats --interval 1000 > ~/tegrastats_loop.log`
-    줄마다 앞에 날짜·시각이 찍힘 (JetPack 5 이상). 젯슨 시간대는 허브 로그와 겹치는 쪽으로 자동으로 맞춤 (--tz-offset으로 고정 가능)
+    줄마다 앞에 날짜·시각이 찍힘 (JetPack 5 이상). 젯슨 시간대는 허브 start 기록의 utc_offset을 씀
+    (옛 로그라 없으면 허브 로그와 겹치는 쪽으로 추정, --tz-offset으로 고정 가능)
 
 나오는 것 (9장 체크리스트 순서)
   - 전체 루프 응답 시간: 입력(동작 감지·폰 명령) → 보고까지 loop_ms, 입력 종류별
@@ -14,10 +15,13 @@
   - LLM: 턴 시간, 단계(서버 요청)별 서버 시간, 단계 수, 프롬프트 토큰
   - 동작 인식: 동작별 개수·conf, 추론 시간 infer_ms
   - 장치 호출 ACK: 함수별 ms·실패
-  - 전력·메모리 (tegrastats): 대기 / 허브 실행 중(LLM 쉼) / LLM 추론 중 — VDD_IN, RAM, GPU, CPU
+  - 전력·메모리 (tegrastats): 허브 꺼짐 / 허브 켜짐·LLM 쉼 / LLM 추론 중 — VDD_IN, RAM, GPU, CPU
+    허브 구간 = 파일마다 start(모델 로드 전)~stop 기록. 'LLM 추론 중' = 그 1초가 통째로 llm_ms 구간 안에 든 샘플만
+시간 표는 실패가 없는 턴·성공한 호출만 쓴다 (ACK 타임아웃 1초가 섞이면 p90이 튐). 뺀 개수는 이유별로 따로 찍음.
   - 함수 호출 로그 예시 (R1·R2 증빙): 입력 → 호출 → 보고
 """
 import argparse
+import glob
 import json
 import re
 import statistics
@@ -31,9 +35,10 @@ LIGHT_CALLS = {"set_light", "change_light", "set_mode"}
 # ---------------- 읽기 ----------------
 def read_hub(paths):
     files = []
-    for p in paths:
-        p = Path(p)
-        files += sorted(p.glob("*.jsonl")) if p.is_dir() else [p]
+    for arg in paths:
+        for p in sorted(glob.glob(arg)) or [arg]:        # 윈도우 PowerShell은 *.jsonl을 안 펼쳐서 여기서
+            p = Path(p)
+            files += sorted(p.glob("*.jsonl")) if p.is_dir() else [p]
     recs = []
     for f in files:
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
@@ -81,7 +86,8 @@ def stats(xs):
     xs = sorted(x for x in xs if isinstance(x, (int, float)))
     if not xs:
         return None
-    return {"n": len(xs), "median": statistics.median(xs), "p90": xs[min(len(xs) - 1, int(round(0.9 * (len(xs) - 1))))],
+    p90 = statistics.quantiles(xs, n=10, method="inclusive")[8] if len(xs) >= 2 else xs[0]   # 보간 (적은 개수에서 p90 = 최대가 안 되게)
+    return {"n": len(xs), "median": statistics.median(xs), "p90": p90,
             "mean": statistics.fmean(xs), "min": xs[0], "max": xs[-1]}
 
 
@@ -94,6 +100,23 @@ def input_kind(turn):
     if ctx.get("gesture"):
         return "동작"
     return "기타"
+
+
+def wall(r):
+    """실제 시각. skip(시계 앞당기기)을 쓴 기록은 t가 밀려 있어서 wall을 따로 남김."""
+    return r.get("wall", r.get("t"))
+
+
+def turn_problem(t):
+    """시간 표에서 뺄 이유 (없으면 None): 장치 호출 실패 · LLM 요청 실패 · 검증에서 막힌 호출."""
+    if any(c.get("error") for c in t["_calls"]):
+        return "장치 호출 실패"
+    steps = t.get("steps") or []
+    if any(s.get("error") for s in steps) or str(t.get("say", "")).startswith("(판단 실패"):
+        return "LLM 요청 실패"
+    if any(s.get("rejected") for s in steps):
+        return "막힌 호출(rejected)"
+    return None
 
 
 def analyze(recs):
@@ -112,42 +135,56 @@ def analyze(recs):
         elif k == "error" or (k in ("dial_fail",)):
             errors.append(r)
     out = {"turns": len(turns), "gestures": len(gestures), "calls": len(calls)}
-
-    # 전체 루프
-    loop = {}
+    ok_turns, excluded = [], {}
     for t in turns:
+        why = turn_problem(t)
+        if why:
+            excluded[why] = excluded.get(why, 0) + 1
+        else:
+            ok_turns.append(t)
+    out["excluded_turns"] = excluded
+
+    # 전체 루프 (실패 없는 턴만)
+    loop = {}
+    for t in ok_turns:
         loop.setdefault(input_kind(t), []).append(t.get("loop_ms"))
     out["loop_ms"] = {k: stats(v) for k, v in sorted(loop.items())}
-    out["llm_ms"] = {k: stats([t.get("llm_ms") for t in turns if input_kind(t) == k]) for k in sorted(loop)}
+    out["llm_ms"] = {k: stats([t.get("llm_ms") for t in ok_turns if input_kind(t) == k]) for k in sorted(loop)}
 
-    # 동작 → 무드등 ACK
-    wait = [round((g["got"] - g["t"]) * 1000) for g in gestures if isinstance(g.get("got"), (int, float)) and isinstance(g.get("t"), (int, float))]
-    light_at, light_ack = [], []
-    for t in turns:
-        if input_kind(t) != "동작":
+    # 동작 → 무드등 ACK: 턴마다 짝지어서 (gesture t == turn t_in) 인식 대기 · 조명 ACK · 나머지
+    by_t = {round(g["t"], 3): g for g in gestures if isinstance(g.get("t"), (int, float))}
+    at, wait, ack, rest = [], [], [], []
+    for t in ok_turns:
+        if input_kind(t) != "동작" or not isinstance(t.get("t_in"), (int, float)):
             continue
-        for c in t["_calls"]:
-            if c.get("name") in LIGHT_CALLS and not c.get("error") and c.get("at_ms") is not None:
-                light_at.append(c["at_ms"])
-                light_ack.append(c.get("ms"))
-                break
-    out["gesture_to_light"] = {"at_ms": stats(light_at), "recog_wait_ms": stats(wait), "light_call_ms": stats(light_ack)}
+        g = by_t.get(round(t["t_in"], 3))
+        c = next((c for c in t["_calls"] if c.get("name") in LIGHT_CALLS and not c.get("error")), None)
+        if not g or not isinstance(g.get("got"), (int, float)) or not c:
+            continue
+        a = c.get("light_at_ms", c.get("at_ms"))            # set_mode는 조명 ACK 직후 시각 (서보·발행 빼고)
+        m = c.get("light_ms", c.get("ms"))
+        if a is None or m is None:
+            continue
+        w = (g["got"] - g["t"]) * 1000
+        at.append(a)
+        wait.append(w)
+        ack.append(m)
+        rest.append(a - w - m)
+    out["gesture_to_light"] = {"turns": len(at), "at_ms": stats(at), "recog_wait_ms": stats(wait),
+                               "rest_ms": stats(rest), "light_call_ms": stats(ack)}
 
-    # LLM 단계
-    steps = [s for t in turns for s in (t.get("steps") or [])]
-    tps = []
-    for s in steps:
-        if s.get("predicted_per_second"):
-            tps.append(s["predicted_per_second"])
-        elif s.get("predicted_n") and s.get("predicted_ms"):
-            tps.append(s["predicted_n"] / s["predicted_ms"] * 1000)
+    # LLM 단계 (실패 없는 턴만). 토큰/초는 Σ생성 토큰 / Σ생성 ms (짧은 단계 값이 튀지 않게 토큰 가중)
+    steps = [s for t in ok_turns for s in (t.get("steps") or [])]
+    pn = [(s["predicted_n"], s["predicted_ms"]) for s in steps if s.get("predicted_n") and s.get("predicted_ms")]
+    all_steps = [s for t in turns for s in (t.get("steps") or [])]
     out["llm_steps"] = {"server_ms": stats([s.get("server_ms") for s in steps]),
-                        "steps_per_turn": stats([len(t.get("steps") or []) for t in turns if t.get("steps")]),
+                        "steps_per_turn": stats([len(t.get("steps") or []) for t in ok_turns if t.get("steps")]),
                         "prompt_tokens": stats([s.get("prompt_tokens") for s in steps]),
-                        "tokens_per_sec": stats(tps),
-                        "request_errors": sum(1 for s in steps if s.get("error")),
-                        "rejected": sum(1 for s in steps if s.get("rejected")),
-                        "guard": sum(1 for s in steps if s.get("guard"))}
+                        "tokens_per_sec": (sum(n for n, _ in pn) / sum(m for _, m in pn) * 1000) if pn else None,
+                        "tokens_steps": len(pn),
+                        "request_errors": sum(1 for s in all_steps if s.get("error")),
+                        "rejected": sum(1 for s in all_steps if s.get("rejected")),
+                        "guard": sum(1 for s in all_steps if s.get("guard"))}
 
     # 동작 인식
     per = {}
@@ -156,44 +193,81 @@ def analyze(recs):
     out["gesture"] = {name: {"n": len(v), "conf_mean": statistics.fmean(x.get("conf") or 0 for x in v)} for name, v in sorted(per.items(), key=lambda x: str(x[0]))}
     out["infer_ms"] = stats([g.get("infer_ms") for g in gestures])
 
-    # 장치 호출
+    # 장치 호출 (시간은 성공한 호출만, 실패는 개수로)
     by = {}
     for c in calls:
         by.setdefault(c.get("name"), []).append(c)
-    out["call_ms"] = {n: {**(stats([c.get("ms") for c in v]) or {"n": 0}), "fail": sum(1 for c in v if c.get("error"))} for n, v in sorted(by.items())}
+    out["call_ms"] = {n: {**(stats([c.get("ms") for c in v if not c.get("error")]) or {"n": 0}), "fail": sum(1 for c in v if c.get("error"))}
+                      for n, v in sorted(by.items())}
     out["errors"] = [{"t": e.get("t"), "where": e.get("where") or e.get("kind"), "error": str(e.get("error"))[-160:]} for e in errors]
+    out["skew_used"] = any("wall" in r for r in recs)
     return out, turns
+
+
+def sessions(recs):
+    """파일마다 허브 구간 [start(모델 로드 전), stop]. 기록이 없으면(옛 로그) 그 파일의 처음~끝. 실제 시각(wall) 기준."""
+    by = {}
+    for r in recs:
+        by.setdefault(r["_file"], []).append(r)
+    out = []
+    for name, rs in by.items():
+        ts = [wall(r) for r in rs if isinstance(wall(r), (int, float))]
+        if not ts:
+            continue
+        st = next((r for r in rs if r.get("kind") == "start"), None)
+        sp = next((r for r in rs if r.get("kind") == "stop"), None)
+        out.append({"file": name, "lo": st.get("launch", wall(st)) if st else min(ts), "hi": wall(sp) if sp else max(ts),
+                    "marked": bool(st and sp), "check": bool(st and st.get("check")),
+                    "utc_offset": st.get("utc_offset") if st else None})
+    return sorted(out, key=lambda x: x["lo"])
 
 
 def tegra_phases(rows, recs, turns, tz_offset):
     ts_rows = [r for r in rows if r["naive"]]
-    hub_t = [r["t"] for r in recs if isinstance(r.get("t"), (int, float)) and r.get("kind") != "gesture"]
-    res = {"samples": len(rows), "with_time": len(ts_rows), "tz_offset": None, "phases": {}}
+    ses = sessions(recs)
+    res = {"samples": len(rows), "with_time": len(ts_rows), "tz_offset": None, "tz_source": None, "phases": {},
+           "sessions": [{k: v for k, v in x.items()} for x in ses], "warnings": []}
     if not rows:
         return res
     res["all"] = summarize_tegra(rows)
-    if not ts_rows or not hub_t:
+    if not ts_rows or not ses:
         return res
-    lo, hi = min(hub_t), max(hub_t)
 
     def epoch(r, off):
         return r["naive"].replace(tzinfo=timezone(timedelta(hours=off))).timestamp()
-    if tz_offset is None:                         # 허브 로그와 가장 많이 겹치는 시간대
-        tz_offset = max(range(-12, 15), key=lambda o: sum(1 for r in ts_rows if lo - 600 <= epoch(r, o) <= hi + 600))
+    offs = {x["utc_offset"] for x in ses if x["utc_offset"] is not None}
+    if tz_offset is not None:
+        res["tz_source"] = "--tz-offset"
+    elif len(offs) == 1:                          # 허브가 같은 젯슨 시계로 남긴 값 (tegrastats와 같음)
+        tz_offset, res["tz_source"] = offs.pop(), "허브 start 기록"
+    else:                                         # 옛 로그: 허브 구간과 가장 많이 겹치는 시간대
+        def score(o):
+            return sum(1 for r in ts_rows if any(x["lo"] <= epoch(r, o) <= x["hi"] for x in ses))
+        sc = {o: score(o) for o in range(-12, 15)}
+        best = max(sc.values())
+        tops = [o for o, v in sc.items() if v == best]
+        tz_offset, res["tz_source"] = (9 if 9 in tops else tops[0]), "추정"
+        if len(tops) > 1 or best == 0:
+            res["warnings"].append(f"시간대 추정이 확실하지 않음 (후보 {tops}) → --tz-offset 9 처럼 직접 주기")
     res["tz_offset"] = tz_offset
-    llm = [(t["t"] - (t.get("llm_ms") or 0) / 1000, t["t"]) for t in turns if t.get("llm_ms")]
-    ph = {"대기 (허브 실행 전)": [], "허브 실행 중 · LLM 쉼 (동작 모델만)": [], "LLM 추론 중": [], "허브 끝난 뒤": []}
+    llm = [(wall(t) - t["llm_ms"] / 1000, wall(t)) for t in turns if t.get("llm_ms") and isinstance(wall(t), (int, float))]
+    ph = {"허브 꺼짐": [], "허브 켜짐 · LLM 쉼": [], "LLM 추론 중": []}
+    hit = set()
     for r in ts_rows:
-        e = epoch(r, tz_offset)
-        if e < lo:
-            ph["대기 (허브 실행 전)"].append(r)
-        elif e > hi:
-            ph["허브 끝난 뒤"].append(r)
-        elif any(a - 0.5 <= e <= b + 0.5 for a, b in llm):   # tegrastats는 1초 평균이라 앞뒤 0.5초 여유
+        e = epoch(r, tz_offset)                   # tegrastats 시각은 초 단위로 잘림 → 이 샘플은 [e, e+1)
+        if not any(x["lo"] <= e < x["hi"] for x in ses):
+            ph["허브 꺼짐"].append(r)
+            continue
+        inside = [i for i, (a, b) in enumerate(llm) if a <= e and e + 1 <= b]   # 그 1초가 통째로 LLM 구간 안
+        if inside:
             ph["LLM 추론 중"].append(r)
+            hit.update(inside)
+        elif any(a - 1 < e < b for a, b in llm):  # 일부만 겹침 → 어느 쪽에도 안 넣음
+            continue
         else:
-            ph["허브 실행 중 · LLM 쉼 (동작 모델만)"].append(r)
+            ph["허브 켜짐 · LLM 쉼"].append(r)
     res["phases"] = {k: summarize_tegra(v) for k, v in ph.items() if v}
+    res["llm_turns"], res["llm_turns_hit"] = len(llm), len(hit)
     return res
 
 
@@ -230,34 +304,49 @@ def call_text(c):
 def markdown(files, out, turns, tegra, examples):
     L = [f"# 측정 정리 — {', '.join(f.name for f in files)}", ""]
     L += [f"턴 {out['turns']}개 · 동작 감지 {out['gestures']}개 · 장치 호출 {out['calls']}개 · 오류 {len(out['errors'])}개", ""]
-    L += ["## 전체 루프 응답 시간 (입력 → 보고, ms)", "", "동작은 감지한 샘플 시각부터 잼 (창이 다 찰 때까지 기다리는 시간 포함).", "", HEAD]
+    if out["excluded_turns"]:
+        L += ["시간 표에서 뺀 턴: " + " · ".join(f"{k} {v}개" for k, v in out["excluded_turns"].items()), ""]
+    if out["skew_used"]:
+        L += ["⚠ `skip`(시계 앞당기기)을 쓴 기록이 있음 — 전력 구간은 실제 시각(wall)으로 나눴지만, 측정용이면 skip 없이 다시 돌리기", ""]
+    L += ["## 전체 루프 응답 시간 (입력 → 보고, ms)", "",
+          "동작은 감지한 샘플 시각부터 잼 (창이 다 찰 때까지 기다리는 시간 포함). 폰 명령은 run_turn 직전부터 (MQTT 수신·큐 대기 빠짐).", "", HEAD]
     L += [srow(k, s) for k, s in out["loop_ms"].items()]
     L += ["", "### 그중 LLM (run_turn 전체, ms)", "", HEAD] + [srow(k, s) for k, s in out["llm_ms"].items()]
     g = out["gesture_to_light"]
-    L += ["", "## 동작 → 무드등 반응 (ms)", "", HEAD,
+    L += ["", f"## 동작 → 무드등 반응 (ms, 조명을 켠 동작 턴 {g['turns']}개를 턴마다 나눔)", "", HEAD,
           srow("동작 감지 → 조명 ACK", g["at_ms"]),
-          srow("└ 인식 대기 (창 채우기 + 추론)", g["recog_wait_ms"]),
+          srow("└ 인식 대기 (got − t)", g["recog_wait_ms"]),
+          srow("└ LLM 판단 등 (나머지)", g["rest_ms"]),
           srow("└ 조명 명령 ACK (C,LED)", g["light_call_ms"], 1),
-          "", "나머지(대략 LLM 판단 시간)는 위 둘을 뺀 값."]
+          "", "인식 대기의 대부분은 잰 값이 아니라 `realtime.py`가 샘플 수로 거꾸로 계산한 창 길이(설계값)다 → 보고서엔 '창 (설계) + 추론 infer_ms'로.",
+          "`set_mode`는 조명 ACK 직후 시각(`light_at_ms`)을 써서 서보·폰 발행 시간은 안 들어간다."]
     s = out["llm_steps"]
     L += ["", "## LLM 단계 (서버 요청 한 번 = 단계)", "", HEAD,
           srow("서버 시간 (prompt + predicted, ms)", s["server_ms"], 1),
           srow("턴당 단계 수", s["steps_per_turn"]),
           srow("프롬프트 토큰", s["prompt_tokens"]),
-          srow("토큰/초 (생성)", s["tokens_per_sec"], 1),
-          "", f"요청 실패 {s['request_errors']} · 검증에서 막힌 호출 {s['rejected']} · 보험(CUBE_GUARD)이 고친 단계 {s['guard']}"]
+          "", f"토큰/초 (생성, Σ토큰 ÷ Σ생성 ms, 단계 {s['tokens_steps']}개): **{f(s['tokens_per_sec'], 1)}**",
+          "", f"요청 실패 {s['request_errors']} · 막힌 호출(`rejected` — 검증·실패 뒤 호출·반복 호출 차단 포함) {s['rejected']} · 보험(CUBE_GUARD)이 고친 단계 {s['guard']}"]
     if not s["tokens_per_sec"]:
-        L += ["", "토큰/초는 단계 기록에 생성 토큰 수가 없어서 비어 있음 → `llm/eval_fc.py` 채점 결과나 llama-server 로그에서."]
+        L += ["", "토큰/초는 단계 기록에 `predicted_n`·`predicted_ms`가 없어서 비어 있음 (llm/agent.py가 남기기 전 로그) → `llm/eval_fc.py` 채점 결과에서."]
     L += ["", "## 동작 인식", "", "| 동작 | 개수 | 평균 conf |", "|---|---:|---:|"]
     L += [f"| {k} | {v['n']} | {v['conf_mean']:.2f} |" for k, v in out["gesture"].items()]
     L += ["", HEAD, srow("추론 시간 infer_ms", out["infer_ms"], 2)]
-    L += ["", "## 장치 호출 ACK (ms)", "", "| 함수 | 개수 | 중앙값 | p90 | 최소 | 최대 | 실패 |", "|---|---:|---:|---:|---:|---:|---:|"]
+    L += ["", "## 장치 호출 ACK (ms, 성공한 호출만)", "", "| 함수 | 개수 | 중앙값 | p90 | 최소 | 최대 | 실패 |", "|---|---:|---:|---:|---:|---:|---:|"]
     for n, c in out["call_ms"].items():
         L.append(f"{srow(n, c if c.get('n') else None, 1)} {c['fail']} |")
     if tegra and tegra["samples"]:
         L += ["", "## 전력 · 메모리 (tegrastats)", ""]
         if tegra["tz_offset"] is not None:
-            L += [f"젯슨 시각을 UTC{tegra['tz_offset']:+d}로 보고 허브 로그와 맞춤. LLM 추론 중 = 턴마다 보고 직전 llm_ms 구간.", ""]
+            ses = tegra["sessions"]
+            L += [f"젯슨 시각을 UTC{tegra['tz_offset']:+g}로 봄 ({tegra['tz_source']}). 허브 구간 {len(ses)}개"
+                  + (f" (그중 --check {sum(1 for x in ses if x['check'])}개)" if any(x['check'] for x in ses) else "")
+                  + ("" if all(x["marked"] for x in ses) else " — start/stop 기록이 없는 옛 로그는 처음~끝 기록으로") + ".",
+                  f"LLM 추론 중 = 그 1초가 통째로 턴의 llm_ms 구간 안에 든 샘플만 (LLM 턴 {tegra['llm_turns']}개 중 {tegra['llm_turns_hit']}개에 샘플 있음). "
+                  "일부만 겹친 샘플은 어느 구간에도 안 넣음.",
+                  "허브 꺼짐 = llama-server가 모델을 올린 채 쉬는 상태 + 그 사이 다른 작업(TRT 빌드·채점)도 섞일 수 있음. "
+                  "보고서의 LLM 전력은 `eval_fc`로 요청을 연달아 보내는 구간에서 따로 재고, 이 표는 참고로.", ""]
+            L += [f"⚠ {w}" for w in tegra["warnings"]] + ([""] if tegra["warnings"] else [])
         elif not tegra["with_time"]:
             L += ["tegrastats 줄에 시각이 없어서 구간을 못 나눔 → 전체만.", ""]
         L += ["| 구간 | 샘플 | VDD_IN 평균 (W) | VDD_IN 최대 (W) | RAM 최대 (MB) | GPU 평균 (%) | CPU 평균 (%) |", "|---|---:|---:|---:|---:|---:|---:|"]
