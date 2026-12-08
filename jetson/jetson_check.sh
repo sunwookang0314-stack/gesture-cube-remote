@@ -6,7 +6,7 @@
 #   bash jetson/jetson_check.sh --keys          # FAIL·WARN 키만 (jetson_setup.sh가 씀)
 #   CUBE_MQTT_PASS=<비밀번호> bash jetson/jetson_check.sh   # MQTT 아이디·비밀번호로 실제 접속까지 확인
 #
-# FAIL이 있으면 → 폰 핫스팟(데이터 켬)에 붙이고 bash jetson/jetson_setup.sh
+# FAIL이 있으면 → bash jetson/jetson_setup.sh (인터넷 없으면 할 수 있는 것만 하고, 파이썬은 jetson/wheels에서 깖)
 # 끝나는 코드 = FAIL 개수. 맥·일반 리눅스에서 돌리면 젯슨 항목이 FAIL로 찍히는 게 정상.
 set -u
 
@@ -99,43 +99,24 @@ if [ -r /proc/meminfo ]; then
   say INFO mem "RAM ${mt}GB · 스왑 ${sw}GB"
 fi
 yr=$(date +%Y)
-if [ "$yr" -ge 2026 ]; then
-  say OK time "$(date '+%F %T %Z') — 실제 시각과 다르면 setup이 맞춤 (낮/밤 판단에 들어감)"
+web=$(curl -sI -m 4 http://www.google.com 2>/dev/null | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | head -1)
+web_s=$( [ -n "$web" ] && python3 -c 'import sys, email.utils; print(int(email.utils.parsedate_to_datetime(sys.argv[1]).timestamp()))' "$web" 2>/dev/null )
+if [ "$yr" -lt 2026 ]; then
+  say FAIL time "$(date '+%F %T') — 시계가 밀림 (젯슨은 부팅 때마다), 낮/밤 판단이 틀어짐 → setup이 맞춤"
+elif [ -n "$web_s" ]; then
+  d=$(( $(date +%s) - web_s )); d=${d#-}
+  if [ "$d" -le 120 ]; then say OK time "$(date '+%F %T %Z') — 인터넷 시각과 ${d}초 차이"
+  else say FAIL time "$(date '+%F %T %Z') — 인터넷 시각과 ${d}초 차이 (낮/밤 판단·로그 시각이 틀어짐) → setup이 맞춤"; fi
 else
-  say FAIL time "$(date '+%F %T') — 시계가 밀림 (젯슨은 부팅 때마다), 낮/밤 판단이 틀어짐"
+  say WARN time "$(date '+%F %T %Z') — 인터넷이 없어 비교 못 함. 폰 시계와 같은지 눈으로 (다르면 sudo date -s 'YYYY-MM-DD HH:MM:SS')"
 fi
 if tmo 4 ping -c 1 8.8.8.8 >/dev/null 2>&1; then
   say INFO net "인터넷 됨 — 설치는 가능, 시연 때는 끊어야 함 (8장 1번)"
 else
-  say INFO net "인터넷 없음 — 설치하려면 폰 핫스팟(모바일 데이터 켬)에 연결"
+  say INFO net "인터넷 없음 — 파이썬은 bash jetson/install_wheels.sh, 시계는 sudo date -s 'YYYY-MM-DD HH:MM:SS'"
 fi
 
-# ---------------- 블루투스 (무드등) ----------------
-section "블루투스 · MQTT · 장치"
-if have bluetoothctl; then
-  n=$(tmo 5 bluetoothctl list 2>/dev/null | grep -c Controller)
-  if [ "$n" -ge 1 ]; then
-    if tmo 5 bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
-      say OK ble "블루투스 컨트롤러 켜짐"
-      if py 'import bleak'; then
-        found=$(tmo 12 python3 - <<'EOF' 2>/dev/null
-import asyncio
-from bleak import BleakScanner
-print(len(asyncio.run(BleakScanner.discover(timeout=5))))
-EOF
-)
-        if [ "${found:-0}" -ge 1 ]; then say OK ble_scan "BLE 기기 ${found}개 보임 (bleak)"; else say WARN ble_scan "BLE 스캔에서 기기 0개 — 무드등 켜고 다시"; fi
-      fi
-    else
-      say FAIL ble "블루투스 컨트롤러가 꺼져 있음"
-    fi
-  else
-    say FAIL ble "블루투스 컨트롤러 없음 → USB 블루투스 동글 필요 (2.7)"
-  fi
-else
-  say FAIL ble "bluetoothctl 없음 (bluez)"
-fi
-
+section "MQTT · 파이썬 · 장치"
 # ---------------- MQTT (7장) ----------------
 # 실제로 읽히는 파일만 본다: mosquitto.conf + conf.d/*.conf (.bak 등은 mosquitto가 안 읽음), 주석 줄 제외
 MQ_DIR="${CUBE_MQ_DIR:-/etc/mosquitto}"   # 시험할 때만 바꿈
@@ -186,11 +167,15 @@ else
 fi
 
 # ---------------- 파이썬 패키지 ----------------
-for spec in numpy:numpy serial:pyserial jinja2:jinja2 requests:requests bleak:bleak paho.mqtt:paho-mqtt; do
+for spec in numpy:numpy serial:pyserial jinja2:jinja2 requests:requests paho.mqtt:paho-mqtt; do
   mod=${spec%%:*}; pkg=${spec#*:}
   if py "import $mod"; then
     ver=$(py "import importlib.metadata as m; print(m.version('$pkg'))")
-    say OK "pip:$pkg" "${ver:-있음}"
+    if [ "$pkg" = paho-mqtt ] && ! py 'import paho.mqtt.client as m; m.CallbackAPIVersion'; then
+      say FAIL "pip:$pkg" "${ver:-?} — 허브는 2.x 필요 (CallbackAPIVersion 없음)"
+    else
+      say OK "pip:$pkg" "${ver:-있음}"
+    fi
   else
     say FAIL "pip:$pkg" "python3에서 import $mod 실패"
   fi
@@ -205,8 +190,14 @@ else
 fi
 ports=$(ls /dev/ttyACM* /dev/ttyUSB* 2>/dev/null)
 if [ -n "$ports" ]; then
-  p=$(echo "$ports" | head -1)
-  if [ -r "$p" ] && [ -w "$p" ]; then say OK arduino "$p 읽기·쓰기 가능"; else say FAIL arduino "$p 권한 없음 (dialout 그룹 → 다시 로그인)"; fi
+  for p in $ports; do      # 나노(센서) + UNO(액추에이터)면 두 개
+    if [ -r "$p" ] && [ -w "$p" ]; then say OK arduino "$p 읽기·쓰기 가능"; else say FAIL arduino "$p 권한 없음 (dialout 그룹 → 다시 로그인)"; fi
+  done
+  ids=$(ls /dev/serial/by-id/ 2>/dev/null)
+  if [ -n "$ids" ]; then
+    for id in $ids; do say INFO serial_id "/dev/serial/by-id/$id"; done
+    [ "$MODE" = print ] && echo "       ↑ hub/config.json serial_port(UNO)·imu_port(나노)에 이 경로를 적기 (ttyACM 번호는 꽂는 순서마다 바뀜)"
+  fi
 else
   say WARN arduino "Arduino 안 꽂힘 (/dev/ttyACM*)"
 fi
@@ -267,6 +258,6 @@ if [ -n "$ENG" ]; then say OK engine "동작 엔진 $ENG (허브가 이걸 씀)"
 
 if [ "$MODE" = print ]; then
   printf '\nFAIL %d개 · WARN %d개' "$NF" "$NW"
-  if [ "$NF" -gt 0 ]; then printf ' → 폰 핫스팟(데이터 켬)에 붙이고 bash jetson/jetson_setup.sh\n'; else printf ' → 준비 끝\n'; fi
+  if [ "$NF" -gt 0 ]; then printf ' → bash jetson/jetson_setup.sh (인터넷 없어도 됨)\n'; else printf ' → 준비 끝\n'; fi
 fi
 exit "$NF"
