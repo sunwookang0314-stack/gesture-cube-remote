@@ -11,7 +11,9 @@ CUBE_MQTT_PASS=<비밀번호> bash jetson/jetson_check.sh   # MQTT 로그인 접
 
 ## 인터넷 없이 파이썬 패키지 깔기
 
-젯슨에 인터넷이 안 되면(교내 Wi-Fi 로그인, 핫스팟 실패) `jetson_setup.sh`가 알아서 오프라인으로 돌면서 레포에 들어 있는 `jetson/wheels/`로 깐다. 따로 깔 때는 아래처럼. 레포를 `scp -r iot_final hansungai@192.168.55.1:~/`로 복사하면 같이 가므로 노트북이 맥이든 윈도우든 따로 챙길 것은 없다.
+젯슨에 인터넷이 안 되면(교내 Wi-Fi 로그인, 핫스팟 실패) `jetson_setup.sh`가 알아서 오프라인으로 돌면서 레포에 들어 있는 `jetson/wheels/`로 깐다. 따로 깔 때는 아래처럼. 레포를 `scp -r iot_final hansungai@192.168.55.1:~/`로 복사하면 같이 간다.
+
+> **윈도우 노트북에서 보낼 때**: Git for Windows는 기본으로 줄 끝을 CRLF로 바꿔서, 그대로 보내면 `.sh`가 첫 줄에서 `$'\r': command not found`로 죽는다. 레포의 `.gitattributes`(`*.sh text eol=lf`)가 이걸 막지만 **그 전에 받은 사본은 그대로**다. 젯슨에서 이 한 줄이면 고쳐진다: `sed -i 's/\r$//' ~/iot_final/jetson/*.sh`
 
 ```bash
 cd ~/iot_final

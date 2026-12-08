@@ -62,9 +62,13 @@ else
 fi
 
 if [ "$OFFLINE" = 0 ]; then
-  curl -s -m 8 -o /dev/null https://pypi.org/simple/; rc=$?
+  curl -sI -m 8 -o /dev/null https://pypi.org/simple/pip/; rc=$?   # 머리글만 (pypi.org/simple/ 자체는 50MB 목록이라 핫스팟이면 8초 안에 못 받음)
   case "$rc" in
     0) ;;
+    28)
+      echo "인터넷이 느림 (8초 안에 pypi 응답 없음, curl 28) → 오프라인으로 진행"
+      note "net: 느림 — 핫스팟 신호를 확인하고 다시 실행하면 apt·docker pull까지 됨"
+      OFFLINE=1 ;;
     35|51|58|59|60|77|80|82|83|90|91)
       echo "HTTPS 인증서 확인 실패 (curl $rc) — 대개 시계가 틀려서임. 지금 젯슨 시각: $(date '+%F %T %Z')"
       echo "→ 오프라인으로 진행. 인터넷으로 설치하려면 sudo date -s 'YYYY-MM-DD HH:MM:SS' 로 맞춘 뒤 다시"
@@ -212,7 +216,9 @@ if [ "$DO_DOCKER_GROUP" = 1 ]; then
   note "docker_group: 다시 로그인해야 sudo 없이 docker가 됨 (급하면 newgrp docker)"
   DSUDO="sudo"                                     # 이번 실행에선 그룹이 아직 안 먹으니 sudo로 받음
 fi
-if [ "$DO_PULL" = 1 ] && [ "$OFFLINE" = 1 ]; then
+if [ "$DO_PULL" = 1 ] && [ "$OFFLINE" = 1 ] && [ "$DO_DOCKER_GROUP" = 1 ]; then
+  note "llama_img: docker 권한이 없어서 이미지가 있는지 아직 모름 — 다시 로그인 뒤 check (없으면 핫스팟으로 docker pull)"
+elif [ "$DO_PULL" = 1 ] && [ "$OFFLINE" = 1 ]; then
   note "llama_img: 이미지가 없는데 인터넷이 없음 — 핫스팟으로 docker pull (몇 GB)"
 elif [ "$DO_PULL" = 1 ]; then
   echo "llama.cpp 이미지 받기 (몇 GB, 핫스팟 데이터 주의)"

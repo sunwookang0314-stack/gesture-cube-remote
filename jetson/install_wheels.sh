@@ -9,15 +9,21 @@ DIR="$(cd "$(dirname "$0")" && pwd)/wheels"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 
 PKGS=""
-for spec in serial:pyserial paho.mqtt.client:paho-mqtt requests:requests jinja2:jinja2 numpy:numpy; do
-  mod=${spec%%:*}; pkg=${spec#*:}
-  if python3 -c "import $mod" 2>/dev/null; then
+# 확인할 것|깔 것. paho는 2.x만 (허브 mqtt_link가 CallbackAPIVersion을 씀 — 공용 계정에 1.x가 있으면 import는 돼도 허브가 죽음)
+while IFS='|' read -r test pkg; do
+  if python3 -c "$test" 2>/dev/null; then
     echo "있음  $pkg"
   else
     echo "없음  $pkg → 설치"
     PKGS="$PKGS $pkg"
   fi
-done
+done <<'LIST'
+import serial|pyserial
+import paho.mqtt.client as m; m.CallbackAPIVersion|paho-mqtt>=2
+import requests|requests
+import jinja2|jinja2
+import numpy|numpy
+LIST
 [ -z "$PKGS" ] && { echo "전부 있음"; exit 0; }
 
 if python3 -m pip --version >/dev/null 2>&1; then
@@ -42,4 +48,4 @@ for w in sorted(src.glob("*.whl")):
     print("풀었음", w.name)
 PY
 fi
-python3 -c "import serial, numpy, requests, jinja2, paho.mqtt.client; print('import 확인 OK')"
+python3 -c "import serial, numpy, requests, jinja2, paho.mqtt.client as m; m.CallbackAPIVersion; print('import 확인 OK')"

@@ -165,7 +165,11 @@ for spec in numpy:numpy serial:pyserial jinja2:jinja2 requests:requests paho.mqt
   mod=${spec%%:*}; pkg=${spec#*:}
   if py "import $mod"; then
     ver=$(py "import importlib.metadata as m; print(m.version('$pkg'))")
-    say OK "pip:$pkg" "${ver:-있음}"
+    if [ "$pkg" = paho-mqtt ] && ! py 'import paho.mqtt.client as m; m.CallbackAPIVersion'; then
+      say FAIL "pip:$pkg" "${ver:-?} — 허브는 2.x 필요 (CallbackAPIVersion 없음)"
+    else
+      say OK "pip:$pkg" "${ver:-있음}"
+    fi
   else
     say FAIL "pip:$pkg" "python3에서 import $mod 실패"
   fi

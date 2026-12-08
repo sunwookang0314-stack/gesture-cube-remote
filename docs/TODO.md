@@ -32,6 +32,7 @@
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
 | 12/7 | 승하 | 젯슨 인터넷 없을 때용 파이썬 패키지 `jetson/wheels/`(aarch64·py3.10, jinja2 포함) + `install_wheels.sh` — 레포 scp하면 같이 감 | `jetson/` |
 | 12/7 | 승하 | 젯슨 점검·설치를 선우 일정표에 맞춤: 블루투스 검사 빼기, 인터넷 없으면 멈추지 않고 오프라인 모드(파이썬은 wheels), Arduino 포트 전부·`/dev/serial/by-id` 이름 출력(`imu_port`용) | `jetson/` |
+| 12/8 | 승하 | PR #22 선우 리뷰 반영: `.gitattributes`(`*.sh` LF — 윈도우에서 보내도 안 죽게) + 이미 받은 사본용 `sed` 한 줄, 인터넷 확인을 머리글만(50MB 목록 → 작은 주소, 느림 따로 안내), paho는 2.x만 OK·설치, docker 권한 없을 때 안내 | `jetson/` |
 
 ## 0. 역할 분담
 
@@ -111,7 +112,7 @@
 
 - [x] 젯슨 점검·설치 스크립트 `jetson/jetson_check.sh` · `jetson_setup.sh` (승하, **실제 젯슨에서는 아직**)
 - [x] 인터넷 없을 때 파이썬 패키지: `bash jetson/install_wheels.sh` (12/7, 오프라인 설치 해석까지 맥에서 확인)
-- [ ] 받는 날: check → (폰 핫스팟) setup → jetson_kit 해시 확인 → 다시 로그인 → check (`CUBE_MQTT_PASS=… bash jetson/jetson_check.sh`로 MQTT 로그인까지)
+- [ ] 받는 날: 시계 → check → setup(인터넷 없으면 오프라인으로 wheels, mosquitto·docker pull만 핫스팟) → jetson_kit 해시 확인 → 다시 로그인 → check (`CUBE_MQTT_PASS=… bash jetson/jetson_check.sh`로 MQTT 로그인까지)
 - [ ] 받는 날: 도커로 시연 LLM 서버 띄우기 (`jetson/README.md` '시연 LLM 서버') → `python hub/main.py --check`
 - [x] ~~선우: jetson_kit에 `SHA256SUMS` 넣기~~ → `make_kit.py`가 이미 만듦 (PR #12 선우 리뷰)
 
