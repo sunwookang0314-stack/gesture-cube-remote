@@ -66,7 +66,8 @@
 - [x] 자동 분할 코드 `gesture/segment.py` — 1.5초(150샘플) 창, 쿨다운·pause/resume, 클래스별 잡힘률 표 (가짜 데이터로 검증, **실데이터 전**) (3.3)
 - [x] 1D CNN 학습 → ONNX 변환 `gesture/train_cnn.py` — opset 17·동적 배치, INT8 보정 묶음, FLOPs (가짜 데이터로 검증, **실데이터 전**) (3.6)
 - [x] ~~실시간 인식 `gesture/realtime.py`~~ → PR #16 (선우, 승인). B는 승하가 이어받음
-- [ ] 팀이 정할 것: 큐브 안 보드 구성 A/B(Nano 33 BLE 하나 / Nano + UNO), 스피커 살릴지, Whisper 할지 (PR #17·#18)
+- [x] 큐브 안 보드 구성 → **B** (Nano = IMU·수집 버튼, UNO = 빵판 전부, 허브 `imu_port`, 12/7 · PR #21). 배선은 `docs/wiring.html` Nano 줄
+- [ ] 팀이 정할 것: 스피커 살릴지, Whisper 할지 (PR #17)
 - [ ] TensorRT 변환·INT8 보정 스크립트 Colab GPU에서 미리 확인 (3.6)
 - [ ] Roofline 준비: 모델 FLOPs·메모리 이동량, Orin Nano 연산 성능·대역폭 값 (3.6)
 
