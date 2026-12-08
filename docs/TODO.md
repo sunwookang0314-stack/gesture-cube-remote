@@ -30,6 +30,7 @@
 | 12/7 | 승하 | 팀원 PR 리뷰: #14 승인(hub에 agent 붙여 가짜 서버로 확인), #15 승인 + main 충돌 해결해 올림, #16 승인(테스트 60/60, hub에 붙여 합성 녹화로 확인), #18 의견(Serial1로 스피커, BMI270 ODR), #17 수정 요청(무드등 예산·v4 숫자) | PR #14~#18 |
 | 12/7 | 승하 | hub 후속(#14·#16 리뷰에서 맡은 것): 동작 모델이 없으면 키보드로, LLM 요청 실패도 실패 음성, 턴 로그에 agent `steps` | `hub/` |
 | 12/7 | 승하 | 배선도에 빵판 배치도(Fritzing 느낌, 실물 구멍 위치 그대로) + '어디에 꽂나' 표 | `docs/wiring.html` |
+| 12/8 | 승하 | `gesture/orin_peaks.json` 채움 (B 파트 이어받음): MAXN_SUPER 대역폭 102 GB/s · FP16 17 TFLOPS · INT8 33 TOPS(Dense)는 NVIDIA 공식 표 2곳, FP32 2,089 GFLOPS는 계산값 — 12/7 측정 지연으로 그림까지 확인 | `gesture/` |
 
 ## 0. 역할 분담
 
@@ -64,7 +65,7 @@
 - [x] ~~실시간 인식 `gesture/realtime.py`~~ → PR #16 (선우, 승인). B는 승하가 이어받음
 - [ ] 팀이 정할 것: 큐브 안 보드 구성 A/B(Nano 33 BLE 하나 / Nano + UNO), 스피커 살릴지, Whisper 할지 (PR #17·#18)
 - [ ] TensorRT 변환·INT8 보정 스크립트 Colab GPU에서 미리 확인 (3.6)
-- [ ] Roofline 준비: 모델 FLOPs·메모리 이동량, Orin Nano 연산 성능·대역폭 값 (3.6)
+- [x] Roofline 준비: 모델 FLOPs·메모리 이동량(`roofline.py`), Orin Nano 연산 성능·대역폭 값(`orin_peaks.json`, MAXN_SUPER 공식 값 + FP32 계산값, 12/8) (3.6)
 
 ### C. 하드웨어·통합 — 담당: 승하
 - [ ] Arduino 배선: 스위치 D6 → **D2 먼저**, 그다음 LED(백업) D7 → D6 (2.5)

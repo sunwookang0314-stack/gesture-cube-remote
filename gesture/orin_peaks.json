@@ -1,7 +1,17 @@
 {
- "_설명": "찬희가 채움. Orin Nano 공식 값을 젯슨 측정 때 쓴 전력 모드(nvpmodel -q 결과) 기준으로. 단위: GB/s, GFLOPS(초당 10억 번). 출처 링크 필수",
- "power_mode": null,
- "bandwidth_GBps": null,
- "peak_GFLOPS": {"fp32": null, "fp16": null, "int8": null},
- "sources": []
+ "_설명": "Orin Nano 8GB(Super 개발자 키트) 한계값. 젯슨 측정 때 전력 모드(nvpmodel -q, llm/results/jetson_env.txt) = MAXN_SUPER 기준. 단위: GB/s, GFLOPS(초당 10억 번). TensorRT 엔진은 희소(sparse) 커널을 안 쓰므로 공식 표의 Dense 값을 씀",
+ "power_mode": "MAXN_SUPER",
+ "bandwidth_GBps": 102,
+ "peak_GFLOPS": {"fp32": 2089, "fp16": 17000, "int8": 33000},
+ "_값_근거": {
+  "bandwidth_GBps": "공식 표 'DRAM BW 102 GB/s' (Super 모드, 출처 1·2). 원래 모드는 68 GB/s",
+  "int8": "공식 표 '67/33 INT8 TOPs (S/D)' 중 Dense 33 TOPS (출처 1·2)",
+  "fp16": "공식 표 '17 FP16 TFLOPs' (출처 1·2). 희소/조밀 표기는 없음 — INT8 Dense 33의 절반이라 Dense로 봄",
+  "fp32": "공식 값 없음 → 계산값: CUDA 코어 1024개 × 2(FMA = 곱하기+더하기) × GPU 최대 1.02GHz = 2,089 GFLOPS (코어 수·클럭은 출처 1·2). 텐서 코어 안 씀(TF32 끔, 문서 3.6)"
+ },
+ "sources": [
+  "https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules (Table 2, Orin Nano 8GB (Super))",
+  "https://developer.nvidia.com/blog/nvidia-jetson-orin-nano-developer-kit-gets-a-super-boost/ (Table 1, Super 개발자 키트)"
+ ],
+ "참고": "같은 보드 실측 GEMM은 FP16 약 13.1 TFLOPS(CUTLASS 조정 뒤 공식 값의 77%) 보고가 있음 — https://forums.developer.nvidia.com/t/performance-discrepancy-tensorrt-achieves-10-tflops-vs-17-tflops-spec-on-orin-nano-super-mode/359635"
 }

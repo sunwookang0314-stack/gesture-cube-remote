@@ -119,7 +119,7 @@ python roofline.py trt_inputs/model.onnx --bench trt_results/results.json --peak
 
 - `trt_run.py`는 TensorRT 엔진 실행기. `realtime.py`에 `.engine` 경로를 주면 이걸로 돈다
 - 엔진은 만든 GPU·TensorRT 버전에서만 돈다 → 젯슨 숫자는 젯슨에서 만든 엔진으로만 잰다
-- `orin_peaks.json`은 찬희가 채운다 (전력 모드별 공식 값, 출처 링크)
+- `orin_peaks.json`: Orin Nano Super **MAXN_SUPER** 기준 — 대역폭 102 GB/s, FP16 17 TFLOPS, INT8 33 TOPS(Dense)는 NVIDIA 공식 표, FP32 2,089 GFLOPS는 CUDA 코어 1024 × 2 × 1.02GHz 계산값. 출처·근거는 파일 안. 다른 전력 모드로 재면 값을 바꿔야 함
 
 ## 9. 부품 없이 흐름 확인 (`synth.py`, `phone.py`, `tests/`)
 
