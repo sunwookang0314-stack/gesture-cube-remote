@@ -7,8 +7,12 @@
 대상: tap / double_tap / idle 창 가운데 소리가 같이 녹음된 것 (collect.py --audio, collect_all.py는 이 셋을 알아서 녹음).
 창과 train/test 나누기는 dataset.py가 만든 npz 그대로 → 세 조건이 같은 창·같은 나누기·같은 시드로 돌고 소리 숫자만 다르다.
 소리 특징 (창 1.5초 구간을 10ms 조각으로 나눠 조각마다 RMS를 dB로):
-  최댓값      = 가장 큰 조각 − 그 파일 전체 조각의 중앙값 (주변 소음보다 몇 dB 튀었나)
+  최댓값      = 가장 큰 조각 − 그 파일 조각의 하위 10% 값 (주변 소음보다 몇 dB 튀었나)
+                소음 기준을 중앙값으로 잡으면 안 된다: 빠르게 반복해 찍은 파일은 조각 절반이 두드림·키 잔향이라 중앙값이 동작마다
+                달라지고(12/9: tap 22~28, double_tap 34~36, idle 15~18 dB. 하위 10%는 셋 다 11~15), 파일 하나가 동작 하나라 정답이 샌다.
   둘째 봉우리 = 최댓값 자리에서 0.1초 넘게 떨어진 조각 중 가장 큰 것 − 최댓값 (한 번 두드리면 크게 음수, 두 번이면 0 근처)
+누름 시작·끝 시각(csv sw 열이 바뀐 때. 다 모은 뒤 꼬리 2초의 누름도 여기엔 남는다)의 앞 0.02초 ~ 뒤 0.2초는 소음 수준으로 덮고 잰다: --key의 스페이스·엔터(또는 스위치) 소리가
+두드리는 소리만큼 크게 녹음돼서(12/9 내장 마이크: 누른 직후 +29 dB, 0.2초 뒤 +4 dB), 안 덮으면 idle도 tap처럼 보인다.
 둘 다 '창 안 어딘가'만 보므로 소리와 IMU 시각이 수십 ms 어긋나도 안 바뀐다 (3.2: 시각 차이 특징은 젯슨 수집 전엔 안 씀).
 모델은 train.py의 1D CNN(학습 설정도 같음)이고, 소리 숫자를 입력 채널로 더한다 (창 150샘플 내내 같은 값):
   IMU만(= train.Net 그대로) / IMU+소리(최댓값) / IMU+소리(최댓값·둘째 봉우리)
@@ -30,6 +34,7 @@ from train import ROT24, Net, balanced, confusion, rotate
 B2 = ["tap", "double_tap", "idle"]
 FRAME = 0.01                # 초. 소리 조각 길이
 APART = 10                  # 조각. 둘째 봉우리는 최댓값에서 이만큼(0.1초) 넘게 떨어진 곳에서 찾음 (두 번 두드리기 간격은 0.12초 이상)
+KEY = (2, 20)               # 조각. 누름 시작·끝 시각의 앞 0.02초 ~ 뒤 0.2초 = 키(스위치) 누르는 소리
 VARIANTS = {"IMU만": [], "IMU+소리(최댓값)": [0], "IMU+소리(최댓값·둘째 봉우리)": [0, 1]}
 
 
@@ -54,8 +59,11 @@ def audio_features(raw_dir, src, start):
         if not a or a.get("t0_host") is None:
             continue
         db = frame_db(wav)
-        floor = np.median(db)
-        t = np.loadtxt(csv, delimiter=",", skiprows=1, usecols=0, ndmin=1)     # t_host: 마이크와 같은 PC 시계
+        floor = np.percentile(db, 10)
+        t, sw = np.loadtxt(csv, delimiter=",", skiprows=1, usecols=(0, 9), ndmin=2).T   # t_host: 마이크와 같은 PC 시계
+        for tk in t[np.flatnonzero(np.diff(sw)) + 1]:         # 키 소리 구간은 소음 수준으로
+            k = int((tk - a["t0_host"]) / FRAME)
+            db[max(k - KEY[0], 0):max(k + KEY[1], 0)] = floor
         for i in np.flatnonzero(src == f):
             lo = int((t[start[i]] - a["t0_host"]) / FRAME)
             hi = int((t[start[i] + WIN - 1] - a["t0_host"]) / FRAME) + 1
@@ -160,7 +168,7 @@ def main():
               + " ".join(f"{c} {v:.2f}" for c, v in recall.items()))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    json.dump({"classes": B2, "features": ["max_db (파일 소음 중앙값 대비)", "second_peak_db (최댓값 대비)"], "levels": levels,
+    json.dump({"classes": B2, "features": ["max_db (파일 소음 하위 10% 대비)", "second_peak_db (최댓값 대비)"], "levels": levels,
                "train_windows": int((sp == 0).sum()), "test_windows": n_te, "seeds": a.seeds, "epochs": a.epochs,
                "confusion": "행=정답, 열=예측, 시드 합", "results": res},
               open(out / "b2_audio.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
