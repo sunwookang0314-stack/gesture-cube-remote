@@ -22,7 +22,6 @@
   flipcube                                                큐브 위아래 뒤집기 (가짜 Arduino)
   skip 분                                                 시계를 앞으로 (타이머·자동 확인 시험)
   lamp off / lamp on                                      무드등 연결 끊기 흉내 (가짜 무드등)
-  servo off / servo on                                    서보 ACK 안 옴 흉내 (가짜 Arduino)
   wait 초 / state / quit
 """
 import argparse
@@ -342,17 +341,15 @@ class Hub:
         """선우 run_turn이 함수마다 부름. 장치를 움직이고 ACK 확인 → 성공 None, 실패 이유 (도구 결과는 run_turn이 만듦)."""
         t0 = time.perf_counter()
         err = None
-        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 서보·발행 시간과 나눠 보려고
+        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 발행 시간과 나눠 보려고
         try:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
                 err = self.light.set(new["light"])                  # 색은 그대로 (2.7)
                 if not err:
                     self.applied["light"] = new["light"]
-            elif name == "set_blind":
-                err = self.link.command("SERVO", self.cfg["servo_angle"][args["state"]])
-                if not err:
-                    self.applied["blind"] = args["state"]
+            elif name == "set_blind":                               # 서보는 뺐음(12/9): 블라인드는 상태만 바꾸는 가상 장치
+                self.applied["blind"] = args["state"]               # LLM 함수는 그대로 (학습 데이터에 있음) — 상태·폰·로그에만 남음
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
                 lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
@@ -360,10 +357,8 @@ class Hub:
                               round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None)
                 if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
                     self.applied["light"] = self.live["light"] = p["light"]
-                serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
-                if not serr:
-                    self.applied["blind"] = self.live["blind"] = p["blind"]
-                err = lerr or serr
+                self.applied["blind"] = self.live["blind"] = p["blind"]   # 가상 블라인드 (서보 없음)
+                err = lerr
                 if not err:
                     if m == "away":
                         self.timer_end = None
@@ -441,8 +436,6 @@ def reset_and_check(hub, llm_real, fallback=()):
         err = conn() if conn else None
         err = err or hub.light.set(0)
         row("무드등 연결·끄기", err is None, err or type(hub.light).__name__)
-    err = hub.link.command("SERVO", cfg["servo_angle"]["open"])
-    row("블라인드 열기 (SERVO ACK)", err is None, err or "")
     err = hub.link.command("BEEP", "off")
     row("부저 끄기 (BEEP ACK)", err is None, err or "")
     if cfg.get("voice", {}).get("enabled"):
@@ -515,8 +508,6 @@ def console(hub, lines, fake_serial, fake_light, script):
                 hub.skew += float(w[1]) * 60
             elif w[0] == "lamp" and fake_light:
                 fake_light.fail = w[1] == "off"
-            elif w[0] == "servo" and fake_serial:
-                (fake_serial.fail.add if w[1] == "off" else fake_serial.fail.discard)("SERVO")
             elif w[0] == "wait":
                 time.sleep(float(w[1]))
             elif w[0] == "state":
@@ -525,7 +516,7 @@ def console(hub, lines, fake_serial, fake_light, script):
             elif w[0] == "quit":
                 break
             else:
-                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube·servo는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
+                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
         except (IndexError, ValueError):
             echo(f"   ? 형식 오류: {line}")
         if script:
