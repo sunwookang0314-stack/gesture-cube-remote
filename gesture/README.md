@@ -30,7 +30,15 @@ python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐 �
 ```bash
 python collect.py --person seungha --label shake --face 1 --count 40
 python collect.py --person seungha --label tap --face 1 --count 40 --audio   # 두드리기는 마이크도 (3.5)
+python collect.py --person seungha --label shake --face 1 --count 40 --key   # 스위치 대신 키보드
+python collect_all.py --person seungha                                        # 한 사람 몫을 한 번에 (맥은 python3)
 ```
+
+- **스위치가 없으면 `--key`**: 스페이스바 = 시작, 엔터 = 끝 (윈도우·맥 공통, 수집기를 띄운 터미널 창에서). 터미널은 키를 떼는 순간을 못 읽어서 키를 둘로 나눴다 → 꾹 누르거나 같은 키를 두 번 눌러도 한 번으로 센다. `--key`면 보드 스위치(`B`줄)는 안 본다. 키 입력만 볼 때는 `python collect.py --keytest` (보드 없이 10초)
+- **한 사람 몫 `collect_all.py`**: 마이크 2초 시험 → `--check` → 6동작 × 윗면 2개(기본 1번과 반대쪽 6번) × 40번을 `--key`로 차례대로 돌린다. `tap`·`double_tap`·`idle`은 `--audio`가 알아서 붙는다
+  - 마이크 시험에서 소리가 0이면 멈추고 고치는 법을 알려 준다 (맥은 터미널에 마이크 권한이 없으면 에러 없이 0만 녹음된다)
+  - 실패한 동작은 끝에 다시 찍는 명령과 같이 나온다. 일부만 다시: `--labels tap idle --faces 1`, 마이크 없이: `--no-audio`
+  - 끝나면 `data/raw/<사람>` 폴더를 통째로 압축해서 넘긴다 (`.wav`가 git에 없어서 B2는 이 폴더가 있어야 돈다)
 
 - **스위치는 큐브에 붙이지 말고 다른 손으로 누른다** (빵판에 두거나 선을 빼서 손에 쥠). 큐브에 붙어 있으면 누르는 충격이 움직임 시작으로 잡혀서 창이 일찍 시작되고 동작 뒷부분이 잘린다
 - 동작: `shake` `flip` `tap` `double_tap` `rotate` `idle`
@@ -93,6 +101,20 @@ python train.py data/windows.npz --out out             # CPU로 충분 (합성 7
 - 결과 `out/`: `model.pt`, `model.onnx`(opset 17, 동적 배치, 출력 logits), `metrics.json`(균형 정확도, 동작별 재현율, `idle_false_trigger` = test idle 창을 conf 0.6 이상 동작으로 읽은 비율 = 시연 오작동, 혼동행렬, ONNX 배치 1·8·32·128 확인), `eval_sets.npz`
 - 합성 데이터로만 돌렸다. **실데이터 정확도는 아직 없다**
 
+### 소리 결합 실험 (`b2_audio.py`, 3.5 B2)
+
+```bash
+python b2_audio.py data/windows.npz data/raw --levels    # 소리 크기 표만 (몇 초). 첫 tap 파일을 찍자마자 마이크가 탭 소리를 잡는지 본다
+python b2_audio.py data/windows.npz data/raw --out out   # IMU만 vs IMU+소리 → out/b2_audio.json
+```
+
+- 대상: `tap`·`double_tap`·`idle` 창 가운데 `.wav`가 있는 것. 창과 train/test 나누기는 npz 그대로라 세 조건이 같은 창·같은 시드로 돈다
+- 소리 특징 2개 (창 1.5초를 10ms 조각으로 나눈 RMS, dB): **최댓값** = 가장 큰 조각 − 그 파일 소음 중앙값, **둘째 봉우리** = 최댓값에서 0.1초 넘게 떨어진 곳의 가장 큰 조각 − 최댓값 (한 번 두드리면 크게 음수, 두 번이면 0 근처). 소리와 IMU의 시각 차이는 안 쓴다 (3.2)
+- 조건: IMU만(= `train.Net` 그대로) / +최댓값 / +최댓값·둘째 봉우리. 소리 숫자는 입력 채널로 더한다. 학습 설정은 `train.py`와 같고 시드 5개의 test 정확도 평균 ± 표준편차를 찍는다
+- `test 창 하나 = ○%p`도 같이 나온다. 조건 사이 차이가 그보다 작으면 차이로 보지 않는다
+- `--levels`에서 tap 최댓값이 10 dB 안쪽이거나 idle과 비슷하면 마이크가 탭을 못 잡는 것 → 마이크를 큐브 가까이 두고 입력 장치를 확인한다. 그래도 안 되면 B2는 대체 실험으로 (9장)
+- 창 300개 안팎이면 노트북 CPU로 2분쯤
+
 ## 7. 시연 때 인식 (`realtime.py`)
 
 ```python
@@ -126,7 +148,8 @@ python roofline.py trt_inputs/model.onnx --bench trt_results/results.json --peak
 ```bash
 python synth.py --out raw_synth --people 3 --reps 20 --faces top bottom   # 합성 수집 파일. 정확도는 보고서에 안 씀
 python tests/test_1_synth.py && python tests/test_2_segment.py && python tests/test_3_dataset_train.py && python tests/test_4_realtime.py
+python tests/test_5_collect_key.py && python tests/test_6_b2_audio.py     # --key 수집(가짜 보드·가짜 키), B2(합성 IMU + 가짜 녹음)
 ```
 
-- 테스트는 순서대로 돌린다 (1이 만든 합성 데이터를 2·3·4가 씀). 결과는 `tests/out/`(git 제외), 파일마다 끝에 `n/n 통과`, 하나라도 틀리면 끝나는 코드 1. 넷 합쳐 약 45초
+- 테스트는 순서대로 돌린다 (1이 만든 합성 데이터를 2·3·4가 씀). 결과는 `tests/out/`(git 제외), 파일마다 끝에 `n/n 통과`, 하나라도 틀리면 끝나는 코드 1. 1~4 합쳐 약 45초, 5·6은 약 25초 (6은 1이 만든 합성 데이터를 씀)
 - `phone.py`: phyphox 내보내기 zip → 수집 CSV (스위치 없는 파일이라 `dataset.py --phone 폴더`로 읽음)
