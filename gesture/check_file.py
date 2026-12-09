@@ -77,7 +77,7 @@ def check(path):
             print(f"  누름마다 최댓값 중앙값: 가속도 {np.median(pa):.2f}g ({np.median(pa) / ACC_TH:.1f}배) · "
                   f"자이로 {np.median(pg):.0f}°/s ({np.median(pg) / GYR_TH:.1f}배) · 약한 누름 {int(weak.sum())}/{len(peaks)}")
             if weak.mean() > WEAK_WARN:
-                warn.append(f"약한 누름 {weak.mean():.0%} → 동작을 조금 더 크게 하거나 segment.py 기준값을 낮춘다")
+                warn.append(f"약한 누름 {weak.mean():.0%} → 동작을 조금 더 크게 (tap은 손에 들고 치기, README 3절) 하거나 segment.py 기준값을 낮춘다")
 
     for w in warn:
         print("  ! " + w)
