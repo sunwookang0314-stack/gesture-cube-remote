@@ -1151,7 +1151,7 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
  <text class="ts" x="121" y="160" text-anchor="middle">NPN 트랜지스터</text>
  <text class="ts" x="121" y="176" text-anchor="middle">2N2222 · S8050 · BC547</text>
 </svg>
-<p>LED마다 150Ω 하나씩 (흰 LED 약 3V → 한 줄 약 13mA, 6줄 약 75mA). UNO 핀 권장 20mA를 넘어서 D6은 1kΩ으로 베이스만 켜고(약 4mA), LED 전류는 5V → 트랜지스터 → GND로 흘러요. 저항·LED는 램프 안에 납땜하고 선 두 가닥(+, LED−)만 빵판으로 와요. 펌웨어는 그대로 <code>C,LED,0~100</code>.</p></div>
+<p>LED마다 150Ω 하나씩 (흰 LED 약 3V → 한 줄 약 13mA, 6줄 약 75mA). UNO 핀 권장 20mA를 넘어서 D6은 1kΩ으로 베이스만 켜고(약 4mA), LED 전류는 5V → 트랜지스터 → GND로 흘러요. 저항과 LED 6개는 <a href="lamp.html#mini-board">램프 안 170홀 미니 빵판</a>에 꽂고, +5V와 LED−를 메인 빵판에 연결해요. 펌웨어는 그대로 <code>C,LED,0~100</code>.</p></div>
 
 <div class="card"><h3>조도 CdS · A0</h3>
 <svg viewBox="0 0 320 130" role="img" aria-label="5V, CdS, 분기점 A0, 10킬로옴, GND 순서의 분압 회로">
@@ -1223,7 +1223,8 @@ text{fill:currentColor;font-family:Inter,'Noto Sans KR',sans-serif}
 <h2>준비물</h2>
 <div class="two">
 <table class="stack"><thead><tr><th>부품</th><th>개수</th><th>어디에</th></tr></thead><tbody>
-<tr><td>저항 150Ω</td><td>6</td><td>LED 램프 (LED마다 하나, 램프 안에 납땜)</td></tr>
+<tr><td>저항 150Ω</td><td>6</td><td>LED 램프 (미니 빵판에서 LED마다 하나)</td></tr>
+<tr><td>170홀 미니 빵판과 수–수 점퍼선</td><td>빵판 1개, 점퍼선 12개</td><td><a href="lamp.html#mini-board">램프 내부 배선</a></td></tr>
 <tr><td>LED (흰색 권장)</td><td>6</td><td>LED 램프</td></tr>
 <tr><td>저항 1kΩ</td><td>2</td><td>부저 베이스, 램프 베이스</td></tr>
 <tr><td>저항 10kΩ</td><td>1</td><td>조도 분압 (13주차 것)</td></tr>
