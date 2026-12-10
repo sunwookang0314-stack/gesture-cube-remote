@@ -43,7 +43,8 @@ from imu import CLASSES, FS  # noqa: E402
 from segment import COOLDOWN, Segmenter  # noqa: E402
 
 CONF_MIN = 0.6       # 이보다 낮으면 인식 안 된 것으로 본다 (P1, 문서 3.3). 메인 루프도 이 값을 import해서 쓴다
-DEFAULT_MODELS = [HERE / "trt_results" / "engines" / "fp16_b1.engine",   # 젯슨: bench_trt.py 결과 (jetson_kit/gesture에서 돌림)
+DEFAULT_MODELS = [HERE / "trt_results" / "engines" / "fp16_b1.engine",   # 젯슨: 레포 gesture 폴더에서 bench_trt.py를 돌렸을 때
+                  Path.home() / "jetson_kit" / "gesture" / "trt_results" / "engines" / "fp16_b1.engine",   # 젯슨: jetson_kit/gesture에서 돌렸을 때 (jetson/README)
                   HERE / "out" / "model.onnx"]                           # 노트북: gesture 폴더에서 train.py --out out
 
 
@@ -57,6 +58,7 @@ class GestureRecognizer:
             model_path = next((p for p in DEFAULT_MODELS if p.exists()), None)
             if model_path is None:
                 raise FileNotFoundError("동작 모델이 없다: " + " / ".join(map(str, DEFAULT_MODELS)))
+        self.model_path = Path(model_path)            # 허브 --check가 어떤 모델을 열었는지 보여 줌
         if str(model_path).endswith((".engine", ".plan")):
             from trt_run import TrtSession
             self.sess = TrtSession(model_path)

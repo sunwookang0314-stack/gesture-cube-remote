@@ -6,9 +6,9 @@
     MPU6050(GY-521)  SDA A4, SCL A5, VCC 5V, GND   (I2C 0x68, AD0 미연결)
     조도센서(CdS)     A0 (10kΩ 분압)
     스위치           D2 (INPUT_PULLUP, 누르면 LOW)   ※ 11주차 배선의 D6에서 옮김
-    LED(백업 조명)    D6 (PWM)                       ※ 평소 조명은 BLE 무드등 — 이 LED는 BLE가 안 될 때만
+    LED 램프          D6 (PWM) → 1kΩ → NPN 베이스, LED 6개(각 150Ω)는 컬렉터 쪽   ※ 무드등 = 이 램프 (C,LED,0~100)
     부저(능동)        D8 (트랜지스터 구동 권장)
-    서보(블라인드)     D9                             ※ Servo 라이브러리가 D9·D10 PWM을 막으므로 LED를 D10에 두지 않음
+    (서보는 뺐음 12/9 — 블라인드는 허브에서 상태만 바꾸는 가상 장치. D9 비어 있음, Servo 라이브러리도 필요 없음)
     음성 스피커       D5 → 1kΩ → 스피커 RX, 스피커 TX → D4, BUSY → D3   (DFRobot DFR1173, UART 9600)
                      ※ D4는 배선만 해 두고 읽지 않음 (SoftwareSerial 수신 인터럽트가 IMU 타이밍을 흔들지 않게)
 
@@ -23,7 +23,6 @@
       I,내용                   부팅·상태 정보 (2.6 표에 없는 추가 머리표, 사람이 보는 용도)
     PC → Arduino
       C,LED,0~100              백업 LED 밝기
-      C,SERVO,0~180            서보 각도 (블라인드 열기/닫기 각도는 Python 설정)
       C,BEEP,confirm|alert|off 부저 패턴
       C,VOICE,1~999|stop       음성 파일 재생(파일 번호) / 멈춤 → 스피커로 패킷을 다 보낸 뒤 A,VOICE (약 10ms, 재생 끝은 P,0으로 앎)
       C,VOL,0~30               스피커 음량 → 다 보낸 뒤 A,VOL
@@ -33,7 +32,6 @@
   delay() 금지: 모든 동작은 millis()/micros() 기반 비차단 (부저 패턴 중에도 IMU 100Hz 유지)
 */
 #include <Wire.h>
-#include <Servo.h>
 #include <SoftwareSerial.h>
 
 // ---------------- 핀·설정 ----------------
@@ -41,7 +39,6 @@ const uint8_t PIN_LIGHT = A0;
 const uint8_t PIN_SWITCH = 2;
 const uint8_t PIN_LED = 6;
 const uint8_t PIN_BUZZER = 8;
-const uint8_t PIN_SERVO = 9;
 const uint8_t PIN_VOICE_BUSY = 3;          // 스피커 BUSY: 재생 중 LOW
 const uint8_t PIN_VOICE_RX = 4;            // ← 스피커 TX (읽지 않음)
 const uint8_t PIN_VOICE_TX = 5;            // → 1kΩ → 스피커 RX
@@ -50,10 +47,8 @@ const uint8_t MPU_ADDR = 0x68;
 const uint32_t IMU_PERIOD_US = 10000;     // 100Hz
 const uint32_t LIGHT_PERIOD_MS = 200;     // 5Hz
 const uint32_t DEBOUNCE_MS = 20;
-const uint8_t SERVO_START_ANGLE = 90;     // 전원 켤 때 각도. 실제 열림/닫힘 각도는 리허설에서 맞춰 Python 설정에 둔다
 const uint32_t IMU_RETRY_MS = 1000;       // 센서가 빠졌을 때 다시 붙여 보는 간격
 
-Servo blind;
 SoftwareSerial voice(PIN_VOICE_RX, PIN_VOICE_TX);
 
 // ---------------- MPU6050 ----------------
@@ -102,9 +97,13 @@ bool mpuRead(int16_t v[6]) {
   return true;
 }
 
-void imuStart() {
+void imuStart(bool retry) {
   int who = mpuWhoAmI();
   imuOk = (who >= 0) && mpuInit();
+  if (retry && !imuOk) {            // 다시 붙여 보기 실패는 안 찍음 (센서 없는 보드에서 1초마다 줄이 쌓이지 않게). 빠진 순간은 E,IMU,READ_FAIL
+    if (Wire.getWireTimeoutFlag()) Wire.clearWireTimeoutFlag();
+    return;
+  }
   Serial.print(F("I,IMU,"));
   if (imuOk) {
     Serial.print(F("ok,who=0x"));
@@ -222,10 +221,6 @@ void handleCommand(char *line) {
     if (!parseInt(arg, 0, 100, v)) { reply(F("E,"), "LED", F("RANGE")); return; }
     analogWrite(PIN_LED, (int)(v * 255 / 100));
     reply(F("A,"), "LED");
-  } else if (strcmp(target, "SERVO") == 0) {
-    if (!parseInt(arg, 0, 180, v)) { reply(F("E,"), "SERVO", F("RANGE")); return; }
-    blind.write((int)v);
-    reply(F("A,"), "SERVO");
   } else if (strcmp(target, "BEEP") == 0) {
     if (arg && strcmp(arg, "confirm") == 0) beepStart(PAT_CONFIRM);
     else if (arg && strcmp(arg, "alert") == 0) beepStart(PAT_ALERT);
@@ -288,8 +283,6 @@ void setup() {
   pinMode(PIN_BUZZER, OUTPUT);
   analogWrite(PIN_LED, 0);
   digitalWrite(PIN_BUZZER, LOW);
-  blind.attach(PIN_SERVO);
-  blind.write(SERVO_START_ANGLE);
   pinMode(PIN_VOICE_BUSY, INPUT_PULLUP);
   voice.begin(9600);
   voice.stopListening();                // 수신 인터럽트 끔 — 보내기만 함
@@ -299,7 +292,7 @@ void setup() {
   Wire.setWireTimeout(3000, true);      // 3ms 안에 안 끝나면 버스 리셋 — 접촉 불량에 멈추지 않게 (2.5)
 
   Serial.println(F("I,BOOT,cube_arduino v2"));
-  imuStart();
+  imuStart(false);                  // 부팅 때는 ok든 not_found든 한 번 찍음 (허브가 이 줄로 부팅 끝을 앎)
   swStable = swLast = digitalRead(PIN_SWITCH);
   Serial.print(F("B,"));
   Serial.println(swStable == LOW ? 1 : 0);
@@ -336,7 +329,7 @@ void loop() {
       }
     } else if (millis() - lastImuRetry >= IMU_RETRY_MS) {
       lastImuRetry = millis();
-      imuStart();                         // 선이 다시 붙으면 자동 복구
+      imuStart(true);                     // 선이 다시 붙으면 자동 복구 (I,IMU,ok는 붙었을 때만 찍힘)
     }
   }
 

@@ -4,11 +4,10 @@
 
 ## 1. 펌웨어 올리기
 
-1. Arduino IDE → 라이브러리 매니저에서 **Servo** 설치 (Wire는 기본 포함)
-2. `firmware/cube_arduino/cube_arduino.ino` 열기 → 보드 **Arduino UNO** → 업로드
-3. 시리얼 모니터 115200으로 열면 `I,BOOT` → `I,IMU,ok,who=0x68` → `D,...` 줄이 쏟아지면 정상 (확인 후 모니터는 닫는다 — 열려 있으면 수집기가 포트를 못 씀)
+1. `firmware/cube_arduino/cube_arduino.ino` 열기 → 보드 **Arduino UNO** → 업로드
+2. 시리얼 모니터 115200으로 열면 `I,BOOT` → `I,IMU,ok,who=0x68` → `D,...` 줄이 쏟아지면 정상 (확인 후 모니터는 닫는다 — 열려 있으면 수집기가 포트를 못 씀)
 
-배선 (2.5): MPU6050 SDA→A4 · SCL→A5 · VCC→5V · GND, 조도 A0, 스위치 D2(다른 쪽은 GND), 백업 LED D6, 부저 D8, 서보 D9.
+배선 (2.5): MPU6050 SDA→A4 · SCL→A5 · VCC→5V · GND, 조도 A0, 스위치 D2(다른 쪽은 GND), LED 램프 D6, 부저 D8. (서보는 뺐음 12/9)
 ⚠️ 11주차 배선은 스위치가 D6이므로 **스위치를 D2로 먼저 옮긴 뒤** LED를 D6에 꽂는다.
 
 ## 2. 점검
@@ -16,7 +15,7 @@
 ```bash
 pip install -r requirements.txt
 python collect.py --check               # 포트는 자동으로 찾음. 안 되면 --port /dev/cu.usbmodemXXXX (Mac) / COM3 (Windows)
-python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐 → 서보 60°→90°
+python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐
 ```
 
 통과 기준: IMU 약 100Hz, **끊김 0, `E,IMU` 읽기 오류 0**, **가만히 두면 가속도 약 1.0g**(1g가 아니면 측정 범위나 배선 문제), PING 응답. 하나라도 어긋나면 `점검 실패: …`로 이유를 찍고 끝나는 코드 1.
@@ -25,24 +24,39 @@ python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐 �
 
 ## 3. 수집
 
-한 번 실행 = 한 사람 · 한 동작 · 한 윗면. **동작할 때 스위치를 누르고 있다가 끝나면 뗀다.**
+한 번 실행 = 한 사람 · 한 동작 · 한 윗면. **수집 스위치는 배선에서 뺐다(PR #33) → 키보드 `--key`로 찍는다: 큐브를 멈춘 채 스페이스 → 동작 → 끝나면 엔터.**
+큐브 Nano의 USB를 노트북에 바로 꽂고 찍는다.
 
 ```bash
-python collect.py --person seungha --label shake --face 1 --count 40
-python collect.py --person seungha --label tap --face 1 --count 40 --audio   # 두드리기는 마이크도 (3.5)
-python collect.py --person seungha --label shake --face 1 --count 40 --key   # 스위치 대신 키보드
-python collect_all.py --person seungha                                        # 한 사람 몫을 한 번에 (맥은 python3)
+python collect_all.py --person seungha                                        # 한 사람 몫을 한 번에 (맥은 python3) ← 보통 이것
+python collect.py --person seungha --label shake --face 1 --count 40 --key   # 한 동작·한 면만
+python collect.py --person seungha --label tap --face 1 --count 40 --key --audio   # 두드리기는 마이크도 (3.5)
 ```
 
-- **스위치가 없으면 `--key`**: 스페이스바 = 시작, 엔터 = 끝 (윈도우·맥 공통, 수집기를 띄운 터미널 창에서). 터미널은 키를 떼는 순간을 못 읽어서 키를 둘로 나눴다 → 꾹 누르거나 같은 키를 두 번 눌러도 한 번으로 센다. `--key`면 보드 스위치(`B`줄)는 안 본다. 키 입력만 볼 때는 `python collect.py --keytest` (보드 없이 10초)
+- **`--key`**: 스페이스바 = 시작, 엔터 = 끝 (윈도우·맥 공통, 수집기를 띄운 터미널 창에서). 터미널은 키를 떼는 순간을 못 읽어서 키를 둘로 나눴다 → 꾹 누르거나 같은 키를 두 번 눌러도 한 번으로 센다. `--key`면 보드 스위치(`B`줄)는 안 본다. 키 입력만 볼 때는 `python collect.py --keytest` (보드 없이 10초)
 - **한 사람 몫 `collect_all.py`**: 마이크 2초 시험 → `--check` → 6동작 × 윗면 2개(기본 1번과 반대쪽 6번) × 40번을 `--key`로 차례대로 돌린다. `tap`·`double_tap`·`idle`은 `--audio`가 알아서 붙는다
   - 마이크 시험에서 소리가 0이면 멈추고 고치는 법을 알려 준다 (맥은 터미널에 마이크 권한이 없으면 에러 없이 0만 녹음된다)
   - 실패한 동작은 끝에 다시 찍는 명령과 같이 나온다. 일부만 다시: `--labels tap idle --faces 1`, 마이크 없이: `--no-audio`
   - 끝나면 `data/raw/<사람>` 폴더를 통째로 압축해서 넘긴다 (`.wav`가 git에 없어서 B2는 이 폴더가 있어야 돈다)
+  - **파일마다 바로 점검** (`check_file.py`): 한 동작·한 면을 다 찍을 때마다 창 자르기 결과(5절과 같은 코드), 같은 값 줄 비율, 감지 기준값 여유를 찍는다. `다시 찍기`면 끝의 '다시 찍을 것' 목록에 들어간다. 따로 돌릴 때는 `python gesture/check_file.py <csv 여러 개>`
+- **보드 두 개가 꽂혀 있으면** (큐브 Nano + 빵판 UNO) 포트를 3초씩 열어 `D`줄이 오는 보드를 고른다 (UNO는 이때 재시작). 못 고르면 포트 목록을 찍고 멈추니 `--port`로 준다
 
-- **스위치는 큐브에 붙이지 말고 다른 손으로 누른다** (빵판에 두거나 선을 빼서 손에 쥠). 큐브에 붙어 있으면 누르는 충격이 움직임 시작으로 잡혀서 창이 일찍 시작되고 동작 뒷부분이 잘린다
+**처음 수집하는 날 (본 수집 전 10분)**
+1. `python gesture/collect.py --check` → 통과 (Nano면 `--port <Nano 포트>`)
+2. 연습 이름으로 짧게: `python gesture/collect_all.py --person test_<이름> --labels tap rotate idle --faces 1 --count 5`
+3. 파일마다 찍히는 점검 줄을 본다
+   - `같은 값 줄` 경고 → 센서 갱신 속도 문제 (Nano BMI270 기본 100Hz, PR #18 리뷰). 펌웨어를 고친 뒤 시작한다
+   - `잡음이 기준값 절반을 넘음` 또는 `약한 누름` 경고 → 본 수집을 멈추고 숫자를 공유해서 5절 기준값을 먼저 정한다
+   - `누름→첫 감지 중앙값`이 0~3샘플 → 스위치·키보드를 누르는 충격이 잡힘 (아래 '스위치는 큐브에 붙이지 말고')
+4. 다 괜찮으면 `data/raw/test_<이름>` 폴더를 지우고 (남기면 학습에 섞임) 본 수집
+
+찍는 법 (선우가 12/9에 찍으면서 정한 것, #34 — 세 사람이 같게 찍어야 데이터가 맞는다)
+- **큐브를 멈춘 상태에서 스페이스를 누르고, 그다음에 동작한다.** 스페이스보다 먼저 움직이면 `dataset.py`가 그 누름을 버린다. 키보드를 누르는 진동(0.02~0.04g)은 동작으로 안 잡힌다
+- **tap·double_tap은 큐브를 손에 들고 친다.** 책상에 놓고 치면 충격이 0.17~0.48g라 감지 기준 0.25g를 5번 중 2번만 넘었고, 손에 들면 0.82~1.22g로 다 넘었다. 시연 때도 손에 들고 친다
+- **flip은 반대쪽 면이 위로 오게 끝까지** 뒤집는다 (35~56°만 기울인 묶음은 뺐다)
 - 동작: `shake` `flip` `tap` `double_tap` `rotate` `idle`
-- `idle`: 누른 채로 집어 들기 · 내려놓기 · **책상에 툭 놓기**(두드리기와 제일 헷갈림) · 들고 걷기를 섞는다. 뒤집지는 않는다
+- `idle`: 스페이스와 엔터 사이에 집어 들기 · **손에서 고쳐 잡기** · 내려놓기 · **책상에 툭 놓기**(두드리기와 제일 헷갈림) · 들고 걷기를 섞는다. 뒤집지는 않는다. 손에 들고 치는 tap과 헷갈리지 않게 고쳐 잡기를 꼭 넣는다
+- 예전 배선의 스위치(`B`줄, D2)도 `--key` 없이 실행하면 그대로 읽는다. 그때는 스위치를 큐브에 붙이지 말고 다른 손으로 누른다
 - 윗면: 클래스마다 **두 면 이상**(가능하면 6면) — 큐브 면 번호 스티커 기준
 - **센서 위치**: IMU는 큐브 **한가운데에 면과 평행하게** 고정한다. 학습 때 윗면 방향을 늘리는 회전(축 부호 뒤집기, 3.2)이 이걸 전제로 함 — 중심에서 3cm 떨어지면 뒤집을 때 원심 가속도만 약 0.5g 어긋남
 - **면 번호 스티커**: 주사위처럼 **마주 보는 면의 합이 7**(1↔6, 2↔5, 3↔4)이 되게 붙인다 → 반대 면 수집이 안 헷갈림
@@ -63,7 +77,7 @@ python collect_all.py --person seungha                                        # 
 | `ms` | Arduino 시각(ms) — 끊김 확인용 |
 | `ax ay az gx gy gz` | 원시 int16 (가속도 4096 = 1g, 자이로 32.8 = 1°/s) |
 | `light` | 조도 0~1023 (5Hz 값을 이어 붙임) |
-| `sw` | 스위치 1/0 |
+| `sw` | 누름 1/0 (`--key`면 스페이스~엔터, 스위치면 스위치) |
 | `seg` | 몇 번째 누름인지 (누르고 있지 않으면 0) |
 | `label` | 누르고 있을 때만 동작 이름 |
 
@@ -77,15 +91,18 @@ python collect_all.py --person seungha                                        # 
 python dataset.py data/raw --out data/windows.npz      # 사람별 하위 폴더까지 읽음 (.json·.wav는 무시)
 ```
 
-- 파일마다 `누름 N / 창 M`과 버린 이유를 한 줄씩 찍는다. `← 동작이 버려짐, 다시 찍기`가 붙은 파일은 다시 찍는다
-- 같은 줄의 `누름→첫 감지 중앙값`이 0~3샘플이면 누르는 충격이 움직임으로 잡힌 것이다 (스위치가 큐브에 붙어 있음 → 3절)
+- 파일마다 `누름 N / 창 M`과 버린 이유를 한 줄씩 찍는다. `← 동작이 버려짐, 다시 찍기`가 붙은 파일은 다시 찍는다 (버린 게 누름의 10%를 넘을 때만 붙는다. 40번 중 1~4개는 그대로 둔다)
+- 같은 줄의 `누름→첫 감지 중앙값`이 0~3샘플이면 누르는 충격이 움직임으로 잡힌 것이다 (누르는 충격이 잡혔거나 움직이면서 눌렀음 → 3절 '찍는 법')
 - 감지: |‖a‖−1g| > 0.25g 또는 ‖자이로‖ > 60°/s (`segment.py`의 `ACC_TH`·`GYR_TH`). 문서 3.3은 가속도만 적었지만 rotate는 가속도 크기가 거의 안 변해서 자이로를 같이 본다
 - idle 아닌 동작: 누름마다 창 하나, 그 움직임이 시작하기 0.25초 전부터 1.5초(150샘플). 이웃 누름의 창끼리는 겹칠 수 있다 (1.5초보다 빨리 반복하면 창을 안 겹치게 할 때 동작 중간부터 잘리고 마지막 반복이 빠졌다)
 - 버리는 누름: 누름 안에 움직임 없음 / 누르기 0.25초 넘게 전에 움직임 시작 / 움직임 시작 앞 0.25초(double_tap은 0.4초) 안에 다른 움직임 / 창이 파일 끝을 넘음 / 창 안 샘플 간격이 15ms 넘음(센서 끊김)
 - idle: 누른 구간 안에서 잘린 창을 전부 쓰고, 창끼리는 안 겹친다
 - 나누기: 파일마다 누름을 시간 순으로 70/15/15 (train/val/test). val·test 창과 원시 샘플을 같이 쓰는 train 창은 뺀다(`split = -1`, 파일마다 경계에서 1개 안팎). 누름이 3번 이하인 파일은 전부 train으로 가고, val·test에 창이 0개인 사람·동작은 끝에 경고로 나온다
 - npz 칸: `X`[N,150,6] 원시 int16, `y`, `person`, `face`, `src`(파일), `start`(파일 안 시작 샘플), `group`(누름 번호), `split`(0/1/2/−1), `classes`
-- 기준값(0.25g, 60°/s, 0.25초)은 합성 데이터로만 맞췄다. 실제 첫 파일의 출력을 보고 바꾼다
+- 기준값(0.25g, 60°/s, 0.25초)은 합성 데이터로만 맞췄다. 실제 첫 파일의 `check_file.py` 숫자를 보고 바꾼다
+  - `조용한 1초 잡음`이 기준의 절반을 넘으면 그 기준을 올린다 (시연 때 가만히 있어도 창이 열림)
+  - `누름마다 최댓값`이 기준의 1.5배를 못 넘는 누름이 많으면 기준을 내린다. tap·double_tap은 가속도 배수, rotate는 자이로 배수를 본다
+  - 바꾸면 `segment.py`의 `ACC_TH`·`GYR_TH` 한 곳만 고친다 (수집 파일에서 창 자르기와 시연이 같은 값을 씀). 수집 파일은 원시값이라 다시 찍을 필요 없다
 
 ## 6. 학습 (`train.py`, 3.6)
 
@@ -119,7 +136,7 @@ python b2_audio.py data/windows.npz data/raw --out out   # IMU만 vs IMU+소리 
 
 ```python
 from realtime import GestureRecognizer, CONF_MIN      # CONF_MIN = 0.6
-rec = GestureRecognizer()      # 젯슨 trt_results/engines/fp16_b1.engine → 노트북 out/model.onnx 순서로 찾음
+rec = GestureRecognizer()      # gesture/trt_results/engines/fp16_b1.engine → ~/jetson_kit/gesture/trt_results/engines/fp16_b1.engine → out/model.onnx 순서로 찾음 (rec.model_path)
 ev = rec.push([ax, ay, az, gx, gy, gz])   # D줄 하나마다. 창이 차면 {"gesture", "conf", "t", "i", "infer_ms"}, 아니면 None
 ```
 

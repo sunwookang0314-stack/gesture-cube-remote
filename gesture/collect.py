@@ -6,7 +6,7 @@ Arduino(firmware/cube_arduino)가 보내는 100Hz IMU를 끊김 없이 파일에
 
     # 1) 하드웨어 점검 (IMU 100Hz, 중력 1g, 조도, 스위치, PING)
     python collect.py --check
-    python collect.py --check --actuators        # 부저·LED·서보도 한 번씩 움직여 봄
+    python collect.py --check --actuators        # 부저·LED도 한 번씩 움직여 봄
     python collect.py --check --sec 30 --shake   # 30초 세게 흔들면서 끊김만 확인 (선 접촉)
 
     # 2) 수집: 한 번 실행 = 한 사람 · 한 동작 · 한 윗면
@@ -55,10 +55,28 @@ def find_port():
                    for k in ("usbmodem", "usbserial", "arduino", "ch340", "wchusb"))]
     if len(good) == 1:
         return good[0].device
+    if len(good) > 1:                     # 포트 두 개 구성(큐브 Nano + 빵판 UNO): IMU D줄이 오는 보드를 고른다
+        imu = [p.device for p in good if sends_imu(p.device)]
+        if len(imu) == 1:
+            print(f"보드 {len(good)}개 중 IMU가 오는 {imu[0]}를 씀 (다른 건 --port로)")
+            return imu[0]
     print("Arduino 포트를 고르지 못했다. --port로 지정한다. 보이는 포트:")
     for p in ports:
         print("  ", p.device, "-", p.description)
     sys.exit(1)
+
+
+def sends_imu(port, sec=3.0):
+    """포트를 잠깐 열어 D줄이 오는지 본다. UNO는 열 때 재시작(약 1.6초)해서 3초 본다. 못 열면 False."""
+    try:
+        with serial.Serial(port, BAUD, timeout=0.2) as ser:
+            t0 = time.time()
+            while time.time() - t0 < sec:
+                if ser.readline().startswith(b"D,"):
+                    return True
+    except (serial.SerialException, OSError):
+        pass
+    return False
 
 
 def open_board(port):
@@ -124,7 +142,7 @@ def check(ser, actuators, sec=5.0, shake=False):
     stats = {"D": 0, "gaps": 0, "bad": 0, "ack": [], "err": []}
     last = {"light": None, "sw": None, "acc_g": None, "gyro_dps": None}
     prev_ms, last_d, t0 = None, None, time.time()
-    plan = [(1.0, "C,BEEP,confirm"), (1.5, "C,LED,50"), (2.5, "C,LED,0"), (3.0, "C,SERVO,60"), (4.0, "C,SERVO,90")] if actuators else []
+    plan = [(1.0, "C,BEEP,confirm"), (1.5, "C,LED,50"), (2.5, "C,LED,0")] if actuators else []
     if shake:
         print(f"  {sec:.0f}초 동안 큐브를 세게 흔든다 (선 접촉 확인)")
     while time.time() - t0 < sec:
@@ -338,7 +356,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", help="예: /dev/cu.usbmodem1101, COM3 (없으면 자동으로 찾음)")
     ap.add_argument("--check", action="store_true", help="하드웨어 점검 5초")
-    ap.add_argument("--actuators", action="store_true", help="--check 때 부저·LED·서보도 움직여 봄")
+    ap.add_argument("--actuators", action="store_true", help="--check 때 부저·LED도 움직여 봄")
     ap.add_argument("--sec", type=float, default=5.0, help="--check 측정 시간 (초)")
     ap.add_argument("--shake", action="store_true", help="--check를 흔들면서: 끊김만 보고 1g 기준은 안 봄 (보통 --sec 30)")
     ap.add_argument("--person", help="수집한 사람 (영문, 예: seungha)")

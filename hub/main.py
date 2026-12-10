@@ -3,15 +3,15 @@
     python hub/main.py --fake                 # 부품·모델 없이: 키보드로 동작·명령 넣기 (아래 '키보드 입력')
     python hub/main.py --fake --script hub/demo_scenes.txt    # 시연 8장 2~10번을 자동으로
     python hub/main.py --check                # 초기화·점검만 하고 끝 (시연 8장 0번)
-    python hub/main.py                        # 실물: Arduino + 선우 rec·run_turn + 찬희 light·mqtt_link
+    python hub/main.py                        # 실물: Arduino(무드등 = D6 LED 램프 C,LED) + 선우 rec·run_turn + 찬희 mqtt_link
     python hub/main.py --gestures keys        # 실물 Arduino인데 동작 모델이 아직 없을 때 (동작은 키보드로)
 
 부품은 따로따로 가짜로 바꿀 수 있다: --serial fake / --gestures keys / --llm rules / --light fake / --mqtt fake
 팀원 모듈이 아직 없으면 경고를 찍고 가짜로 돈다.
   선우: gesture/realtime.py  GestureRecognizer().push(raw6) → None | {"gesture","conf","t"}, .paused
         llm/agent.py         run_turn(ctx, command, execute) → {"say","calls","state","ms"}
-  찬희: hub/light.py         set(level, color=None) → None | 이유, (있으면) connect()
-        hub/mqtt_link.py     start(on_cmd), publish(topic, text)
+  조명: 기본은 UNO D6 LED 램프(config light_backend "serial" → C,LED,0~100). "module"이면 hub/light.py set(level) → None | 이유
+  찬희: hub/mqtt_link.py     start(on_cmd), publish(topic, text)
 
 키보드 입력 (--fake 또는 --gestures keys):
   shake / flip / tap / double_tap / rotate / idle [conf]   동작 (conf 기본 0.95)
@@ -22,7 +22,6 @@
   flipcube                                                큐브 위아래 뒤집기 (가짜 Arduino)
   skip 분                                                 시계를 앞으로 (타이머·자동 확인 시험)
   lamp off / lamp on                                      무드등 연결 끊기 흉내 (가짜 무드등)
-  servo off / servo on                                    서보 ACK 안 옴 흉내 (가짜 Arduino)
   wait 초 / state / quit
 """
 import argparse
@@ -30,6 +29,7 @@ import importlib
 import inspect
 import itertools
 import json
+import os
 import queue
 import sys
 import threading
@@ -75,7 +75,7 @@ def voice_key(calls, say=""):
 
 
 class SerialLed:
-    """백업 조명 (2.7): 무드등 대신 Arduino D6 LED."""
+    """무드등 (2.7): UNO D6 → NPN → LED 6개 램프. 밝기만 (C,LED,0~100, ACK = A,LED)."""
     def __init__(self, link):
         self.link = link
 
@@ -92,6 +92,7 @@ class Hub:
         self.busy = False
         self.stopped = False
         self.skew = 0.0                       # 'skip'으로 시계 앞당기기 (시험용)
+        self.turn_t0 = None                   # 지금 턴의 입력 시각 (time.time) — 호출 로그 at_ms 기준
         self.force_tod = None
         self.state = initial_state()
         self.timer_end = None
@@ -105,6 +106,7 @@ class Hub:
         self.dial_open = False                # 다이얼을 시작했고 아직 마무리(finish_dial) 안 함
         self.dial_ok_level = 0                # 다이얼 중 마지막으로 쓰기에 성공한 밝기
         self.applied = {}                     # 이번 턴에 장치에 실제로 적용된 값 (부분 실패 때도 상태에 반영)
+        self.imu_link = None                  # config imu_port가 있으면 IMU(D줄)만 받는 두 번째 링크 (나노)
         params = inspect.signature(run_turn).parameters
         self.turn_kw = {}                     # 선우 run_turn이 받는 것만 넘김
         if "timer_default_sec" in params:
@@ -120,7 +122,10 @@ class Hub:
         return time.time() + self.skew
 
     def log(self, kind, **kw):                # P9: 입력·context·호출·ACK·지연 전부 JSONL
-        self.logf.write(json.dumps({"t": round(self.clock(), 3), "kind": kind, **kw}, ensure_ascii=False) + "\n")
+        rec = {"t": round(self.clock(), 3), "kind": kind}
+        if self.skew:                         # skip으로 시계를 앞당겼으면 실제 시각도 (tegrastats와 맞출 때 씀)
+            rec["wall"] = round(time.time(), 3)
+        self.logf.write(json.dumps({**rec, **kw}, ensure_ascii=False) + "\n")
         self.logf.flush()
 
     def put(self, prio, item):
@@ -139,6 +144,11 @@ class Hub:
             ev = self.rec.push(raw6)
             if ev:
                 self.put(PRIO_GESTURE, ("gesture", ev))
+
+    def on_imu_lost(self):                    # IMU 링크 USB가 빠짐 (읽는 스레드에서). D줄이 안 오면 다이얼이 혼자 못 끝나서 여기서 끝냄
+        gen = self.dial.gen
+        if self.dial.active and self.dial.end("imu_lost", gen):
+            self.put(PRIO_EVENT, ("dial_end", (gen, "imu_lost")))   # 처리 스레드가 finish_dial → dial_end 기록(reason imu_lost)
 
     def on_phone(self, text):                 # mqtt_link가 cube/cmd를 받으면
         self.put(PRIO_CMD, ("cmd", text))
@@ -180,7 +190,8 @@ class Hub:
     def on_gesture(self, ev):
         g, conf = ev["gesture"], float(ev.get("conf", 1.0))
         t_det = ev.get("t")
-        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, infer_ms=ev.get("infer_ms"))
+        self.log("gesture", gesture=g, conf=round(conf, 3), dial=self.dial.active, t=t_det, got=round(time.time(), 3),   # got-t = 인식 대기(창 채우기+추론)
+                 infer_ms=ev.get("infer_ms"))
         if t_det is not None and not self.dial_open and t_det < self.dial_closed_at:   # 다이얼 중(돌리는 손)에 감지된 늦은 결과
             echo(f"   ({g} — 다이얼 중 감지라 무시)")
             return
@@ -280,6 +291,7 @@ class Hub:
         if self.rec is not None:
             self.rec.paused = True                                  # P2 뒷부분: LLM·ACK 끝날 때까지
         t0 = time.time()
+        self.turn_t0 = t_in or t0
         self.applied = {}
         try:
             out = self.run_turn(ctx, command, self.execute, **self.turn_kw)
@@ -310,7 +322,8 @@ class Hub:
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
         self.log("turn", ctx=ctx, command=command, calls=[[n, a, r] for n, a, r in calls], say=say,
-                 llm_ms=out.get("ms"), loop_ms=loop_ms, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+                 llm_ms=out.get("ms"), loop_ms=loop_ms, t_in=t_in, beep=beep, voice=voice, state=dict(self.state), steps=steps)
+        self.turn_t0 = None
 
     def speak(self, key):
         """음성 스피커 (2.5·3.6): 결과 종류 → 미리 녹음한 파일 번호 → C,VOICE. 꺼져 있거나 파일이 없으면 None."""
@@ -328,25 +341,24 @@ class Hub:
         """선우 run_turn이 함수마다 부름. 장치를 움직이고 ACK 확인 → 성공 None, 실패 이유 (도구 결과는 run_turn이 만듦)."""
         t0 = time.perf_counter()
         err = None
+        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 발행 시간과 나눠 보려고
         try:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
                 err = self.light.set(new["light"])                  # 색은 그대로 (2.7)
                 if not err:
                     self.applied["light"] = new["light"]
-            elif name == "set_blind":
-                err = self.link.command("SERVO", self.cfg["servo_angle"][args["state"]])
-                if not err:
-                    self.applied["blind"] = args["state"]
+            elif name == "set_blind":                               # 서보는 뺐음(12/9): 블라인드는 상태만 바꾸는 가상 장치
+                self.applied["blind"] = args["state"]               # LLM 함수는 그대로 (학습 데이터에 있음) — 상태·폰·로그에만 남음
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
                 lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
+                light_mark = (round((time.perf_counter() - t0) * 1000, 1),
+                              round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None)
                 if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
                     self.applied["light"] = self.live["light"] = p["light"]
-                serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
-                if not serr:
-                    self.applied["blind"] = self.live["blind"] = p["blind"]
-                err = lerr or serr
+                self.applied["blind"] = self.live["blind"] = p["blind"]   # 가상 블라인드 (서보 없음)
+                err = lerr
                 if not err:
                     if m == "away":
                         self.timer_end = None
@@ -366,7 +378,9 @@ class Hub:
             _, self.live = tool_result(name, args, self.live, timer_default_sec=self.cfg["timer_default_sec"])
         echo(f"   {'✓' if not err else '✗'} {name}{json.dumps(args, ensure_ascii=False) if args else '()'}"
              f"  {ms}ms" + (f"  ({err})" if err else ""))
-        self.log("call", name=name, args=args, error=err, ms=ms)
+        at_ms = round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None   # 입력(동작 감지·명령)부터 이 장치 ACK까지
+        extra = {"light_ms": light_mark[0], "light_at_ms": light_mark[1]} if light_mark else {}
+        self.log("call", name=name, args=args, error=err, ms=ms, at_ms=at_ms, **extra)
         return err
 
     # ---------- 시간으로 생기는 일 ----------
@@ -411,8 +425,10 @@ def reset_and_check(hub, llm_real, fallback=()):
     hub.last_idle_check = hub.pending_since = None
     err = hub.link.command("PING")
     row("Arduino 연결 (PING)", err is None, f"{getattr(hub.link, 'port', '?')}" + (f" {err}" if err else ""))
-    imu_ev = getattr(hub.link, "imu_ok", None)
-    row("IMU (I,IMU,ok)", imu_ev is None or imu_ev.is_set(), "가짜" if imu_ev is None else "")
+    imu_link = hub.imu_link or hub.link                            # 포트 두 개면 IMU는 나노에서
+    imu_ev = getattr(imu_link, "imu_ok", None)
+    row("IMU (I,IMU,ok)", imu_ev is None or imu_ev.is_set(),
+        "가짜" if imu_ev is None else (f"IMU 포트 {getattr(imu_link, 'port', '?')}" if hub.imu_link else ""))
     if "light" in fallback:
         row("무드등 연결·끄기", False, "hub/light.py가 없어 가짜 무드등으로 바뀜 — 실물 점검 안 됨")
     else:
@@ -420,8 +436,6 @@ def reset_and_check(hub, llm_real, fallback=()):
         err = conn() if conn else None
         err = err or hub.light.set(0)
         row("무드등 연결·끄기", err is None, err or type(hub.light).__name__)
-    err = hub.link.command("SERVO", cfg["servo_angle"]["open"])
-    row("블라인드 열기 (SERVO ACK)", err is None, err or "")
     err = hub.link.command("BEEP", "off")
     row("부저 끄기 (BEEP ACK)", err is None, err or "")
     if cfg.get("voice", {}).get("enabled"):
@@ -439,7 +453,16 @@ def reset_and_check(hub, llm_real, fallback=()):
     else:
         row("LLM", True, "규칙 대역 (직접 고름)")
     if "gestures" in fallback:
-        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(gesture/out/model.onnx, 젯슨 엔진)이 없어 키보드로 바뀜 — 실물 점검 안 됨")
+        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(젯슨 엔진, 노트북 gesture/out/model.onnx)이 없어 키보드로 바뀜 — 실물 점검 안 됨"
+            " (엔진 위치는 config gesture_model로 직접 줄 수 있음)")
+    elif hub.rec is not None:
+        mp = getattr(hub.rec, "model_path", None)
+        engine = mp is not None and mp.suffix in (".engine", ".plan")
+        on_jetson = Path("/etc/nv_tegra_release").exists()
+        row("동작 인식", engine or not on_jetson,
+            f"{mp} ({'TensorRT' if engine else 'onnxruntime CPU'})" if mp else "모델 경로 모름")
+        if on_jetson and not engine:
+            echo("       젯슨인데 TensorRT 엔진이 아니라 ONNX로 돎 — bench_trt.py 결과 fp16_b1.engine 경로를 config gesture_model에")
     if "mqtt" in fallback:
         row("MQTT", False, "hub/mqtt_link.py가 없어 가짜 MQTT로 바뀜 — 실물 점검 안 됨")
     elif type(hub.mqtt).__name__ == "FakeMQTT":
@@ -494,8 +517,6 @@ def console(hub, lines, fake_serial, fake_light, script):
                 hub.skew += float(w[1]) * 60
             elif w[0] == "lamp" and fake_light:
                 fake_light.fail = w[1] == "off"
-            elif w[0] == "servo" and fake_serial:
-                (fake_serial.fail.add if w[1] == "off" else fake_serial.fail.discard)("SERVO")
             elif w[0] == "wait":
                 time.sleep(float(w[1]))
             elif w[0] == "state":
@@ -504,7 +525,7 @@ def console(hub, lines, fake_serial, fake_light, script):
             elif w[0] == "quit":
                 break
             else:
-                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube·servo는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
+                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
         except (IndexError, ValueError):
             echo(f"   ? 형식 오류: {line}")
         if script:
@@ -524,6 +545,7 @@ def load(modname, attr=None):
 
 
 def main():
+    t_launch = time.time()                   # 모델 로드 전 — 측정 정리(report_logs)가 허브 구간 시작으로 씀
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "hub" / "config.json"))
     ap.add_argument("--fake", action="store_true", help="전부 가짜 (부품·모델 없이)")
@@ -548,7 +570,7 @@ def main():
         GR = load("gesture.realtime", "GestureRecognizer")
         if GR:
             try:
-                rec = GR()
+                rec = GR(cfg["gesture_model"]) if cfg.get("gesture_model") else GR()   # config에 경로가 없으면 realtime.py 기본 순서
             except Exception as e:           # 모델 파일(gesture/out/model.onnx, 젯슨 엔진)이 아직 없음 등
                 echo(f"!! 동작 모델을 못 염 ({type(e).__name__}: {e}) → 동작은 키보드로")
                 fallback.add("gestures")
@@ -568,11 +590,21 @@ def main():
     fake_serial = None
     if (a.serial or cfg["serial_port"]) == "fake":
         link = fake_serial = fakes.FakeSerial(log=echo)
-    else:
+    imu_link = None
+    if (a.serial or cfg["serial_port"]) != "fake":
         from hub.serial_link import SerialLink
-        link = SerialLink(a.serial or cfg["serial_port"], cfg["baud"], cfg["ack_timeout_sec"],
+        sp = a.serial or cfg["serial_port"]
+        if cfg.get("imu_port"):          # 포트 두 개: auto는 /dev/ttyACM* 첫 번째라 두 링크가 같은 보드(나노)를 열 수 있음
+            ip = cfg["imu_port"]
+            if "auto" in (sp, ip) or os.path.realpath(sp) == os.path.realpath(ip):
+                raise SystemExit(f"포트 두 개면 serial_port(UNO)·imu_port(나노) 둘 다 ls /dev/serial/by-id/ 이름으로, 서로 다르게 적기"
+                                 f" (지금 serial_port={sp}, imu_port={ip})")
+        link = SerialLink(sp, cfg["baud"], cfg["ack_timeout_sec"],
                           on_info=lambda line: echo(f"   [Arduino] {line}"))
-    # 조명 (찬희, 백업은 Arduino LED)
+        if cfg.get("imu_port"):          # 나노 경로: 큐브 안 나노는 IMU(D줄)만, 명령·조도는 UNO (serial_port)
+            imu_link = SerialLink(cfg["imu_port"], cfg["baud"], cfg["ack_timeout_sec"],
+                                  on_info=lambda line: echo(f"   [나노] {line}"))
+    # 조명 (기본 UNO D6 LED 램프, module이면 hub/light.py)
     fake_light = None
     backend = a.light or ("serial" if cfg["light_backend"] == "serial" else "module")
     light = SerialLed(link) if backend == "serial" else (load("light") if backend == "module" else None)
@@ -592,7 +624,25 @@ def main():
 
     log_path = ROOT / cfg["log_dir"] / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     hub = Hub(cfg, link, light, mqtt, rec, run_turn, log_path)
-    link.start(hub.on_imu)
+    hub.log("start", launch=round(t_launch, 3), utc_offset=time.localtime().tm_gmtoff / 3600, check=a.check)
+    starting = link
+    try:
+        if imu_link:
+            hub.imu_link = imu_link
+            imu_link.on_lost = hub.on_imu_lost
+            link.start(lambda t, raw6: None)  # UNO의 D줄은 안 씀 (MPU가 없으면 오지도 않음)
+            starting = imu_link
+            imu_link.start(hub.on_imu)
+        else:
+            link.on_lost = hub.on_imu_lost
+            link.start(hub.on_imu)
+    except Exception as e:                    # 포트가 없음·다른 프로그램이 열고 있음 (exclusive)
+        echo(f"  FAIL {'IMU' if starting is imu_link else 'Arduino'} 포트 열기 — {starting.port}: {type(e).__name__}: {e}")
+        echo("       ls /dev/serial/by-id/ 로 이름 확인, 시리얼 모니터·collect.py가 열고 있으면 닫기")
+        link.close()
+        hub.log("stop")
+        hub.logf.close()
+        sys.exit(1)
     try:
         if mqtt_real:
             mqtt.start(hub.on_phone, config=cfg)
@@ -617,9 +667,12 @@ def main():
         if a.check:
             sys.exit(130)
     finally:
+        hub.log("stop")                      # 허브 구간 끝 (report_logs가 tegrastats를 나눌 때)
         if mqtt_real:
             mqtt.stop()
         link.close()
+        if imu_link:
+            imu_link.close()
         if not a.check:
             echo(f"끝. 로그: {log_path}")
 
