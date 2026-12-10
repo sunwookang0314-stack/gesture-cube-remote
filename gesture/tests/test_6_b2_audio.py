@@ -1,5 +1,6 @@
 """b2_audio.py 한 바퀴: 합성 IMU(test_1이 만든 것)에 가짜 녹음을 붙여서 소리 특징 값과 세 조건 비교가 끝까지 도는지.
-가짜 녹음: tap은 누름마다 딸깍 1번, double_tap은 0.25초 간격 2번, idle은 소음만. 여기 정확도는 보고서 숫자가 아니다."""
+가짜 녹음: tap은 누름마다 딸깍 1번, double_tap은 0.25초 간격 2번, idle은 소음만. 여기 정확도는 보고서 숫자가 아니다.
+누름 시작·끝마다 두드림보다 큰 키 소리도 넣는다 → b2_audio가 그 구간을 안 덮으면 idle 최댓값·tap 둘째 봉우리 검사가 깨진다."""
 import json
 import shutil
 import subprocess
@@ -36,10 +37,15 @@ for f in sorted(SRC.rglob("*.csv")):
     dst.write_text("\n".join([rows[0]] + [f"{T0 + tt:.4f}," + r.split(",", 1)[1] for tt, r in zip(t, rows[1:])]) + "\n",
                    encoding="utf-8")                                             # t_host만 녹음 시계(T0~)로 옮김
     x = rng.normal(0, 30, int((t[-1] + 1) * RATE))
-    for s in np.flatnonzero(np.diff(seg > 0, prepend=False) & (seg > 0)):        # 누름 시작마다
+    on = np.diff((seg > 0).astype(int), prepend=0, append=0)
+    starts, ends = np.flatnonzero(on[:-1] == 1), np.flatnonzero(on[1:] == -1)    # 누름마다 첫 샘플, 마지막 샘플
+    for s in starts:
         for at in CLICKS[label]:
             i = int((t[s] + at) * RATE)
             x[i:i + 80] += rng.normal(0, 8000, 80)                                # 5ms 딸깍
+    for k in np.concatenate([starts, ends]):                                     # 키 소리: 누른 0.01초 뒤부터 0.1초
+        i = int((t[k] + 0.01) * RATE)
+        x[i:i + 1600] += rng.normal(0, 12000, 1600)
     with wave.open(str(dst.with_suffix(".wav")), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(RATE)
         w.writeframes(np.clip(x, -32768, 32767).astype(np.int16).tobytes())
