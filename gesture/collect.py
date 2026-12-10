@@ -55,10 +55,28 @@ def find_port():
                    for k in ("usbmodem", "usbserial", "arduino", "ch340", "wchusb"))]
     if len(good) == 1:
         return good[0].device
+    if len(good) > 1:                     # 포트 두 개 구성(큐브 Nano + 빵판 UNO): IMU D줄이 오는 보드를 고른다
+        imu = [p.device for p in good if sends_imu(p.device)]
+        if len(imu) == 1:
+            print(f"보드 {len(good)}개 중 IMU가 오는 {imu[0]}를 씀 (다른 건 --port로)")
+            return imu[0]
     print("Arduino 포트를 고르지 못했다. --port로 지정한다. 보이는 포트:")
     for p in ports:
         print("  ", p.device, "-", p.description)
     sys.exit(1)
+
+
+def sends_imu(port, sec=3.0):
+    """포트를 잠깐 열어 D줄이 오는지 본다. UNO는 열 때 재시작(약 1.6초)해서 3초 본다. 못 열면 False."""
+    try:
+        with serial.Serial(port, BAUD, timeout=0.2) as ser:
+            t0 = time.time()
+            while time.time() - t0 < sec:
+                if ser.readline().startswith(b"D,"):
+                    return True
+    except (serial.SerialException, OSError):
+        pass
+    return False
 
 
 def open_board(port):
