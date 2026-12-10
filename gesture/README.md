@@ -108,15 +108,19 @@ python dataset.py data/raw --out data/windows.npz      # 사람별 하위 폴더
 
 ```bash
 pip install torch onnx onnxruntime
-python train.py data/windows.npz --out out             # CPU로 충분 (합성 726창 60 epoch 약 10초)
+python train.py data/windows.npz --out out             # CPU로 충분 (실데이터 650창 60 epoch 노트북에서 1~2분). 구조는 기본 invlag
+python train.py data/windows.npz --out out_base --variant base    # 12/9까지 쓰던 구조 (비교용)
 ```
 
-- 1D CNN: Conv 3층(마지막 층 dilation 4, 0.3초 간격 두 번 두드리기를 한 특징이 같이 보게) + BatchNorm + 전역 평균 + FC, 파라미터 24,742개. 입력은 원시 int16을 float로 바꾼 [배치,150,6] 그대로고 단위 맞추기는 모델 안에서 한다 (젯슨 코드·TensorRT·INT8 보정이 같은 입력)
+- 1D CNN: Conv 3층(마지막 층 dilation 4, 0.3초 간격 두 번 두드리기를 한 특징이 같이 보게) + BatchNorm + 전역 평균 + FC. 입력은 원시 int16을 float로 바꾼 [배치,150,6] 그대로고 단위 맞추기는 모델 안에서 한다 (젯슨 코드·TensorRT·INT8 보정이 같은 입력)
+- 구조 두 가지 (`--variant`). 입력·출력이 같아서 `realtime.py`·`prep_trt.py`·`bench_trt.py`는 어느 쪽이든 그대로 쓴다
+  - `base`: 위 구조 그대로, 파라미터 24,742개
+  - `invlag`(기본): base에 회전해도 안 변하는 채널 3개(가속도 크기 − 1g, 그 크기의 고역 통과, 자이로 크기)와 충격 간격 특징 38개(0.03~0.40초 뒤에 충격이 또 있었는지)를 더했다. 파라미터 25,642개. base는 tap과 double_tap을 충격 세기로 나눠서 실데이터 tap이 conf 0.6을 못 넘었다 → [MODEL.md](MODEL.md)
 - 늘리기: 정육면체 회전 24가지 (행렬식 +1인 축 순서·부호 바꾸기. 축 하나만 뒤집으면 거울상이라 자이로 방향이 실제로 안 나오는 값이 된다). 이게 '다른 면이 위'와 같아지려면 센서가 큐브 한가운데에 면과 평행하게 붙어 있어야 한다
 - 손실에 클래스 빈도 역수 가중치, 정확도는 균형 정확도(동작별 재현율 평균). 모델은 마지막 epoch (학습률 cosine)
 - 입구 검사 (PR #9 찬희 리뷰): dataset.py가 만든 npz가 아니면(예전 segment.py 결과 등) 멈춤 · train 창이 val·test 창과 원시 샘플을 같이 쓰면 멈춤 · train·val·test 중 0개인 세트가 있으면 멈춤 · val·test에 없는 동작은 경고하고 metrics에 `null`로 남김 (0으로 안 찍힘)
 - 결과 `out/`: `model.pt`, `model.onnx`(opset 17, 동적 배치, 출력 logits), `metrics.json`(균형 정확도, 동작별 재현율, `idle_false_trigger` = test idle 창을 conf 0.6 이상 동작으로 읽은 비율 = 시연 오작동, 혼동행렬, ONNX 배치 1·8·32·128 확인), `eval_sets.npz`
-- 합성 데이터로만 돌렸다. **실데이터 정확도는 아직 없다**
+- 실데이터 결과(12/10, 선우 6동작 + 찬희 shake 650창): test 95창에서 93창, 시연 기준(conf 0.6 이상만 실행)으로 92창. 모델 파일은 릴리스 `gesture-model-1210`에 있다. 데이터 한계와 시연·젯슨 주의사항은 [MODEL.md](MODEL.md)
 
 ### 소리 결합 실험 (`b2_audio.py`, 3.5 B2)
 
