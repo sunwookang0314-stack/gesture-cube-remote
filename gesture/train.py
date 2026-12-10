@@ -50,9 +50,10 @@ class Net(nn.Module):
         self.inv = self.lag = variant == "invlag"
         scale = [1 / ACC_LSB] * 3 + [1 / GYR_LSB / 250] * 3      # 가속도 g, 자이로 (°/s)/250 → 둘 다 대략 ±4
         self.register_buffer("scale", torch.tensor(scale).view(1, 6, 1))
-        self.register_buffer("box", torch.ones(1, 1, HP) / HP)
-        cnt = F.conv1d(torch.ones(1, 1, WIN), torch.ones(1, 1, HP), padding=HP // 2)
-        self.register_buffer("inv_cnt", HP / cnt)            # 창 끝에서는 있는 샘플만 평균 (Conv+Mul만 써서 TensorRT 그대로)
+        if self.inv:                                             # base는 버퍼를 안 만든다 → 12/9 이전 model.pt가 그대로 열린다
+            self.register_buffer("box", torch.ones(1, 1, HP) / HP)
+            cnt = F.conv1d(torch.ones(1, 1, WIN), torch.ones(1, 1, HP), padding=HP // 2)
+            self.register_buffer("inv_cnt", HP / cnt)            # 창 끝에서는 있는 샘플만 평균 (Conv+Mul만 써서 TensorRT 그대로)
 
         def block(i, o, k, d=1):
             return [nn.Conv1d(i, o, k, padding=d * (k // 2), dilation=d), nn.BatchNorm1d(o), nn.ReLU()]

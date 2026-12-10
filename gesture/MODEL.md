@@ -28,7 +28,7 @@ cd final_model && sha256sum -c SHA256SUMS.txt
 - 원시 파일: 선우는 PR #34(`data-sunwoo`), 찬희는 PR #37(`data-chanhee`, 12/9 시점 shake 2파일). 승하형 데이터는 아직 없어서 안 들어갔다
 - 큐브 면은 1번과 6번이 위인 경우만 찍었다 (1면 322창, 6면 328창)
 - 나누기는 `dataset.py` 그대로다 (파일마다 시간 순 70/15/15). train 454 / val 98 / test 95 / 경계에서 뺀 창 3
-- 뒤 동작이 들어온 창: tap과 double_tap을 1.5초보다 빨리 반복해서, 창 뒷부분에 다음 누름의 두드림이 들어온 창이 60개(tap 29, double_tap 31) 있다. 이 가운데 train에 있던 32개만 뺐다(`split = -1`). 그래서 학습은 train 422창으로 했다. val 15개와 test 10개는 평가 세트를 손대지 않으려고 그대로 뒀다
+- 뒤 동작이 들어온 창: tap과 double_tap을 1.5초보다 빨리 반복해서, 창 뒷부분에 다음 누름의 두드림이 들어온 창이 60개(tap 29, double_tap 31) 있다. 이 가운데 train에 있던 32개만 뺐다(`split = -1`). 그래서 학습은 train 422창으로 했다. val 15개와 test 10개는 평가 세트를 손대지 않으려고 그대로 뒀다. 나머지 3개는 경계에서 이미 빠져 있던 창이다
 - 센서는 Nano 33 BLE Rev2에 들어 있는 BMI270이다. 100Hz, ±8g(1g = 4096), ±1000°/s(1°/s = 32.8). 코드와 `metrics.json`에는 `MPU6050`이라고 적혀 있는데 설정값과 환산은 같다
 - idle 파일 2개와 tap 6면 파일 일부는 면 번호가 실제와 반대로 기록돼 있다. 학습에는 면 번호를 안 쓴다. 보고서에 면별 창 수를 쓸 때만 주의한다
 
@@ -68,10 +68,12 @@ cd final_model && sha256sum -c SHA256SUMS.txt
 
 - invlag가 놓친 3창은 전부 conf가 0.6에 못 미쳐 실행이 안 된 경우다. tap 1창(conf 0.55), 약하게 친 double_tap 1창(tap 0.40으로 읽음), rotate 1창(conf 0.58)
 - idle 1창을 tap 0.50으로 읽었다. 0.6 미만이라 실행은 안 된다
-- INT8은 FP32와 95창 모두 같은 답을 냈다
+- invlag의 INT8은 FP32와 95창 모두 같은 답을 냈다. base는 92창에서 같았다
 - 젯슨 TensorRT 숫자(FP32·FP16·INT8, 지연)는 12/10 측정 뒤에 채운다
 
 ## 5. 다시 만드는 법
+
+`gesture` 폴더에서 돌린다. 릴리스의 `intrusion_flags_union.npy`를 `gesture` 폴더에 먼저 둔다.
 
 ```bash
 python dataset.py data/raw --out data/windows.npz
@@ -80,18 +82,20 @@ python train.py data/windows_notail.npz --out out                    # invlag, �
 python prep_trt.py data/windows_notail.npz out/model.onnx --out trt_inputs
 ```
 
+- 둘째 줄로 만든 `windows_notail.npz`는 배열 9개가 릴리스 파일과 같지만 압축 방식이 달라 파일 해시는 다르다. 그래서 `meta.json`의 `npz_sha256`도 릴리스와 다르게 나온다
 - 같은 코드와 데이터로 다시 학습해도 PC의 스레드 수에 따라 가중치가 조금 달라진다(다시 학습했을 때 최대 0.0225 차이. test 95창의 답은 전부 같았다). 그래서 해시는 릴리스 파일과 다르게 나온다. 시연과 측정에는 릴리스 파일을 쓴다
 - `intrusion_flags_union.npy`는 `windows.npz`의 창 순서에 맞춘 것이라 원시 파일이 바뀌면 못 쓴다
 
 ## 6. 젯슨에서
 
-- 키트는 `jetson/make_kit.py --trt-inputs <trt_inputs 폴더>`로 다시 만든다. 12/7에 만든 키트에는 합성 데이터 모델이 들어 있다
+- 젯슨에 있는 `trt_inputs` 폴더를 릴리스 `trt_inputs.zip`의 6개 파일로 바꾼다. 12/7에 만든 `jetson_kit`에는 합성 데이터 모델이 들어 있다. (키트를 만드는 `make_kit.py`는 레포에 없고 선우 노트북에만 있다. 12/10 키트는 선우가 새 모델로 다시 만들었다)
 - 옮긴 뒤 확인: `grep onnx_sha256 ~/jetson_kit/gesture/trt_inputs/meta.json` → `70e1a625c3ba3a59`
-- 엔진은 `~/jetson_kit/gesture` 안에서 만든다: `python3 bench_trt.py trt_inputs --out trt_results`. 다른 폴더에서 돌리면 `realtime.py`가 엔진을 못 찾는다
-- 예전 `trt_results`가 남아 있으면 이름을 바꿔 두고 돌린다. 엔진 파일에는 어떤 ONNX로 만들었는지가 안 남아서, 예전 엔진이 있으면 경고 없이 그게 열린다. 돌린 뒤 `trt_results/results.json`의 `onnx_sha256`을 확인한다
-- 허브는 sudo 없이 띄운다 (sudo면 `~`가 `/root`가 돼서 엔진을 못 찾는다). config에 엔진 경로를 직접 쓸 때는 `~` 없이 절대경로로 쓴다
-- invlag는 TensorRT에서 아직 안 돌려 봤다. 노트북에서는 FP32, INT8(Q/DQ), FP16 흉내까지 93/95로 같았다. 시연은 기본값인 FP16 엔진으로 하고, INT8은 결과 표에서 정확도가 떨어지는지만 본다
-- 변환이 안 되면 `trt_inputs_base`로 같은 명령을 돌린다(`--out trt_results_base`). 이 경우 tap은 시연에서 쓰지 않는다
+- 엔진 만들기: `trt_inputs`가 있는 `gesture` 폴더에서 `python3 bench_trt.py trt_inputs --out trt_results`
+- `realtime.py`가 엔진을 찾는 순서는 ① 레포 `gesture/trt_results/engines/fp16_b1.engine` ② `~/jetson_kit/gesture/trt_results/engines/fp16_b1.engine` ③ `gesture/out/model.onnx`다. 엔진 파일에는 어떤 ONNX로 만들었는지가 안 남는다. 그래서 ①에 예전 엔진이 남아 있으면 ②에 새 엔진을 만들어도 경고 없이 예전 엔진이 열린다
+- 그래서 엔진을 만들기 전에 두 폴더의 예전 `trt_results`를 모두 다른 이름으로 바꿔 둔다. 만든 뒤에는 `trt_results/results.json`의 `meta` 안 `onnx_sha256`이 `70e1a625c3ba3a59`인지 보고, `python3 hub/main.py --check`가 찍는 모델 경로가 방금 만든 엔진인지 확인한다
+- 허브는 sudo 없이 띄운다 (sudo면 `~`가 `/root`가 돼서 ②를 못 찾는다). `hub/config.json`의 `gesture_model`에 경로를 직접 쓸 때는 `~` 없이 절대경로로 쓴다
+- invlag는 TensorRT에서 아직 안 돌려 봤다. 노트북에서는 FP32, INT8(Q/DQ), FP16 흉내까지 93/95로 같았다. 시연은 FP16 엔진으로 하고, INT8은 결과 표에서 정확도가 떨어지는지만 본다
+- 변환이 안 되면 릴리스 `trt_inputs_base.zip`으로 같은 명령을 돌린다(`python3 bench_trt.py trt_inputs_base --out trt_results_base`). `realtime.py`는 이 폴더를 찾지 않으므로 `hub/config.json`의 `gesture_model`에 `trt_results_base/engines/fp16_b1.engine`의 절대경로를 적는다. 이 경우 tap은 시연에서 쓰지 않는다
 
 ## 7. 시연할 때
 
