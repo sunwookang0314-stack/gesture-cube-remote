@@ -161,7 +161,7 @@ def analyze(recs):
         c = next((c for c in t["_calls"] if c.get("name") in LIGHT_CALLS and not c.get("error")), None)
         if not g or not isinstance(g.get("got"), (int, float)) or not c:
             continue
-        a = c.get("light_at_ms", c.get("at_ms"))            # set_mode는 조명 ACK 직후 시각 (서보·발행 빼고)
+        a = c.get("light_at_ms", c.get("at_ms"))            # set_mode는 조명 ACK 직후 시각 (폰 발행 빼고)
         m = c.get("light_ms", c.get("ms"))
         if a is None or m is None:
             continue
@@ -319,7 +319,7 @@ def markdown(files, out, turns, tegra, examples):
           srow("└ LLM 판단 등 (나머지)", g["rest_ms"]),
           srow("└ 조명 명령 ACK (C,LED)", g["light_call_ms"], 1),
           "", "인식 대기의 대부분은 잰 값이 아니라 `realtime.py`가 샘플 수로 거꾸로 계산한 창 길이(설계값)다 → 보고서엔 '창 (설계) + 추론 infer_ms'로.",
-          "`set_mode`는 조명 ACK 직후 시각(`light_at_ms`)을 써서 서보·폰 발행 시간은 안 들어간다."]
+          "`set_mode`는 조명 ACK 직후 시각(`light_at_ms`)을 써서 폰 발행 시간은 안 들어간다."]
     s = out["llm_steps"]
     L += ["", "## LLM 단계 (서버 요청 한 번 = 단계)", "", HEAD,
           srow("서버 시간 (prompt + predicted, ms)", s["server_ms"], 1),

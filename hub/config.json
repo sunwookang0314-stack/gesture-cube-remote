@@ -7,7 +7,6 @@
 
   "light_backend": "serial",
   "mode_color": {"study": [255, 255, 255], "sleep": [255, 110, 20], "away": [255, 255, 255], "none": [255, 200, 150]},
-  "servo_angle": {"open": 0, "close": 90},
 
   "dark_below": 300,
   "night_from_hour": 22,
