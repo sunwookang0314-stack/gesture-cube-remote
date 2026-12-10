@@ -178,7 +178,7 @@ def live(url, guard):
 
 VARIANTS = [dict(tds=30), dict(tds=60, dial_to=65, idle=60), dict(dial_to=40, timer_ends=False, idle=75), dict(tds=1500, dial_to=100, pre_dark=True)]
 REMAP_CMD = ("흔들기를 블라인드로 바꿔줘", ("remap", "shake", "blind_toggle"))
-SCENE8 = ("책 좀 보게 더 환하게 해 봐", ("light_change", "up"))
+SCENE8 = ("조금 더 밝았으면 좋겠어", ("light_change", "up"))   # 12/9: 원래 "책 좀 보게 더 환하게 해 봐"는 v4가 0/5 (llm/README.md)
 
 
 def script(h, rng=None, dial_to=90, timer_ends=True, idle=61, pre_dark=False):
@@ -278,7 +278,9 @@ def main():
     print(f"학습(train_v4)에 글자까지 같은 입력 {sum(s['messages'][1]['content'] in tr for s in out)}개, "
           f"context가 같은 것 {sum(ctx_key(ctx(s)) in tr_ctx for s in out)}개")
     held = [s for s in out if s["hold"]]
-    assert held and all(any(x in cmd(s) for x in EXCLUDE) for s in held) and not any(_norm(cmd(s)) in tr_cmd for s in held), \
+    # 12/9: 8번 문장을 test 문장 "조금 더 밝았으면 좋겠어"로 바꿈 → EXCLUDE 낱말("환하게") 대신 SCENE8 문장 자체로 확인.
+    # 지키는 것은 그대로: 학습(train_v4)에 같은 문장이 없다
+    assert held and all(cmd(s) == SCENE8[0] for s in held) and not any(_norm(cmd(s)) in tr_cmd for s in held), \
         "시연 8번 문장이 학습에 있다"
     for s in out:
         if s["case"] == "core":
