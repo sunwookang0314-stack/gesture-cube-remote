@@ -1,6 +1,6 @@
 """1D CNN 학습 → test 혼동행렬 → ONNX(동적 배치) → onnxruntime과 출력 비교 (문서 3.6).
 
-사용: python train.py data/windows.npz --out out
+사용: python train.py data/windows.npz --out out            (기본 구조 invlag. --variant base = 12/9 이전 구조)
 입력은 원시 int16 값을 float로 바꾼 [배치, 150, 6] 그대로다. 단위 맞추기(÷4096, ÷32.8)는 모델 안에서 한다
 → 젯슨 실행 코드·TensorRT·INT8 보정이 모두 같은 입력을 받는다.
 늘리기: 정육면체 회전 24가지를 무작위로 적용 (문서 3.2 '축 부호 뒤집기'). 축 하나만 뒤집으면 거울상이라
@@ -28,26 +28,55 @@ NPZ_KEYS = {"X", "y", "split", "src", "start", "classes"}      # dataset.py가 �
 ROT24 = np.array([np.diag(s)[list(p)] for p in itertools.permutations(range(3))
                   for s in itertools.product([1, -1], repeat=3) if np.linalg.det(np.diag(s)[list(p)]) > 0],
                  dtype=np.float32)
+HP = 9                      # invlag: |a| 고역 통과용 국소 평균 길이(샘플). 충격(2~3샘플)보다 길고 되튐 간격(약 10샘플)보다 짧게
+LAGS = list(range(3, 41))   # invlag: 충격 간격 0.03~0.40초. 되튐(약 0.1초)과 두 번 두드리기 둘째 충격(약 0.22초)을 다 덮음
+EPS = 0.05 ** 2             # g^2. 정지 잡음(약 0.01 g)이 간격 점수를 키우지 않게 (감지 문턱 0.25 g보다 훨씬 작게)
+VARIANTS = ("base", "invlag")
 
 
 class Net(nn.Module):
     """Conv1D 3층 + 전역 평균 풀링 + FC. 마지막 층은 dilation 4 → 한 특징이 보는 길이 0.5초
-    (dilation 없으면 0.26초라 0.3초 간격의 두 번 두드리기를 한 특징이 같이 못 본다)."""
+    (dilation 없으면 0.26초라 0.3초 간격의 두 번 두드리기를 한 특징이 같이 못 본다).
+    variant="invlag" (12/9 실데이터에서 tap↔double_tap 혼동 때문에 추가. 모두 forward 안에서 계산 → 입력은 원시 [B,150,6] 그대로):
+      - 회전에 안 변하는 채널 3개를 더함: |a|-1 (g), |a| 고역 통과(|a| - 국소 평균 HP샘플), |gyro|/250
+      - |a| 고역 통과의 절댓값 e(t)로 간격 L(LAGS)마다 max_t e(t)e(t+L) / (max e² + EPS) 를 FC 앞에 붙임
+        → 되튐(0.05~0.13초)과 둘째 두드림(0.18~0.30초)을 간격으로 가른다. base는 '세게 치면 double'을 배웠다.
+    variant="base"는 12/9 이전 구조 그대로 (b2_audio.Fusion이 이걸 상속해 쓴다)."""
 
-    def __init__(self, n_cls=len(CLASSES)):
+    def __init__(self, n_cls=len(CLASSES), variant="base"):
         super().__init__()
+        assert variant in VARIANTS, variant
+        self.variant = variant
+        self.inv = self.lag = variant == "invlag"
         scale = [1 / ACC_LSB] * 3 + [1 / GYR_LSB / 250] * 3      # 가속도 g, 자이로 (°/s)/250 → 둘 다 대략 ±4
         self.register_buffer("scale", torch.tensor(scale).view(1, 6, 1))
+        if self.inv:                                             # base는 버퍼를 안 만든다 → 12/9 이전 model.pt가 그대로 열린다
+            self.register_buffer("box", torch.ones(1, 1, HP) / HP)
+            cnt = F.conv1d(torch.ones(1, 1, WIN), torch.ones(1, 1, HP), padding=HP // 2)
+            self.register_buffer("inv_cnt", HP / cnt)            # 창 끝에서는 있는 샘플만 평균 (Conv+Mul만 써서 TensorRT 그대로)
 
         def block(i, o, k, d=1):
             return [nn.Conv1d(i, o, k, padding=d * (k // 2), dilation=d), nn.BatchNorm1d(o), nn.ReLU()]
-        self.features = nn.Sequential(*block(6, 32, 7), nn.MaxPool1d(2), *block(32, 64, 5), nn.MaxPool1d(2),
-                                      *block(64, 64, 3, d=4))
-        self.head = nn.Linear(64, n_cls)
+        self.features = nn.Sequential(*block(6 + 3 * self.inv, 32, 7), nn.MaxPool1d(2), *block(32, 64, 5),
+                                      nn.MaxPool1d(2), *block(64, 64, 3, d=4))
+        self.head = nn.Linear(64 + len(LAGS) * self.lag, n_cls)
 
     def forward(self, x):                      # x: [B, 150, 6] 원시값(float)
         x = x.transpose(1, 2) * self.scale
-        return self.head(self.features(x).mean(-1))
+        if self.inv or self.lag:
+            a, g = x[:, :3], x[:, 3:]
+            am = torch.sqrt((a * a).sum(1, keepdim=True) + 1e-6)          # [B,1,T] g
+            hp = am - F.conv1d(am, self.box, padding=HP // 2) * self.inv_cnt
+        if self.inv:
+            gm = torch.sqrt((g * g).sum(1, keepdim=True) + 1e-6)
+            x = torch.cat([x, am - 1, hp, gm], 1)
+        h = self.features(x).mean(-1)
+        if self.lag:
+            e = hp.abs()[:, 0]                                          # [B,T]
+            den = e.amax(1, keepdim=True) ** 2 + EPS
+            r = torch.stack([(e[:, :-L] * e[:, L:]).amax(1) for L in LAGS], 1) / den
+            h = torch.cat([h, r], 1)
+        return self.head(h)
 
 
 def rotate(x, mats):
@@ -83,10 +112,10 @@ def shared_samples(src, start, sp):
     return bad
 
 
-def train(X, y, sp, epochs, seed):
+def train(X, y, sp, epochs, seed, variant="base"):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = Net()
+    model = Net(variant=variant)
     opt = torch.optim.Adam(model.parameters(), 1e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
     Xtr, ytr = X[sp == 0], y[sp == 0]
@@ -139,6 +168,7 @@ def main():
     ap.add_argument("--out", default="out")
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--variant", default="invlag", choices=VARIANTS, help="모델 구조 (Net 설명 참고)")
     a = ap.parse_args()
     d = np.load(a.npz)
     if NPZ_KEYS - set(d.files):
@@ -158,7 +188,7 @@ def main():
     for k, cs in missing.items():
         if cs:
             print(f"경고: {k}에 창이 없는 동작 {cs} → 그 동작은 {k}에서 평가 안 됨 (dataset.py 경고의 사람·동작을 더 찍는다)")
-    model, val_bal = train(X, y, torch.tensor(sp), a.epochs, a.seed)
+    model, val_bal = train(X, y, torch.tensor(sp), a.epochs, a.seed, a.variant)
 
     Xte, yte = X[sp == 2], y[sp == 2].numpy()
     prob = torch.softmax(predict(model, Xte), 1).numpy()
@@ -186,7 +216,7 @@ def main():
     np.savez_compressed(out / "eval_sets.npz", X_val=X[sp == 1].numpy(), y_val=y[sp == 1].numpy(),
                         X_test=Xte.numpy(), y_test=yte)          # INT8 보정(val)·정밀도별 정확도(test)용
     json.dump({"classes": CLASSES, "input": "imu [batch,150,6] float32 = MPU6050 원시 int16 값", "output": "logits",
-               "epochs": a.epochs, "val_balanced_acc": val_bal, "test_acc": float((pte == yte).mean()),
+               "variant": a.variant, "epochs": a.epochs, "seed": a.seed, "val_balanced_acc": val_bal, "test_acc": float((pte == yte).mean()),
                "test_balanced_acc": balanced(cm),
                "test_acc_rotated": acc_rot, "test_recall": recall, "idle_false_trigger": false_trig,
                "missing": missing, "confusion": cm.tolist(), "onnx_check": chk,
