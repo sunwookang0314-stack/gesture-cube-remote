@@ -86,7 +86,8 @@ def run_turn(ctx, command, execute, url=URL, timer_default_sec=1500, guard=None)
             break
         got = parse(text)
         step.update(text=text, server_ms=round(tm.get("prompt_ms", 0) + tm.get("predicted_ms", 0), 1),
-                    prompt_tokens=tm.get("prompt_tokens"))
+                    prompt_tokens=tm.get("prompt_tokens"), predicted_n=tm.get("predicted_n"),
+                    predicted_ms=tm.get("predicted_ms"))
         if plan is not None:                         # 시연 보험: 이 단계에서 표가 정한 호출(없으면 None)과 모델 출력을 맞춰 본다
             want = plan[0][len(calls)] if len(calls) < len(plan[0]) and all(r["ok"] for _, _, r in calls) else None
             first = got[0] if got else None

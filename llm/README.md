@@ -13,7 +13,7 @@
 | `make_demo.py` | 시연 모의 세트 `data/demo_v4.jsonl`(89상황). 허브가 시연 대본대로 움직일 때 LLM에 들어가는 context를 만든다. `--live`는 llama-server의 모델로 대본을 실제로 돌려 본다 |
 | `agent.py` | 메인 루프가 부르는 LLM 한 턴 실행 `run_turn()`. 프롬프트 그리기·출력 읽기는 `eval_fc`와 같은 함수를 쓴다. 이상한 출력은 실행하지 않는다. `CUBE_GUARD=1`(기본 꺼짐)은 아래 v4 절 |
 | `eval_fc.py` | test 160 상황을 llama-server에 단계별로 물어 채점(5.3 지표). 결과는 `results/` |
-| `colab/` | 튜닝 노트북(FunctionGemma · Qwen3 v1~v3 × Colab판 · Kaggle판, Qwen3 v4 Kaggle판)과 생성기 `make_notebooks.py`(v1~v3), `make_notebook_v4.py`(v4, 원본 `finetune_v4_cells.py`). 아래 "튜닝 노트북" |
+| `colab/` | 튜닝 노트북(FunctionGemma · Qwen3 v1~v4 × Colab판 · Kaggle판)과 생성기 `make_notebooks.py`(v1~v3), `make_notebook_v4.py`(v4, 원본 `finetune_v4_cells.py`). 아래 "튜닝 노트북" |
 
 ## 실행
 
@@ -67,7 +67,7 @@ python make_demo.py --live                                 # 서버에 올린 �
 - 데이터를 다시 만들면 노트북도 다시 만들고 튜닝 전 측정도 다시 한다.
 - **Kaggle판**(`*_kaggle.ipynb`)은 파일을 Kaggle 데이터셋으로 올리고 `Save Version → Save & Run All`로 돌린다. Kaggle 서버가 혼자 끝까지 돌려서 탭을 닫거나 PC를 재워도 안 끊긴다. 자세한 순서는 노트북 첫 칸에 있다. FunctionGemma는 Colab T4, Qwen3 v1·v2는 Kaggle T4로 돌렸다.
 - **v2 노트북**(`finetune_qwen3-0.6b-v2*.ipynb`)은 파일 5개(`train_v2.jsonl`, `dev.jsonl` 포함)를 올린다. 학습 중 반 epoch(73스텝)마다 dev 100상황을 채점해서 가장 좋은 LoRA를 골라 병합한다(같은 점수면 뒤 체크포인트). test는 고르는 데 쓰지 않는다. T4는 bf16을 하드웨어로 지원하지 않아 v2는 T4에서 fp32로 학습한다(compute capability 8 이상일 때만 bf16). 학습 292스텝 약 2시간 25분, dev 채점 4회 약 21분이 걸렸다.
-- **v4 노트북**(`finetune_qwen3-0.6b-v4_kaggle.ipynb`, Kaggle판만)은 원본 `colab/finetune_v4_cells.py`를 고친 뒤 `python colab/make_notebook_v4.py`로 만든다. 파일 7개(`cube_tools.py`, `eval_fc.py`, `train_v4.jsonl`, `dev.jsonl`, `dev_v4.jsonl`, `demo_v4.jsonl`, `test.jsonl`)를 데이터셋으로 올린다. 설정 칸의 `PILOT = True`로 돌리면 약 10분짜리 축소판(학습 24스텝, 채점 몇 상황, GGUF 변환까지)이 돈다. 본 실행은 약 6.5시간이다. 자세한 것은 아래 "v4 결과".
+- **v4 노트북**은 Colab판 `finetune_qwen3-0.6b-v4.ipynb`와 Kaggle판 `finetune_qwen3-0.6b-v4_kaggle.ipynb`다. 원본 `colab/finetune_v4_cells.py`를 고친 뒤 `python colab/make_notebook_v4.py`로 둘 다 만든다. 학습·채점 칸은 같고 실행 안내, 데이터 가져오는 칸, 저장 위치(Colab판은 체크포인트·GGUF를 Google Drive `cube_v4/`에 바로 써서 세션이 끊겨도 남는다), 오류 문구만 다르다. 파일 7개(`cube_tools.py`, `eval_fc.py`, `train_v4.jsonl`, `dev.jsonl`, `dev_v4.jsonl`, `demo_v4.jsonl`, `test.jsonl`)를 Colab은 왼쪽 파일 패널에, Kaggle은 데이터셋으로 올린다. 시연용 GGUF는 Kaggle판으로 만들었다. 설정 칸의 `PILOT = True`로 돌리면 약 10분짜리 축소판(학습 24스텝, 채점 몇 상황, GGUF 변환까지)이 돈다. 본 실행은 약 6.5시간이다. 자세한 것은 아래 "v4 결과".
 
 14주차 `Finetune_Colab.ipynb`에서 바뀐 것:
 
@@ -193,7 +193,7 @@ dev 기록(상황 정확도): 74스텝 56.0% → 148스텝 60.0% → 222스텝 7
 
 ### v4 결과 (2026-12-06)
 
-v4는 v3까지 틀리던 이유를 학습 줄과 dev로 확인하고 데이터, 학습량, 체크포인트 고르기를 바꾼 판이다. 모델(Qwen3 0.6B)·LoRA 설정·채점 코드(`eval_fc.py`)·test는 v1~v3와 같다. 노트북은 `colab/finetune_qwen3-0.6b-v4_kaggle.ipynb`다(원본 `colab/finetune_v4_cells.py`를 고친 뒤 `python colab/make_notebook_v4.py`로 만든다). Kaggle T4에서 전체 6.45시간, 그중 학습과 중간 채점이 373분 걸렸다.
+v4는 v3까지 틀리던 이유를 학습 줄과 dev로 확인하고 데이터, 학습량, 체크포인트 고르기를 바꾼 판이다. 모델(Qwen3 0.6B)·LoRA 설정·채점 코드(`eval_fc.py`)·test는 v1~v3와 같다. 노트북은 `colab/finetune_qwen3-0.6b-v4_kaggle.ipynb`로 돌렸다(같은 칸의 Colab판은 `finetune_qwen3-0.6b-v4.ipynb`, 원본 `colab/finetune_v4_cells.py`를 고친 뒤 `python colab/make_notebook_v4.py`로 만든다). Kaggle T4에서 전체 6.45시간, 그중 학습과 중간 채점이 373분 걸렸다.
 
 **v3에서 확인한 원인** (v3 GGUF를 노트북 PC llama-server에 올려 직접 물었다)
 
@@ -271,4 +271,16 @@ dev 기록 (시연 대본 45상황은 core·var에서 8번 문장을 뺀 것)
 - '밝았으면'과 '어두운데'는 평가 전용 낱말이라 학습·dev에 없다(생성기가 막는다). "글씨가 잘 안 보여, 불 좀 올려줘"는 같은 문장은 학습에 없지만 "어두워서 잘 안 보여"와 "올려"가 학습 문장에 있다. "책 좀 보게 더 밝게 해줘"는 "더 밝게 해줘"가 학습 문장이다.
 - 8번 문장을 바꾼다면 "학습에 없는 문장" 설명은 '밝았으면'이 든 문장이라야 맞고, 후보를 시험해서 고른 문장이라는 것도 같이 밝힌다. 시연 대본(`hub/demo_scenes.txt`)과 방향성 문서의 8번 문구는 팀이 정한다.
 
-남은 것: 이 절의 수치는 모두 노트북 PC CPU 값이다. 젯슨에서 `jetson_kit/run_llm_eval.sh`가 v4부터 다시 잰다.
+위 수치는 모두 노트북 PC CPU 값이다. 젯슨 값은 다음 절.
+
+### 젯슨 재채점 (2026-12-07)
+
+젯슨 Orin Nano Super(전원 모드 MAXN_SUPER), llama.cpp b8708 도커 이미지, 같은 test 160상황(`test_sha256` `52ae51fb2e499db6`), `--prompt short`, 모델은 노트북에서 잰 것과 같은 이름의 Q8_0 GGUF다(`/models/qwen3-0.6b-cube-v4-Q8_0.gguf`, v3도 같은 식). `jetson_kit/run_llm_eval.sh`로 쟀다. 결과는 `results/ft-qwen3-0.6b-v4_jetson_short.json`, `results/ft-qwen3-0.6b-v3_jetson_short.json`(문장 채점표는 `_report_sheet.csv`), 노트북 기록과 단계별로 맞댄 표는 `results/jetson_vs_laptop.csv`, 장치·이미지 정보는 `results/jetson_env.txt`다.
+
+| 모델 | 노트북 정확도 | 젯슨 정확도 | 출력이 같은 단계 | 노트북만 맞음 | 젯슨만 맞음 | 젯슨 단계 ms(중앙값) | 젯슨 생성 토큰/초 |
+|---|---|---|---|---|---|---|---|
+| v3 | 79.4% | 78.1% | 98.4% | 3 | 1 | 618 | 61.3 |
+| v4 | 98.1% | 98.1% | 100.0% | 0 | 0 | 621 | 61.2 |
+
+- v4는 젯슨에서도 157/160이고 모든 단계의 출력 글자가 노트북과 같다. 위 v4 절의 정확도·틀린 3상황은 젯슨에서도 그대로다.
+- 시연 대본(`make_demo.py --live`, 젯슨 llama-server + `agent.run_turn`, 5번): 대본 상황 55/55, 8번 원래 문장 0/5(노트북과 같이 공부 모드로 답함), 8번을 "조금 더 밝았으면 좋겠어"로 바꾸면 5/5다. 한 턴은 호출이 있으면 중앙값 약 1.25초, 호출 없이 말만 하면 약 0.5초다.
