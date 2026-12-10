@@ -11,7 +11,7 @@ FLOPs (창 하나): Conv = 2 × (Cin/group × 커널) × 출력 원소 수, Gemm
     원소 크기: fp32 4, fp16 2, int8 1바이트. 엔진 입출력은 정밀도와 상관없이 fp32다.
 산술 강도 = FLOPs ÷ 바이트, 한계 성능 = min(최대 연산 성능, 산술 강도 × 대역폭).
 측정 성능 = 배치 FLOPs ÷ GPU 중앙값 시간. 두 한계선보다 한참 아래면 커널 실행 같은 고정 비용이 지배한다고 해석한다(문서 3.6).
-orin_peaks.json은 찬희가 채운다 (전력 모드별 공식 값, 출처 링크 필수). 비어 있으면 표만 낸다.
+orin_peaks.json = Orin Nano Super MAXN_SUPER 공식 값(대역폭·FP16·INT8 Dense)과 FP32 계산값, 출처는 파일 안. 비어 있으면 표만 낸다.
 """
 import argparse
 import json
