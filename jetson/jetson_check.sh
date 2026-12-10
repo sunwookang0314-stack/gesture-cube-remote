@@ -249,6 +249,12 @@ if [ -d "$KIT" ]; then
 else
   say WARN kit "jetson_kit 아직 복사 전 ($KIT)"
 fi
+# 허브가 쓰는 동작 엔진 (bench_trt.py 결과). 없으면 허브는 경고 한 줄 찍고 키보드 입력으로 돎
+ENG=""; REPO="$(cd "$(dirname "$0")/.." && pwd)"
+for p in "$REPO/gesture/trt_results/engines/fp16_b1.engine" "$KIT/gesture/trt_results/engines/fp16_b1.engine"; do
+  [ -f "$p" ] && { ENG="$p"; break; }
+done
+if [ -n "$ENG" ]; then say OK engine "동작 엔진 $ENG (허브가 이걸 씀)"; else say WARN engine "동작 엔진 fp16_b1.engine 없음 — bench_trt.py를 돌리기 전이면 정상. 돌린 뒤에도 없으면 허브가 키보드로 돎"; fi
 
 if [ "$MODE" = print ]; then
   printf '\nFAIL %d개 · WARN %d개' "$NF" "$NW"

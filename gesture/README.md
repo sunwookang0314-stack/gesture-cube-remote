@@ -4,11 +4,10 @@
 
 ## 1. 펌웨어 올리기
 
-1. Arduino IDE → 라이브러리 매니저에서 **Servo** 설치 (Wire는 기본 포함)
-2. `firmware/cube_arduino/cube_arduino.ino` 열기 → 보드 **Arduino UNO** → 업로드
-3. 시리얼 모니터 115200으로 열면 `I,BOOT` → `I,IMU,ok,who=0x68` → `D,...` 줄이 쏟아지면 정상 (확인 후 모니터는 닫는다 — 열려 있으면 수집기가 포트를 못 씀)
+1. `firmware/cube_arduino/cube_arduino.ino` 열기 → 보드 **Arduino UNO** → 업로드
+2. 시리얼 모니터 115200으로 열면 `I,BOOT` → `I,IMU,ok,who=0x68` → `D,...` 줄이 쏟아지면 정상 (확인 후 모니터는 닫는다 — 열려 있으면 수집기가 포트를 못 씀)
 
-배선 (2.5): MPU6050 SDA→A4 · SCL→A5 · VCC→5V · GND, 조도 A0, 스위치 D2(다른 쪽은 GND), 백업 LED D6, 부저 D8, 서보 D9.
+배선 (2.5): MPU6050 SDA→A4 · SCL→A5 · VCC→5V · GND, 조도 A0, 스위치 D2(다른 쪽은 GND), LED 램프 D6, 부저 D8. (서보는 뺐음 12/9)
 ⚠️ 11주차 배선은 스위치가 D6이므로 **스위치를 D2로 먼저 옮긴 뒤** LED를 D6에 꽂는다.
 
 ## 2. 점검
@@ -16,7 +15,7 @@
 ```bash
 pip install -r requirements.txt
 python collect.py --check               # 포트는 자동으로 찾음. 안 되면 --port /dev/cu.usbmodemXXXX (Mac) / COM3 (Windows)
-python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐 → 서보 60°→90°
+python collect.py --check --actuators   # 부저 삑 → LED 켜졌다 꺼짐
 ```
 
 통과 기준: IMU 약 100Hz, **끊김 0, `E,IMU` 읽기 오류 0**, **가만히 두면 가속도 약 1.0g**(1g가 아니면 측정 범위나 배선 문제), PING 응답. 하나라도 어긋나면 `점검 실패: …`로 이유를 찍고 끝나는 코드 1.
@@ -137,7 +136,7 @@ python b2_audio.py data/windows.npz data/raw --out out   # IMU만 vs IMU+소리 
 
 ```python
 from realtime import GestureRecognizer, CONF_MIN      # CONF_MIN = 0.6
-rec = GestureRecognizer()      # 젯슨 trt_results/engines/fp16_b1.engine → 노트북 out/model.onnx 순서로 찾음
+rec = GestureRecognizer()      # gesture/trt_results/engines/fp16_b1.engine → ~/jetson_kit/gesture/trt_results/engines/fp16_b1.engine → out/model.onnx 순서로 찾음 (rec.model_path)
 ev = rec.push([ax, ay, az, gx, gy, gz])   # D줄 하나마다. 창이 차면 {"gesture", "conf", "t", "i", "infer_ms"}, 아니면 None
 ```
 

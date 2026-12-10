@@ -7,13 +7,13 @@
 
   "light_backend": "serial",
   "mode_color": {"study": [255, 255, 255], "sleep": [255, 110, 20], "away": [255, 255, 255], "none": [255, 200, 150]},
-  "servo_angle": {"open": 0, "close": 90},
 
   "dark_below": 300,
   "night_from_hour": 22,
   "night_until_hour": 6,
 
   "conf_min": 0.6,
+  "gesture_model": null,
   "timer_default_sec": 1500,
   "idle_check_min": 60,
   "idle_check_every_min": 60,
