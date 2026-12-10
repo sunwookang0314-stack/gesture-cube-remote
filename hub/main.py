@@ -22,7 +22,6 @@
   flipcube                                                큐브 위아래 뒤집기 (가짜 Arduino)
   skip 분                                                 시계를 앞으로 (타이머·자동 확인 시험)
   lamp off / lamp on                                      무드등 연결 끊기 흉내 (가짜 무드등)
-  servo off / servo on                                    서보 ACK 안 옴 흉내 (가짜 Arduino)
   wait 초 / state / quit
 """
 import argparse
@@ -342,17 +341,15 @@ class Hub:
         """선우 run_turn이 함수마다 부름. 장치를 움직이고 ACK 확인 → 성공 None, 실패 이유 (도구 결과는 run_turn이 만듦)."""
         t0 = time.perf_counter()
         err = None
-        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 서보·발행 시간과 나눠 보려고
+        light_mark = None                     # set_mode: 조명 ACK 직후 (ms, at_ms) — 발행 시간과 나눠 보려고
         try:
             if name in ("set_light", "change_light"):
                 _, new = tool_result(name, args, self.live)
                 err = self.light.set(new["light"])                  # 색은 그대로 (2.7)
                 if not err:
                     self.applied["light"] = new["light"]
-            elif name == "set_blind":
-                err = self.link.command("SERVO", self.cfg["servo_angle"][args["state"]])
-                if not err:
-                    self.applied["blind"] = args["state"]
+            elif name == "set_blind":                               # 서보는 뺐음(12/9): 블라인드는 상태만 바꾸는 가상 장치
+                self.applied["blind"] = args["state"]               # LLM 함수는 그대로 (학습 데이터에 있음) — 상태·폰·로그에만 남음
             elif name == "set_mode":
                 m, p = args["mode"], MODE_PRESET[args["mode"]]
                 lerr = self.light.set(p["light"], color=None if p["light"] == 0 else self.cfg["mode_color"][m])
@@ -360,10 +357,8 @@ class Hub:
                               round((time.time() - self.turn_t0) * 1000) if self.turn_t0 else None)
                 if not lerr:                                        # 하나만 성공해도 그 장치는 바뀐 것 → 상태에 반영
                     self.applied["light"] = self.live["light"] = p["light"]
-                serr = self.link.command("SERVO", self.cfg["servo_angle"][p["blind"]])
-                if not serr:
-                    self.applied["blind"] = self.live["blind"] = p["blind"]
-                err = lerr or serr
+                self.applied["blind"] = self.live["blind"] = p["blind"]   # 가상 블라인드 (서보 없음)
+                err = lerr
                 if not err:
                     if m == "away":
                         self.timer_end = None
@@ -441,8 +436,6 @@ def reset_and_check(hub, llm_real, fallback=()):
         err = conn() if conn else None
         err = err or hub.light.set(0)
         row("무드등 연결·끄기", err is None, err or type(hub.light).__name__)
-    err = hub.link.command("SERVO", cfg["servo_angle"]["open"])
-    row("블라인드 열기 (SERVO ACK)", err is None, err or "")
     err = hub.link.command("BEEP", "off")
     row("부저 끄기 (BEEP ACK)", err is None, err or "")
     if cfg.get("voice", {}).get("enabled"):
@@ -460,7 +453,16 @@ def reset_and_check(hub, llm_real, fallback=()):
     else:
         row("LLM", True, "규칙 대역 (직접 고름)")
     if "gestures" in fallback:
-        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(gesture/out/model.onnx, 젯슨 엔진)이 없어 키보드로 바뀜 — 실물 점검 안 됨")
+        row("동작 인식", False, "gesture/realtime.py 또는 동작 모델(젯슨 엔진, 노트북 gesture/out/model.onnx)이 없어 키보드로 바뀜 — 실물 점검 안 됨"
+            " (엔진 위치는 config gesture_model로 직접 줄 수 있음)")
+    elif hub.rec is not None:
+        mp = getattr(hub.rec, "model_path", None)
+        engine = mp is not None and mp.suffix in (".engine", ".plan")
+        on_jetson = Path("/etc/nv_tegra_release").exists()
+        row("동작 인식", engine or not on_jetson,
+            f"{mp} ({'TensorRT' if engine else 'onnxruntime CPU'})" if mp else "모델 경로 모름")
+        if on_jetson and not engine:
+            echo("       젯슨인데 TensorRT 엔진이 아니라 ONNX로 돎 — bench_trt.py 결과 fp16_b1.engine 경로를 config gesture_model에")
     if "mqtt" in fallback:
         row("MQTT", False, "hub/mqtt_link.py가 없어 가짜 MQTT로 바뀜 — 실물 점검 안 됨")
     elif type(hub.mqtt).__name__ == "FakeMQTT":
@@ -515,8 +517,6 @@ def console(hub, lines, fake_serial, fake_light, script):
                 hub.skew += float(w[1]) * 60
             elif w[0] == "lamp" and fake_light:
                 fake_light.fail = w[1] == "off"
-            elif w[0] == "servo" and fake_serial:
-                (fake_serial.fail.add if w[1] == "off" else fake_serial.fail.discard)("SERVO")
             elif w[0] == "wait":
                 time.sleep(float(w[1]))
             elif w[0] == "state":
@@ -525,7 +525,7 @@ def console(hub, lines, fake_serial, fake_light, script):
             elif w[0] == "quit":
                 break
             else:
-                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube·servo는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
+                echo(f"   ? 모르는 입력 (dark·bright·turn·flipcube는 가짜 Arduino, lamp는 가짜 무드등에서만): {line}")
         except (IndexError, ValueError):
             echo(f"   ? 형식 오류: {line}")
         if script:
@@ -570,7 +570,7 @@ def main():
         GR = load("gesture.realtime", "GestureRecognizer")
         if GR:
             try:
-                rec = GR()
+                rec = GR(cfg["gesture_model"]) if cfg.get("gesture_model") else GR()   # config에 경로가 없으면 realtime.py 기본 순서
             except Exception as e:           # 모델 파일(gesture/out/model.onnx, 젯슨 엔진)이 아직 없음 등
                 echo(f"!! 동작 모델을 못 염 ({type(e).__name__}: {e}) → 동작은 키보드로")
                 fallback.add("gestures")

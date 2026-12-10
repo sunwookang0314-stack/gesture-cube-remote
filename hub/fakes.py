@@ -129,7 +129,7 @@ def parse_command(text):
     lv = re.search(r"밝기\s*(\d+)", t)
     if lv:
         return ("light_set", max(0, min(100, int(lv.group(1)))))
-    if any(w in t for w in ("환하게", "밝게")):
+    if any(w in t for w in ("환하게", "밝게", "밝았")):
         return ("light_change", "up")
     if "어둡게" in t:
         return ("light_change", "down")

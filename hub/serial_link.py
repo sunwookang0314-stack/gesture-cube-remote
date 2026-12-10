@@ -2,7 +2,7 @@
 
     link = SerialLink("/dev/ttyACM0")
     link.start(on_imu)                  # on_imu(t, raw6) — D줄마다 (100Hz), 읽는 스레드에서 불림
-    err = link.command("SERVO", 90)     # A,SERVO를 받으면 None, E,SERVO,코드면 "코드", 1초 안에 없으면 "ack_timeout"
+    err = link.command("LED", 60)       # A,LED를 받으면 None, E,LED,코드면 "코드", 1초 안에 없으면 "ack_timeout"
     link.light_raw                      # 마지막 L 값 (0~1023, 5Hz)
     link.voice_playing                  # 마지막 P 값 — 스피커 재생 중이면 True (마이크 인식을 만들면 그동안 멈추는 데 연결 예정)
 
