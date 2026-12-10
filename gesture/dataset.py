@@ -3,7 +3,7 @@
 사용: python dataset.py data/raw --out data/windows.npz         (팀 수집기 폴더. 사람별 하위 폴더까지 읽는다)
       python dataset.py --phone raw_phone --out ...              (폰 녹화처럼 스위치 없는 파일)
 파일마다 '누른 횟수 vs 잡힌 창 수'와 버린 이유(segment.cut_windows)를 찍는다. '다시 찍기'가 붙으면 그 파일을
-다시 찍는다. 마지막 반복이 파일 끝에 걸려 버려진 것(Ctrl+C로 끊었거나, 다 모은 뒤 1초만 더 받던 예전 수집기 파일)은
+다시 찍는다(버린 게 누름의 10%를 넘을 때만 — 40번 중 4개까지는 그대로 둔다). 마지막 반복이 파일 끝에 걸려 버려진 것(Ctrl+C로 끊었거나, 다 모은 뒤 1초만 더 받던 예전 수집기 파일)은
 다시 찍을 필요가 없다. 지금 수집기는 2초 더 받아서(TAIL_SEC) 이 경우가 안 생긴다.
 
 나누기: 창 하나하나를 섞지 않는다. 파일마다 누른 구간을 시간 순으로 앞 70%는 train, 다음 15%는 val,
@@ -24,6 +24,8 @@ SPLIT = (0.70, 0.15, 0.15)
 GAP_MS = 15          # 창 안 샘플 간격이 이보다 길면 센서가 끊긴 창이라 뺀다 (팀 수집기와 같은 기준)
 
 
+REDO_FRAC = 0.1     # 버린 동작이 누름의 이 비율을 넘으면 다시 찍기 (40번 중 4개까지는 창 36개 이상이라 그대로 씀)
+
 def cut_file(f, switch=True):
     """수집 파일 하나 → 창 자르기 결과 dict (dataset.py와 check_file.py가 같이 씀).
     wins = [(시작, 창, 구간)], drop = 버린 이유별 개수, redo = 다시 찍어야 할 만큼 버려졌나, line = 한 줄 요약."""
@@ -43,9 +45,12 @@ def cut_file(f, switch=True):
         wins = keep
     presses = int((np.diff(btn, prepend=0) == 1).sum())
     note = "".join(f" · {k} {v}" for k, v in drop.items())
-    redo = sum(v for k, v in drop.items() if k != "창이 파일 끝을 넘음")
+    lost = sum(v for k, v in drop.items() if k != "창이 파일 끝을 넘음")
+    redo = lost > REDO_FRAC * presses if presses else lost > 0
     if redo:
         note += "  ← 동작이 버려짐, 다시 찍기"
+    elif lost:
+        note += f" (누름의 {REDO_FRAC:.0%} 이하라 다시 안 찍어도 됨)"
     elif drop.get("창이 파일 끝을 넘음"):
         note += " (수집이 마지막 반복 바로 뒤에 끝나서다. 다시 찍을 필요 없음)"
     if info.get("delay"):

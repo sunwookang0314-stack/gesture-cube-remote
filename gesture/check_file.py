@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dataset import cut_file
+from dataset import REDO_FRAC, cut_file
 from imu import FS, to_units
 from segment import ACC_TH, GYR_TH
 
@@ -82,7 +82,7 @@ def check(path):
     for w in warn:
         print("  ! " + w)
     if r["redo"]:
-        print("  → 다시 찍기 (버린 동작이 있음)")
+        print(f"  → 다시 찍기 (버린 동작이 누름의 {REDO_FRAC:.0%}를 넘음)")
     elif not warn:
         print("  → 문제 없음")
     return bool(r["redo"])

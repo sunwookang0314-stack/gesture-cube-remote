@@ -74,13 +74,17 @@ res.append(ok("잡음이 기준값 절반을 넘음" in txt, "가만히 있을 �
 
 def early(t, raw, btn):                          # 누름을 0.6초 늦게 시작: 움직임이 누르기 전에 시작 → 버림
     on = np.flatnonzero(np.diff(btn, prepend=0) == 1)
-    for a in on[:3]:
+    for a in on[:EARLY_N]:
         btn[a:a + 60] = 0
     return t, raw, btn
 
 
+EARLY_N = 1
+rc, txt = run(variant("tap_face1_early1.csv", early))
+res.append(ok(rc == 0 and "다시 안 찍어도 됨" in txt, "누르기 전에 움직인 누름 1개 → 10% 이하라 그대로, 끝나는 코드 0"))
+EARLY_N = 8
 rc, txt = run(variant("tap_face1_early.csv", early))
-res.append(ok(rc == 1 and "다시 찍기" in txt, "누르기 전에 움직인 누름 3개 → 다시 찍기, 끝나는 코드 1"))
+res.append(ok(rc == 1 and "다시 찍기" in txt, "누르기 전에 움직인 누름 8개 → 10% 넘음, 다시 찍기, 끝나는 코드 1"))
 
 # find_port: 보드 두 개(큐브 Nano + 빵판 UNO)면 D줄이 오는 쪽
 P = lambda d: types.SimpleNamespace(device=d, vid=0x2341, description="Arduino")   # noqa: E731
