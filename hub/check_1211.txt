@@ -1,0 +1,34 @@
+# 12/11 조절 확인 (python hub/main.py --fake --script hub/check_1211.txt) — 부품·LLM 없이 30초쯤. 줄마다 기대 결과
+# config: timer_default_sec 10, conf_min_by double_tap 0.5, flip_sleep true, hide_blind true
+# 0) 큐브 방향 기준 잡기 (허브를 켜고 첫 1초) → "큐브 방향 기준을 잡음"
+wait 1.5
+day
+# 1) 타이머 10초 → "10초 타이머를 시작했어요"
+double_tap
+# 2) double_tap만 문턱 0.5 → 0.53은 실행(타이머 끔), tap 0.53은 "인식 안 됨"
+double_tap 0.53
+tap 0.53
+# 3) 블라인드 숨김 → context 줄과 상태 문장에 블라인드가 없음 ("모드 없음, 조명은 60, 타이머는 꺼져 있어요.")
+shake
+tap
+# 4) 뒤집으면 수면(조명 10) → 모델이 낸 flip은 LLM으로 안 감 → 뒤집힌 채 다이얼(30도 = +17) → 바로 세우면 원래 밝기 60
+flipcube
+wait 1
+flip
+rotate
+turn 30 1
+wait 3.5
+state
+flipcube
+wait 1
+state
+# 5) 수면이 아닐 때 큐브만 뒤집었다 바로 세우기(빠르게, 0.2초) → 아무 일 없음
+flipcube
+wait 0.2
+flipcube
+wait 1
+# 6) 타이머 10초가 실제로 끝남 → "⏰ 타이머 끝"
+double_tap
+wait 11
+state
+quit

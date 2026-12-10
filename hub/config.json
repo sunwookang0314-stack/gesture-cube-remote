@@ -13,8 +13,11 @@
   "night_until_hour": 6,
 
   "conf_min": 0.6,
+  "conf_min_by": {"double_tap": 0.5},
   "gesture_model": null,
-  "timer_default_sec": 1500,
+  "timer_default_sec": 10,
+  "flip_sleep": true,
+  "hide_blind": true,
   "idle_check_min": 60,
   "idle_check_every_min": 60,
   "pending_timeout_min": 10,

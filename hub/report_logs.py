@@ -132,7 +132,7 @@ def analyze(recs):
             turns.append(r)
         elif k == "gesture":
             gestures.append(r)
-        elif k == "error" or (k in ("dial_fail",)):
+        elif k == "error" or (k in ("dial_fail", "flip_fail")):
             errors.append(r)
     out = {"turns": len(turns), "gestures": len(gestures), "calls": len(calls)}
     ok_turns, excluded = [], {}
