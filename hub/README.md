@@ -100,6 +100,8 @@ ssh hansungai@192.168.55.1 'tail -n 0 -F ~/hub_console.log' | python3 jetson/spe
 python3 jetson/voice_button.py
 ```
 
+윈도우에서는 노트북 1·2 대신 `jetson\speak_hub.cmd`(스피커)와 `jetson\voice_button.cmd`(말하기 버튼)를 더블클릭한다.
+
 12/12 젯슨 측정(`jetson/voice_check.py`, 13문장): base 받아쓰기 11/13 · 호출 12/12 · 4.4초, tiny 2.0초지만 받아쓰기 5/13, small 17초. 확인 단계가 없어서 받아쓰기가 틀리면 틀린 대로 실행된다.
 
 ## 4.4-A 규칙이 어디 있나
