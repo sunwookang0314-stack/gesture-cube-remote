@@ -18,6 +18,7 @@
   > 문장                                                  폰 명령 (cube/cmd로 온 것처럼)
   dark / bright                                           조도 (가짜 Arduino)
   night / day / now                                       시각 강제 (now = 실제 시계)
+  upright                                                 지금 큐브 자세를 '바로 세움'으로 다시 기억 (config flip_sleep)
   turn 90 [초]                                            큐브를 수직축으로 돌리기 (다이얼 시험, 가짜 Arduino)
   flipcube                                                큐브 위아래 뒤집기 (가짜 Arduino)
   skip 분                                                 시계를 앞으로 (타이머·자동 확인 시험)
@@ -43,11 +44,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "hub"), str(ROOT / "llm")]   # llm/rules.py가 cube_tools를 바로 import함
 
 from llm.cube_tools import CONTEXT_KEYS, DEFAULT_MAPPING, MODE_PRESET, tool_result  # noqa: E402
-from hub.dial import Dial  # noqa: E402
+from hub.dial import ACC_LSB_PER_G, Dial  # noqa: E402
 
 PRIO_CMD, PRIO_EVENT, PRIO_GESTURE = 0, 1, 2          # P3: 겹치면 명령 먼저
 MODE_KO = {"study": "공부", "sleep": "수면", "away": "외출", "none": "없음"}
 GESTURES_ALL = ["shake", "flip", "tap", "double_tap", "rotate", "idle"]
+UP_COS, UP_HOLD = 0.7, 40                             # flip_sleep: 기준 방향(또는 그 반대)과 45° 안쪽이 0.4초 이어지면 그 방향으로 본다
 
 
 def echo(msg):
@@ -107,6 +109,10 @@ class Hub:
         self.dial_ok_level = 0                # 다이얼 중 마지막으로 쓰기에 성공한 밝기
         self.applied = {}                     # 이번 턴에 장치에 실제로 적용된 값 (부분 실패 때도 상태에 반영)
         self.imu_link = None                  # config imu_port가 있으면 IMU(D줄)만 받는 두 번째 링크 (나노)
+        self.up = self.up_ref = None          # flip_sleep: 가속도로 본 '위' 방향(저역 통과), 허브를 켰을 때의 방향(= 바로 세움)
+        self.up_n = self.side_n = 0
+        self.side = "up"                      # 지금 큐브 방향 (up = 바로 세움, down = 뒤집힘)
+        self.sleep_prev = None                # 뒤집어서 수면으로 들어가기 직전의 모드·조명·블라인드 (바로 세우면 되돌림)
         params = inspect.signature(run_turn).parameters
         self.turn_kw = {}                     # 선우 run_turn이 받는 것만 넘김
         if "timer_default_sec" in params:
@@ -137,7 +143,37 @@ class Hub:
             time.sleep(0.02)
 
     # ---------- 입력 ----------
+    def track_up(self, acc):
+        """큐브가 뒤집혀 있는지 본다 (config flip_sleep, 12/11 선우). Serial 읽는 스레드에서 100Hz.
+        가만히 있을 때 가속도계는 위쪽으로 1g를 읽는다(dial.py와 같은 원리). 허브를 켠 뒤 큐브가 1초 가만히 있으면 그 방향을
+        '바로 세움'으로 기억하고, 그 반대(또는 원래) 방향이 UP_HOLD 샘플 이어지면 orient 이벤트를 넣는다.
+        12/10 실물 기록 4분(세게 흔들기·기울여 돌리기·세게 내려놓기 포함)에 돌렸을 때 뒤집기 5번의 10회만 잡혔다."""
+        up = self.up = list(acc) if self.up is None else [0.95 * u + 0.05 * a for u, a in zip(self.up, acc)]
+        ref = self.up_ref                     # upright(키보드 스레드)가 도중에 None으로 바꿔도 이 샘플은 읽어 둔 값으로 끝낸다
+        if ref is None:                       # 기준 잡는 중: 가만히(크기 1g ± 15%, 저역 통과 값과 같은 방향) 100샘플 이어져야 잡는다
+            a2, u2 = sum(a * a for a in acc) ** 0.5, sum(u * u for u in up) ** 0.5
+            still = 0.85 * ACC_LSB_PER_G < a2 < 1.15 * ACC_LSB_PER_G and sum(a * u for a, u in zip(acc, up)) > 0.98 * a2 * u2
+            self.up_n = self.up_n + 1 if still else 0
+            if self.up_n >= 100:
+                self.up_ref, self.side, self.side_n = tuple(up), "up", 0
+                echo("   큐브 방향 기준을 잡음 — 지금 자세가 '바로 세움' (다르면 쓰는 자세로 가만히 두고 upright 입력)")
+                if self.sleep_prev is not None:                   # 틀린 기준으로 들어가 있던 수면을 풀어 준다 (upright로 다시 잡은 경우)
+                    self.put(PRIO_EVENT, ("orient", "up"))
+            return
+        n = (sum(u * u for u in up) * sum(r * r for r in ref)) ** 0.5
+        c = sum(u * r for u, r in zip(up, ref)) / n if n else 0.0
+        side = "down" if c < -UP_COS else "up" if c > UP_COS else None
+        if side is None or side == self.side:
+            self.side_n = 0
+            return
+        self.side_n += 1
+        if self.side_n >= UP_HOLD:
+            self.side, self.side_n = side, 0
+            self.put(PRIO_EVENT, ("orient", side))
+
     def on_imu(self, t, raw6):                # Serial 읽는 스레드에서 100Hz로 불림
+        if self.cfg.get("flip_sleep"):
+            self.track_up(raw6[:3])
         if self.dial.active:
             self.dial.push(t, raw6)
         if self.rec is not None:
@@ -180,6 +216,8 @@ class Hub:
         elif kind == "event" and val == "idle_check":
             if self.state["light"] > 0 and self.state["mode"] != "sleep" and not self.dial.active:
                 self.turn(event="idle_check")
+        elif kind == "orient":
+            self.on_orient(val)
         elif kind == "dial_end":                                  # 이미 마무리했거나(명령이 먼저 처리) 옛 세션이면 무시
             gen, reason = val
             if self.dial_open and gen == self.dial_session:
@@ -198,7 +236,10 @@ class Hub:
         if g == "idle":                                           # P1
             echo(f"   (idle {conf:.2f} — 무시)")
             return
-        if conf < self.cfg["conf_min"]:                           # P1
+        if g == "flip" and self.flip_sleep_on():                  # 수면 모드는 뒤집힌 '상태'로 정한다 → on_orient
+            echo(f"   (flip {conf:.2f} — 수면 모드는 큐브 방향으로 정함, LLM 안 부름)")
+            return
+        if conf < self.cfg.get("conf_min_by", {}).get(g, self.cfg["conf_min"]):   # P1 (동작별 문턱이 있으면 그 값)
             echo(f"   인식 안 됨 ({g} conf {conf:.2f})")
             return
         if self.dial.active:                                      # P4: 다이얼 중엔 LLM에 안 보냄, tap은 종료
@@ -209,7 +250,57 @@ class Hub:
             self.finish_dial(report=True, reason=getattr(self.dial, "reason", "still"))
         self.last_action = self.clock()
         echo(f"▶ 동작 {g} ({conf:.2f})")
-        self.turn(gesture=g, conf=round(conf, 2), t_in=ev.get("t"))
+        if conf < self.cfg["conf_min"] and hasattr(self.rec, "hold"):   # 인식기는 0.6 이상일 때만 쿨다운 1.5초를 건다 →
+            self.rec.hold()                                             # conf_min_by로 더 낮게 통과한 동작은 여기서 건다
+        # LLM 학습 데이터의 conf는 0.6~0.99다. 낮게 통과한 동작은 0.6으로 넘긴다 (실제 값은 위 gesture 로그에 있음)
+        self.turn(gesture=g, conf=round(max(conf, self.cfg["conf_min"]), 2), t_in=ev.get("t"))
+
+    def flip_sleep_on(self):                  # 폰으로 뒤집기의 뜻을 바꿨거나(remap) IMU 값이 아예 안 오면 예전처럼 LLM으로
+        return bool(self.cfg.get("flip_sleep")) and self.up is not None and self.state["mapping"].get("flip") == "mode"
+
+    def on_orient(self, side):
+        """뒤집혀 있는 동안 수면 모드, 바로 세우면 들어가기 전 상태로 (12/11 선우). LLM을 거치지 않는다 —
+        LLM 함수에는 모드를 끄는 것이 없고, v4는 뒤집기를 '시각·조도로 모드 고르기'로 학습했다.
+        턴이 아니라서 call 로그는 안 남긴다(report_logs가 다음 턴의 호출로 붙인다). 결과는 flip_sleep·flip_wake·flip_fail로 남는다."""
+        self.log("orient", side=side, mode=self.state["mode"])
+        if not (self.flip_sleep_on() or (side == "up" and self.sleep_prev)):   # 뒤집힌 채 뒤집기 뜻을 바꿨어도 세우면 풀린다
+            return
+        if self.dial_open:                                        # 다이얼 중에 뒤집으면 다이얼을 먼저 끝냄 (on_command와 같음)
+            self.dial.end("flip")
+            self.finish_dial(report=False, reason="flip")
+        self.last_action = self.clock()
+        if side == "down":
+            if self.state["mode"] == "sleep":                     # 폰 명령으로 이미 수면
+                echo("   (큐브 뒤집힘 — 이미 수면 모드)")
+                return
+            echo("▶ 큐브 뒤집힘 → 수면 모드")
+            prev, p = {k: self.state[k] for k in ("mode", "light", "blind")}, MODE_PRESET["sleep"]
+            err = self.light.set(p["light"], color=self.cfg["mode_color"]["sleep"])
+            if err:                                               # 조명이 안 바뀌었으면 상태도 그대로
+                self.say("무드등이 응답하지 않아서 수면 모드로 바꾸지 못했어요.", kind="flip_fail", error=err)
+                return
+            self.state.update(p, mode="sleep")                    # 조명 10 + 가상 블라인드 닫힘 (LLM의 set_mode(sleep)와 같은 값)
+            self.sleep_prev = prev
+            self.mqtt.publish(self.topics["mode"], MODE_KO["sleep"])
+            self.link.command("BEEP", "confirm")
+            self.say("큐브를 뒤집어서 수면 모드로 전환했어요.", kind="flip_sleep", voice="set_mode:sleep")
+            return
+        if self.state["mode"] != "sleep":                         # 수면이 아닌데 바로 세움 (폰 명령으로 모드가 바뀌었음 등)
+            self.sleep_prev = None
+            return
+        echo("▶ 큐브 바로 세움 → 수면 모드 해제")
+        prev = self.sleep_prev or {"mode": "none", "light": self.state["light"], "blind": "open"}   # 폰 명령으로 들어온 수면: 조명은 그대로
+        err = self.light.set(prev["light"], color=None if prev["light"] == 0 else self.cfg["mode_color"][prev["mode"]])
+        if err:                                                   # sleep_prev는 남겨 둔다 → 다시 뒤집었다 세우면 같은 값으로 다시 시도
+            self.say("무드등이 응답하지 않아서 수면 모드를 풀지 못했어요.", kind="flip_fail", error=err)
+            return
+        self.sleep_prev = None
+        self.state.update(prev)
+        if prev["light"] == 0:
+            self.state["pending"] = None
+        self.mqtt.publish(self.topics["mode"], MODE_KO[prev["mode"]])
+        self.link.command("BEEP", "confirm")
+        self.say(f"큐브를 바로 세워서 수면 모드를 해제했어요, 조명은 {prev['light'] or '꺼짐'}.", kind="flip_wake", voice=None)
 
     def on_command(self, text):
         self.log("command", text=text)
@@ -285,7 +376,8 @@ class Hub:
         ctx = self.context(gesture, conf, event)
         self.live = dict(ctx)
         echo(f"   context: {'어두움' if ctx['brightness'] == 'dark' else '밝음'}·{'밤' if ctx['time_of_day'] == 'night' else '낮'}, "
-             f"모드 {MODE_KO[ctx['mode']]}, 조명 {ctx['light']}, 블라인드 {ctx['blind']}, "
+             f"모드 {MODE_KO[ctx['mode']]}, 조명 {ctx['light']}, "
+             + ("" if self.cfg.get("hide_blind") else f"블라인드 {ctx['blind']}, ") +
              f"타이머 {str(ctx['timer_left_min']) + '분' if ctx['timer_left_min'] else '없음'}"
              + (f", 대기 질문 {ctx['pending']}" if ctx["pending"] else ""))
         if self.rec is not None:
@@ -318,6 +410,10 @@ class Hub:
         if self.rec is not None:
             self.rec.paused = self.dial_open                        # 다이얼 중엔 계속 멈춤 → finish_dial에서 풂
         say = out["say"]
+        if self.cfg.get("hide_blind"):                              # 서보를 뺐다(12/9). 모델은 블라인드를 넣어 학습돼서 문장에서 그 부분만 지운다
+            for w in (", 블라인드는 열림", ", 블라인드는 닫힘",     # 상태 문장 / 못 하는 요청 "조명과 블라인드, 타이머, …만" /
+                      "과 블라인드", ", 블라인드"):                 # 인사 "조명, 블라인드, 타이머, …" (모델이 낸 원문은 로그 steps에 남는다)
+                say = say.replace(w, "")
         self.mqtt.publish(self.topics["log"], say)                  # 7장 cube/log: 판단 이유·보고
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
@@ -362,6 +458,7 @@ class Hub:
                 if not err:
                     if m == "away":
                         self.timer_end = None
+                    self.sleep_prev = None                          # LLM이 모드를 바꿨으면 뒤집기 전 상태 기억은 버린다 (flip_sleep)
                     self.mqtt.publish(self.topics["mode"], MODE_KO[m])
             elif name == "start_timer":                              # P7: 인자 없으면 설정값
                 sec = args["minutes"] * 60 if "minutes" in args else self.cfg["timer_default_sec"]
@@ -483,7 +580,7 @@ def reset_and_check(hub, llm_real, fallback=()):
     row("젯슨 시각", now.year >= 2026, f"{now:%Y-%m-%d %H:%M} → {hub.time_of_day()} (젯슨은 부팅 때 시계가 밀림, 틀리면 sudo date -s)")
     raw = hub.link.light_raw
     row("조도", raw is not None, f"{raw} → {hub.brightness()} (기준 {cfg['dark_below']})")
-    echo(f"  상태: 모드 none, 매핑 기본값, 조명 0, 블라인드 열림, 타이머 없음 · 로그 {hub.log_path}")
+    echo(f"  상태: 모드 none, 매핑 기본값, 조명 0, {'' if cfg.get('hide_blind') else '블라인드 열림, '}타이머 없음 · 로그 {hub.log_path}")
     hub.log("reset", rows=rows)
     return all(ok for _, ok in rows)
 
@@ -509,6 +606,8 @@ def console(hub, lines, fake_serial, fake_light, script):
                 hub.force_tod = w[0]
             elif w[0] == "now":
                 hub.force_tod = None
+            elif w[0] == "upright":                               # 지금 자세를 '바로 세움'으로 다시 기억 (1초 뒤 잡힘)
+                hub.up_ref, hub.up_n, hub.side = None, 0, "up"
             elif w[0] == "turn" and fake_serial:
                 fake_serial.turn(float(w[1]), float(w[2]) if len(w) > 2 else 1.0)
             elif w[0] == "flipcube" and fake_serial:
@@ -521,7 +620,8 @@ def console(hub, lines, fake_serial, fake_light, script):
                 time.sleep(float(w[1]))
             elif w[0] == "state":
                 hub.wait_idle()
-                echo(f"   상태 {hub.state} · 타이머 {hub.timer_left_min()} · 다이얼 {hub.dial.active}")
+                st = {k: v for k, v in hub.state.items() if not (k == "blind" and hub.cfg.get("hide_blind"))}
+                echo(f"   상태 {st} · 타이머 {hub.timer_left_min()} · 다이얼 {hub.dial.active}")
             elif w[0] == "quit":
                 break
             else:
@@ -655,7 +755,8 @@ def main():
         keys = rec is None
         if a.script:
             lines = Path(a.script).read_text(encoding="utf-8").splitlines()
-        elif keys or fake_serial or fake_light or isinstance(mqtt, fakes.FakeMQTT):
+        elif (keys or fake_serial or fake_light or isinstance(mqtt, fakes.FakeMQTT)
+              or (cfg.get("flip_sleep") and sys.stdin.isatty())):   # flip_sleep: 전부 실물이어도 upright를 칠 수 있게
             echo("키보드 입력 받는 중 (도움말: python hub/main.py -h)")
             lines = sys.stdin
         else:
