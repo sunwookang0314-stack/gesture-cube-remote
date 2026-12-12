@@ -16,6 +16,7 @@
 키보드 입력 (--fake 또는 --gestures keys):
   shake / flip / tap / double_tap / rotate / idle [conf]   동작 (conf 기본 0.95)
   > 문장                                                  폰 명령 (cube/cmd로 온 것처럼)
+  v (또는 mic) → (말하기)                                 음성 명령: USB 마이크 4초 녹음 → Whisper 받아쓰기 → 바로 폰 명령과 같은 길
   dark / bright                                           조도 (가짜 Arduino)
   night / day / now                                       시각 강제 (now = 실제 시계)
   upright                                                 지금 큐브 자세를 '바로 세움'으로 다시 기억 (config flip_sleep)
@@ -26,6 +27,7 @@
   wait 초 / state / quit
 """
 import argparse
+import array
 import importlib
 import inspect
 import itertools
@@ -33,11 +35,14 @@ import json
 import os
 import queue
 import re
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
 import urllib.request
+import wave
 from datetime import datetime
 from pathlib import Path
 
@@ -46,6 +51,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "hub"), str(ROOT / "llm")]   # llm/rules.p
 
 from llm.cube_tools import CONTEXT_KEYS, DEFAULT_MAPPING, MODE_PRESET, tool_result  # noqa: E402
 from hub.dial import ACC_LSB_PER_G, Dial  # noqa: E402
+from hub.stt import TranscriptionError, transcribe  # noqa: E402  (찬희 #43)
 
 PRIO_CMD, PRIO_EVENT, PRIO_GESTURE = 0, 1, 2          # P3: 겹치면 명령 먼저
 MODE_KO = {"study": "공부", "sleep": "수면", "away": "외출", "none": "없음"}
@@ -212,8 +218,8 @@ class Hub:
         kind, val = item
         if kind == "gesture":
             self.on_gesture(val)
-        elif kind == "cmd":
-            self.on_command(val)
+        elif kind in ("cmd", "voice"):
+            self.on_command(val, source=kind)
         elif kind == "event" and val == "idle_check":
             if self.state["light"] > 0 and self.state["mode"] != "sleep" and not self.dial.active:
                 self.turn(event="idle_check")
@@ -303,9 +309,9 @@ class Hub:
         self.link.command("BEEP", "confirm")
         self.say(f"큐브를 바로 세워서 수면 모드를 해제했어요, 조명은 {prev['light'] or '꺼짐'}.", kind="flip_wake", voice=None)
 
-    def on_command(self, text):
-        self.log("command", text=text)
-        echo(f"▶ 폰 명령: {text}")
+    def on_command(self, text, source="cmd"):
+        self.log("command", text=text, source="voice" if source == "voice" else "phone")
+        echo(f"▶ {'음성' if source == 'voice' else '폰'} 명령: {text}")
         if self.dial_open:                                        # P4: 다이얼을 먼저 끝내고(보고 없이) 명령 처리
             self.dial.end("command")                              # IMU 스레드가 이미 끝냈어도(종료 이벤트가 큐에 대기) 여기서 마무리
             self.finish_dial(report=False, reason="command")      # → 큐의 dial_end는 나중에 무시됨
@@ -601,8 +607,75 @@ def reset_and_check(hub, llm_real, fallback=()):
     return all(ok for _, ok in rows)
 
 
+# ---------------- 음성 입력 (mic) ----------------
+WHISPER_DIR = ROOT / "build" / "whisper"          # bash jetson/whisper_setup.sh 가 만든 곳
+MIC_SEC = 4                                       # jetson/voice_check.py 와 같은 4초
+
+
+def find_mic():
+    """arecord -l 에서 USB 마이크 → 'plughw:카드,장치' (jetson/voice_check.py 와 같은 기준). 없으면 None."""
+    try:
+        out = subprocess.run(["arecord", "-l"], capture_output=True, text=True, timeout=10).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    for card, name, dev, rest in re.findall(r"^card (\d+): (.*?), device (\d+):(.*)$", out, flags=re.M):
+        if "usb" in (name + rest).lower():
+            return f"plughw:{card},{dev}"
+    return None
+
+
+def wav_peak(path):
+    """16비트 모노 WAV의 최댓값 0~32767 (jetson/voice_check.py level 과 같은 기준: 500 미만 = 거의 무음)."""
+    with wave.open(str(path), "rb") as w:
+        data = array.array("h", w.readframes(w.getnframes()))
+    if sys.byteorder == "big":
+        data.byteswap()
+    return max((abs(v) for v in data), default=0)
+
+
+def console_mic(hub, voice):
+    """v: 녹음 → 받아쓰기 → 받아쓴 글을 바로 폰 명령과 같은 길(LLM 한 턴)로."""
+    if not voice:
+        echo(f"   음성 입력 꺼짐: {WHISPER_DIR}에 whisper-cli·ggml-<모델>.bin이 없다 (bash jetson/whisper_setup.sh)")
+        return
+    device = voice["device"] or find_mic()
+    if not device:
+        echo("   마이크 없음: USB 마이크를 꽂는다 (arecord -l)")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "mic.wav"
+        echo(f"   ● {MIC_SEC}초 녹음 중 … 지금 말한다")
+        try:
+            r = subprocess.run(["arecord", "-q", "-D", device, "-f", "S16_LE", "-r", "16000", "-c", "1",
+                                "-d", str(MIC_SEC), str(wav)], capture_output=True, text=True, timeout=MIC_SEC + 10)
+        except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+            echo(f"   녹음 실패: {type(e).__name__}")
+            return
+        if r.returncode != 0:
+            echo(f"   녹음 실패: {r.stderr.strip() or r.returncode}")
+            return
+        peak = wav_peak(wav)
+        if peak < 500:                                           # 무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄 (12/12)
+            echo(f"   소리가 거의 없다 (최대 {peak}) → 마이크 가까이에서 다시 mic")
+            return
+        echo(f"   받아쓰는 중 ({voice['model'].stem.replace('ggml-', '')}) …")
+        t0 = time.time()
+        try:
+            text = transcribe(wav, executable=voice["cli"], model=voice["model"]).strip()
+        except TranscriptionError as e:
+            echo(f"   받아쓰기 실패: {e}")
+            return
+    sec = time.time() - t0
+    hub.log("voice", text=text, stt_sec=round(sec, 1))
+    if not text:
+        echo("   받아쓴 글이 비었다 → 다시 mic")
+        return
+    echo(f"   받아쓴 글: {text!r}  ({sec:.1f}초) → 바로 실행")
+    hub.put(PRIO_CMD, ("voice", text))                          # 확인(yes) 없이 폰 명령과 같은 길로
+
+
 # ---------------- 키보드·대본 입력 ----------------
-def console(hub, lines, fake_serial, fake_light, script):
+def console(hub, lines, fake_serial, fake_light, script, voice=None):
     for line in lines:
         line = line.strip()
         if not line or line.startswith("#"):
@@ -613,6 +686,8 @@ def console(hub, lines, fake_serial, fake_light, script):
         try:
             if line.startswith(">"):
                 hub.on_phone(line[1:].strip())
+            elif w[0] in ("v", "mic"):
+                console_mic(hub, voice)
             elif w[0] in GESTURES_ALL:
                 conf = float(w[1]) if len(w) > 1 else 0.95
                 hub.put(PRIO_GESTURE, ("gesture", {"gesture": w[0], "conf": conf, "t": time.time()}))
@@ -672,7 +747,13 @@ def main():
     ap.add_argument("--mqtt", choices=["module", "fake"])
     ap.add_argument("--script", help="키보드 입력 대신 파일의 줄을 차례로 넣고 끝냄")
     ap.add_argument("--check", action="store_true", help="초기화·점검만 하고 끝")
+    ap.add_argument("--whisper", default="base", metavar="MODEL",
+                    help="mic 음성 입력의 Whisper 모델 (build/whisper/ggml-MODEL.bin, 기본 base · 12/12 측정 4.4초)")
+    ap.add_argument("--mic", help="녹음 장치 (기본: arecord -l 의 USB 마이크, 예 plughw:2,0)")
     a = ap.parse_args()
+    voice = None
+    if (WHISPER_DIR / "whisper-cli").exists() and (WHISPER_DIR / f"ggml-{a.whisper}.bin").exists():
+        voice = {"cli": WHISPER_DIR / "whisper-cli", "model": WHISPER_DIR / f"ggml-{a.whisper}.bin", "device": a.mic}
     cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
     if a.fake:
         a.serial, a.gestures, a.llm, a.light, a.mqtt = (a.serial or "fake", a.gestures or "keys", a.llm or "rules",
@@ -778,7 +859,7 @@ def main():
         else:
             lines = None
         if lines is not None:
-            threading.Thread(target=console, args=(hub, lines, fake_serial, fake_light, bool(a.script)), daemon=True).start()
+            threading.Thread(target=console, args=(hub, lines, fake_serial, fake_light, bool(a.script), voice), daemon=True).start()
         hub.run()
     except KeyboardInterrupt:
         if a.check:

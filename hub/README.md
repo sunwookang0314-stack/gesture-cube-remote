@@ -83,6 +83,25 @@ python hub/main.py --serial fake --gestures keys --llm rules --light fake
 
 폰은 같은 네트워크에서 브로커를 띄운 장치의 IP와 1883 포트로 접속한다. `cube/log`를 구독하고 `cube/cmd`에 일반 텍스트 `불 꺼줘`를 Retain 없이 보낸다. 메인 루프에 `폰 명령: 불 꺼줘`가 출력되고 폰 앱에 보고 문장이 오면 양방향 연결이 된 것이다. 토픽을 바꾸려면 `mqtt_topics`를 수정한다.
 
+## 마이크로 말해서 명령 (12/12 승하, 찬희 #43의 `hub/stt.py` 사용)
+
+준비: 젯슨 `bash jetson/whisper_setup.sh`(→ `build/whisper/`), USB 마이크, LLM 서버. 마이크 소리가 작으면 `amixer -c 2 sset Mic 80% cap`.
+
+허브 입력에 `v`(또는 `mic`)를 넣으면 USB 마이크로 4초 녹음 → Whisper(기본 base, `--whisper tiny|base|small`) → 받아쓴 글을 확인 없이 바로 `> 문장`과 같은 길(LLM 한 턴)로 넣는다. 화면에는 `받아쓴 글: '…'` 다음 `▶ 음성 명령`이 찍히고, 로그에는 `voice`(글·받아쓰기 초)와 `command`(source voice)가 남는다. 거의 무음(최댓값 500 미만)이면 받아쓰기 전에 멈춘다(무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄).
+
+시연(노트북에서 엔터만 누르기):
+
+```bash
+# 젯슨: 허브를 파이프 입력으로 켠다 (USB가 끊겨도 안 꺼지게)
+PYTHONUNBUFFERED=1 setsid nohup bash jetson/hub_fifo.sh > ~/hub_console.log 2>&1 < /dev/null &
+# 노트북 1: 허브 화면 + '말:' 줄을 스피커로
+ssh hansungai@192.168.55.1 'tail -n 0 -F ~/hub_console.log' | python3 jetson/speak_laptop.py
+# 노트북 2: 엔터 = 말하기, 글자+엔터 = 문장 대신 보내기
+python3 jetson/voice_button.py
+```
+
+12/12 젯슨 측정(`jetson/voice_check.py`, 13문장): base 받아쓰기 11/13 · 호출 12/12 · 4.4초, tiny 2.0초지만 받아쓰기 5/13, small 17초. 확인 단계가 없어서 받아쓰기가 틀리면 틀린 대로 실행된다.
+
 ## 4.4-A 규칙이 어디 있나
 
 | 규칙 | 구현 |
