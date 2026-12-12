@@ -1,6 +1,7 @@
 @echo off
 chcp 65001 >nul
-rem 시연용 말하기 버튼 (윈도우, 더블클릭). 엔터 = 4초 녹음 → 받아쓰기 → 실행. 젯슨 허브는 jetson/hub_fifo.sh로 켜져 있어야 함
+rem Demo talk button (Windows, double-click). Enter = record 4s on the Jetson mic, transcribe, run.
+rem Needs the Jetson hub started with jetson/hub_fifo.sh (see hub/README.md).
 cd /d "%~dp0.."
 python jetson\voice_button.py %*
 pause
