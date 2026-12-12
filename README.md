@@ -6,8 +6,9 @@
 지능형 IoT 통신시스템 2026 기말 프로젝트 — Jetson Orin Nano 기반 LLM 오케스트레이터 + 딥러닝 전문가 모델 지능형 IoT 에이전트 (Perceive → Plan → Act → Report)
 
 ```
-큐브(IMU) ─I2C─ Arduino UNO ─USB Serial─ Jetson ─BLE─ 무드등
-   조도·램프·부저·스피커 ┘            │ └─ MQTT ─ 폰 (명령·알림)
+큐브 = Arduino Nano 33 BLE (보드 안 IMU BMI270) ─USB Serial─┐
+Arduino UNO (LED 램프 D2~D5 · 부저 D8) ─────USB Serial─┤
+USB 마이크 ──────────────────────────────────USB─┴ Jetson ─ MQTT ─ 폰 (명령·알림)
                                             ├ 동작 인식 1D CNN (TensorRT)
                                             ├ Whisper base (USB 마이크 → 글, whisper.cpp)
                                             └ Qwen3 0.6B LoRA (llama-server, 함수 호출)
@@ -22,18 +23,17 @@
 - **전문가 모델(딥러닝)**: IMU 6축 100Hz 창을 받는 1D CNN 동작 분류 (`shake` `flip` `tap` `double_tap` `rotate` `idle` 6클래스, 3.1) → ONNX → TensorRT FP32/FP16/INT8
 - **음성 입력**: Jetson USB 마이크 → 4초 녹음 → whisper.cpp **base**(한국어 받아쓰기, CPU) → 받아쓴 글을 폰 명령과 같은 길로 LLM에. 12/12 젯슨 측정 13문장: 받아쓰기 11/13 · 맞는 함수 호출 12/12 · 받아쓰기 4.4초 (tiny 2.0초·5/13, small 17초) (`jetson/voice_check.py`, [`hub/README.md`](hub/README.md) "마이크로 말해서 명령")
 - **LLM에 제공하는 함수(도구) 10개** (`llm/cube_tools.py`): `set_light` `change_light` `set_blind` `set_mode` `start_timer` `stop_timer` `start_dial` `notify_phone` `get_status` `remap_gesture`
-- **센서·액추에이터와 핀 연결표** (방향성 문서 2.5, 그림은 `docs/wiring.html`)
+- **센서·액추에이터와 핀 연결표** — 12/10 배선, 펌웨어 `firmware/cube_arduino/cube_arduino.ino` v2-led4 맨 위 주석 기준 (방향성 문서 2.5와 `docs/wiring.html`은 그 전 배선)
 
 | 부품 | 핀 | 비고 |
 |---|---|---|
-| MPU6050 (GY-521, 큐브 안) | SDA A4, SCL A5, 5V, GND | ±8g / ±1000°/s, 100Hz |
-| 조도센서 CdS | A0 (10kΩ 분압) | 5Hz, 어두움/밝음 판단 |
+| IMU BMI270 (Arduino Nano 33 BLE 보드 안, 큐브 한가운데) | 배선 없음 (보드 내부 I2C), Nano → Jetson USB | ±8g / ±1000°/s, 100Hz (`firmware/cube_nano33ble/`, 허브 `config.json` `imu_port`) |
+| LED 램프 4개 (= 무드등) | UNO D2·D3·D4·D5 → 저항 → LED → GND (하나씩) | `C,LED,0~100`, 네 개가 같이 밝아짐 |
+| 부저 (능동) | UNO D8 → 저항 → 부저 +, 부저 − → GND | 확인음·타이머 끝 |
 | USB 마이크 | Jetson USB (ALSA `plughw:2,0`, `arecord -l`의 USB 장치) | 16kHz·모노·16비트, 4초 녹음 → Whisper. 입력 볼륨 0%면 `amixer -c 2 sset Mic 80% cap` |
-| 스위치 | D2 (INPUT_PULLUP) | 데이터 수집 라벨 |
-| 음성 스피커 DFR1173 | D5 → 1kΩ → RX, TX → D4, BUSY → D3 | 미리 녹음한 파일 재생 (2.8) |
-| 백업 LED | D6 (PWM) | 무드등이 안 될 때만 |
-| 부저 (능동) | D8 (NPN 트랜지스터) | 확인음·타이머 끝 |
-| BLE 무드등 | Jetson과 직접 BLE | 평소 조명 (2.7) |
+| 조도센서 CdS | 뺌 (UNO A0 비어 있음, 펌웨어 `LIGHT_SENSOR=false`) | A0를 내부 풀업으로 묶어 늘 밝음(약 1023)으로 보냄 → 어두움 판단 안 함 |
+| 음성 스피커 DFR1173 | 뺌 (펌웨어 핀만 D12→1kΩ→RX, TX→D11, BUSY→D10) | 말은 노트북 스피커가 읽음 (`jetson/speak_laptop.py`) |
+| 서보 (블라인드) | 뺌 (12/9) | 블라인드는 허브에서 상태만 바꾸는 가상 장치 |
 
 ## 2. 디렉터리 구조
 
