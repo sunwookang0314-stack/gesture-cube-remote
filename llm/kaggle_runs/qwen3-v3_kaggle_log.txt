@@ -1,0 +1,564 @@
+OK cube_tools.py 2af88508357f9866
+OK eval_fc.py 4c8e290f227bdca2
+OK dev.jsonl 577f79097afd5b5c
+OK test.jsonl 52ae51fb2e499db6
+OK train_v3.jsonl 41bbfd9e55058964
+Tesla T4 | bf16: False | transformers 5.12.1
+파라미터 596M
+2368 학습 줄 / 100 dev 상황 / 160 평가 상황
+{"messages": [{"role": "system", "content": "너는 방 기기를 제어하는 에이전트다. 주어진 함수만 쓰고, 도구 결과를 확인한 뒤 한국어로 짧게 보고하라."}, {"role": "user", "content": "{\"context\": {\"gesture\": null, \"conf\": null, \"event\": null, \"brightness\": \"bright\", \"time_of_day\": \"night\", \"mode\": \"sleep\", \"light\": 0, \"blind\": \"open\", \"timer_left_min\": 13, \"idle_min\": 7, \"pending\": null, \"mapping\": {\"shake\": \"light_toggle\", \"flip\": \"mode\", \"tap\": \"status\", \"double_tap\": \"timer\", \"rotate\": \
+  20/40 상황 · 정답 2 · 60s
+  40/40 상황 · 정답 8 · 117s
+X test-gesture-001 단계1 no_call | 정답 [('set_mode', {'mode': 'study'})] | 출력 조명 상태: bright, 블라인드: open, 모드: none, 타이머: 시작 중.
+X test-gesture-005 단계1 no_call | 정답 [('set_light', {'level': 10})] | 출력 조명: 끄기, 모드: 일, 타이머: 시작.
+X test-gesture-009 단계1 no_call | 정답 [('set_light', {'level': 0})] | 출력 조명 80 밝기, 블라인드 열기, 집중 모드로 설정했습니다.
+X test-gesture-013 단계1 no_call | 정답 [('set_mode', {'mode': 'sleep'})] | 출력 조명은 어둡고, 모드는 away, 타이머는 시작되지 않았습니다.
+X test-gesture-017 단계1 no_call | 정답 [('stop_timer', {})] | 출력 조명: 어둡게, 모드: none, 타이머: 48분, 블라인드: 닫고, 방 상태: day.
+X test-gesture-021 단계1 no_call | 정답 [('set_light', {'level': 0})] | 출력 조명 80 밝기, 블라인드 닫기, 집중 모드로 시작했습니다.
+X test-gesture-025 단계1 no_call | 정답 [('start_timer', {})] | 출력 조명 30 밝음, 블라인드 열고, 집중 모드로, 타이머 시작.
+X test-gesture-029 단계1 no_call | 정답 [('stop_timer', {})] | 출력 조명은 어둡고, 모드는 스타일, 타이머는 35분, 블라인드는 열고, 방 상태는 일시.
+{
+ "상황 정확도(%)": 20.0,
+ "함수 이름 정확도(%)": 16.7,
+ "이름+인자 정확도(%)": 11.1,
+ "불필요 호출 비율 — 호출 불필요 상황(%)": 50.0,
+ "불필요 호출 비율 — 말해야 할 단계 전체(%)": 10.0,
+ "JSON 파싱 성공률(%)": 100.0,
+ "유형별 상황 정확도(%)": {
+  "gesture": 0.0,
+  "command": 40.0,
+  "nocall": 50.0,
+  "multi": 0.0,
+  "remap": 0.0
+ },
+ "매핑 변경 명령 정확도": "0.0 (0/2)",
+ "매핑 변경 후 동작 정확도": "0.0 (0/2)",
+ "오류 종류(단계 수)": {
+  "no_call": 29,
+  "wrong_tool": 1,
+  "wrong_args": 2,
+  "bad_json": 0,
+  "unwanted_call": 4,
+  "multi_call": 0,
+  "error": 0
+ },
+ "단계 수": 76,
+ "최대 프롬프트 토큰": 1240
+}
+길이: 최대 1288 / 중간 1171 토큰
+정답 부분 예: '<tool_call>\n{"name": "set_light", "arguments": {"level": 30}}\n</tool_call><|im_end|>\n'
+학습 파라미터 10.1M
+epoch 1 step 10/296 loss 0.1297 (5분, 남은 시간 약 139분)
+epoch 1 step 20/296 loss 0.2891 (10분, 남은 시간 약 135분)
+epoch 1 step 30/296 loss 0.2852 (15분, 남은 시간 약 130분)
+epoch 1 step 40/296 loss 0.9494 (20분, 남은 시간 약 125분)
+epoch 1 step 50/296 loss 0.1807 (24분, 남은 시간 약 120분)
+epoch 1 step 60/296 loss 0.0116 (29분, 남은 시간 약 115분)
+epoch 1 step 70/296 loss 0.2418 (34분, 남은 시간 약 110분)
+  [dev] step 74: 상황 정확도 56.0% {'gesture': 71.4, 'command': 44.0, 'nocall': 50.0, 'multi': 80.0, 'remap': 20.0} (331s)  <- 지금까지 최고
+epoch 1 step 80/296 loss 0.6509 (45분, 남은 시간 약 120분)
+epoch 1 step 90/296 loss 0.0239 (50분, 남은 시간 약 113분)
+epoch 1 step 100/296 loss 0.0111 (54분, 남은 시간 약 107분)
+epoch 1 step 110/296 loss 0.3600 (59분, 남은 시간 약 100분)
+epoch 1 step 120/296 loss 0.0082 (64분, 남은 시간 약 94분)
+epoch 1 step 130/296 loss 0.2529 (69분, 남은 시간 약 88분)
+epoch 1 step 140/296 loss 0.0015 (74분, 남은 시간 약 82분)
+  [dev] step 148: 상황 정확도 60.0% {'gesture': 74.3, 'command': 52.0, 'nocall': 50.0, 'multi': 80.0, 'remap': 30.0} (340s)  <- 지금까지 최고
+epoch 2 step 150/296 loss 0.0480 (84분, 남은 시간 약 82분)
+epoch 2 step 160/296 loss 0.0086 (89분, 남은 시간 약 76분)
+epoch 2 step 170/296 loss 0.0031 (94분, 남은 시간 약 70분)
+epoch 2 step 180/296 loss 0.0150 (99분, 남은 시간 약 64분)
+epoch 2 step 190/296 loss 0.0088 (104분, 남은 시간 약 58분)
+epoch 2 step 200/296 loss 0.1355 (109분, 남은 시간 약 52분)
+epoch 2 step 210/296 loss 0.0321 (114분, 남은 시간 약 47분)
+epoch 2 step 220/296 loss 0.1843 (119분, 남은 시간 약 41분)
+  [dev] step 222: 상황 정확도 71.0% {'gesture': 82.9, 'command': 64.0, 'nocall': 65.0, 'multi': 100.0, 'remap': 30.0} (338s)  <- 지금까지 최고
+epoch 2 step 230/296 loss 0.0669 (129분, 남은 시간 약 37분)
+epoch 2 step 240/296 loss 0.0003 (134분, 남은 시간 약 31분)
+epoch 2 step 250/296 loss 0.0005 (139분, 남은 시간 약 26분)
+epoch 2 step 260/296 loss 0.0010 (144분, 남은 시간 약 20분)
+epoch 2 step 270/296 loss 0.0383 (149분, 남은 시간 약 14분)
+epoch 2 step 280/296 loss 0.0035 (154분, 남은 시간 약 9분)
+epoch 2 step 290/296 loss 0.0025 (158분, 남은 시간 약 3분)
+epoch 2 step 296/296 loss 0.0038 (161분, 남은 시간 약 0분)
+  [dev] step 296: 상황 정확도 71.0% {'gesture': 91.4, 'command': 48.0, 'nocall': 65.0, 'multi': 100.0, 'remap': 40.0} (342s)  <- 지금까지 최고
+고른 체크포인트: step 296 (dev 71.0%) / dev 기록: [(74, 56.0), (148, 60.0), (222, 71.0), (296, 71.0)]
+['config.json', 'generation_config.json', 'merges.txt', 'model.safetensors', 'tokenizer.json', 'tokenizer_config.json', 'vocab.json']
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  20/160 상황 · 정답 18 · 54s
+  40/160 상황 · 정답 36 · 106s
+  60/160 상황 · 정답 53 · 161s
+  80/160 상황 · 정답 65 · 210s
+  100/160 상황 · 정답 78 · 254s
+  120/160 상황 · 정답 93 · 278s
+  140/160 상황 · 정답 107 · 340s
+  160/160 상황 · 정답 124 · 407s
+X test-gesture-004 단계1 wrong_args | 정답 [('set_light', {'level': 80})] | 출력 [('set_light', {'level': 60})]
+X test-gesture-005 단계1 wrong_args | 정답 [('set_light', {'level': 10})] | 출력 [('set_light', {'level': 60})]
+X test-gesture-024 단계1 wrong_args | 정답 [('set_light', {'level': 80})] | 출력 [('set_light', {'level': 60})]
+X test-gesture-033 단계1 wrong_args | 정답 [('set_light', {'level': 80})] | 출력 [('set_light', {'level': 60})]
+X test-gesture-049 단계1 wrong_args | 정답 [('set_mode', {'mode': 'sleep'})] | 출력 [('set_mode', {'mode': 'study'})]
+X test-command-001 단계1 wrong_args | 정답 [('set_light', {'level': 80})] | 출력 [('set_light', {'level': 60})]
+X test-command-002 단계1 wrong_args | 정답 [('set_light', {'level': 10})] | 출력 [('set_light', {'level': 60})]
+X test-command-009 단계2 unwanted_call | 정답 이미 수면 모드라 타이머만 껐어요. | 출력 [('set_mode', {'mode': 'away'})]
+{
+ "상황 정확도(%)": 77.5,
+ "함수 이름 정확도(%)": 89.6,
+ "이름+인자 정확도(%)": 84.7,
+ "불필요 호출 비율 — 호출 불필요 상황(%)": 37.5,
+ "불필요 호출 비율 — 말해야 할 단계 전체(%)": 8.8,
+ "JSON 파싱 성공률(%)": 100.0,
+ "유형별 상황 정확도(%)": {
+  "gesture": 91.1,
+  "command": 60.0,
+  "nocall": 62.5,
+  "multi": 100.0,
+  "remap": 81.2
+ },
+ "매핑 변경 명령 정확도": "66.7 (6/9)",
+ "매핑 변경 후 동작 정확도": "100.0 (7/7)",
+ "오류 종류(단계 수)": {
+  "no_call": 12,
+  "wrong_tool": 3,
+  "wrong_args": 7,
+  "bad_json": 0,
+  "unwanted_call": 14,
+  "multi_call": 0,
+  "error": 0
+ },
+ "단계 수": 304,
+ "최대 프롬프트 토큰": 1246
+}
+같은 40상황: 학습 전 20.0% → 학습 후 72.5%
+160상황 학습 후 77.5% (공식 비교 기준: 튜닝 전 규칙 문구 18.8%)
