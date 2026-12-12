@@ -87,7 +87,7 @@ python hub/main.py --serial fake --gestures keys --llm rules --light fake
 
 준비: 젯슨 `bash jetson/whisper_setup.sh`(→ `build/whisper/`), USB 마이크, LLM 서버. 마이크 소리가 작으면 `amixer -c 2 sset Mic 80% cap`.
 
-허브 입력에 `v`(또는 `mic`)를 넣으면 USB 마이크로 4초 녹음 → Whisper(기본 base, `--whisper tiny|base|small`) → 받아쓴 글을 확인 없이 바로 `> 문장`과 같은 길(LLM 한 턴)로 넣는다. 화면에는 `받아쓴 글: '…'` 다음 `▶ 음성 명령`이 찍히고, 로그에는 `voice`(글·받아쓰기 초)와 `command`(source voice)가 남는다. 거의 무음(최댓값 500 미만)이면 받아쓰기 전에 멈춘다(무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄).
+허브 입력에 `v`(또는 `mic`)를 넣으면 USB 마이크로 4초 녹음 → Whisper(기본 base, `--whisper tiny|base|small`) → 받아쓴 글을 확인 없이 바로 `> 문장`과 같은 길(LLM 한 턴)로 넣는다. 화면에는 `받아쓴 글: '…'` 다음 `▶ 음성 명령`이 찍히고, 로그에는 `voice`(글·받아쓰기 초)와 `command`(source voice)가 남는다. 크기 1000을 넘는 소리가 0.1초 미만이면(말 안 함) 받아쓰기 전에 멈춘다(12/12 문장 녹음 14개는 0.26~1.02초, 말 없는 부분 잡음 최댓값은 102~547)(무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄).
 
 시연(노트북에서 엔터만 누르기):
 

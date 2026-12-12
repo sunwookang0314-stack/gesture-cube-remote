@@ -624,13 +624,13 @@ def find_mic():
     return None
 
 
-def wav_peak(path):
-    """16비트 모노 WAV의 최댓값 0~32767 (jetson/voice_check.py level 과 같은 기준: 500 미만 = 거의 무음)."""
+def wav_loud_sec(path):
+    """16kHz 16비트 모노 WAV에서 크기 1000을 넘는 샘플이 모두 몇 초인지."""
     with wave.open(str(path), "rb") as w:
         data = array.array("h", w.readframes(w.getnframes()))
     if sys.byteorder == "big":
         data.byteswap()
-    return max((abs(v) for v in data), default=0)
+    return sum(abs(v) > 1000 for v in data) / 16000
 
 
 def console_mic(hub, voice):
@@ -654,9 +654,11 @@ def console_mic(hub, voice):
         if r.returncode != 0:
             echo(f"   녹음 실패: {r.stderr.strip() or r.returncode}")
             return
-        peak = wav_peak(wav)
-        if peak < 500:                                           # 무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄 (12/12)
-            echo(f"   소리가 거의 없다 (최대 {peak}) → 마이크 가까이에서 다시 v")
+        # 말을 안 했으면 받아쓰지 않는다: 무음을 넘기면 Whisper가 "구독과 좋아요" 같은 글을 지어내 LLM까지 감.
+        # 12/12 녹음: 문장 14개는 1000 넘는 소리가 0.26~1.02초, 말 없는 부분 잡음은 최댓값 102~547(최댓값 기준은 잡음이 넘음)
+        loud = wav_loud_sec(wav)
+        if loud < 0.1:
+            echo(f"   말소리가 없다 (큰 소리 {loud:.2f}초) → 마이크 가까이에서 다시 v")
             return
         echo(f"   받아쓰는 중 ({voice['model'].stem.replace('ggml-', '')}) …")
         t0 = time.time()
