@@ -32,6 +32,7 @@ import itertools
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -372,13 +373,25 @@ class Hub:
             return None
         return max(1, -int(-(self.timer_end - self.clock()) // 60))
 
+    def timer_left_sec_under_min(self):                            # 1분 미만이면 남은 초(올림, 최소 1), 아니면 None
+        if not self.timer_end:                                     # (timer_default_sec 10처럼 짧은 타이머: LLM은 분 단위만 알아서 "1분"이라고 함)
+            return None
+        left = self.timer_end - self.clock()
+        return max(1, -int(-left // 1)) if left < 60 else None
+
+    def timer_left_text(self, left_min):                           # context 줄 표시용: "없음" / "8초" / "3분"
+        if not left_min:
+            return "없음"
+        sec = self.timer_left_sec_under_min()
+        return f"{sec}초" if sec else f"{left_min}분"
+
     def turn(self, gesture=None, conf=None, event=None, command="", t_in=None):
         ctx = self.context(gesture, conf, event)
         self.live = dict(ctx)
         echo(f"   context: {'어두움' if ctx['brightness'] == 'dark' else '밝음'}·{'밤' if ctx['time_of_day'] == 'night' else '낮'}, "
              f"모드 {MODE_KO[ctx['mode']]}, 조명 {ctx['light']}, "
              + ("" if self.cfg.get("hide_blind") else f"블라인드 {ctx['blind']}, ") +
-             f"타이머 {str(ctx['timer_left_min']) + '분' if ctx['timer_left_min'] else '없음'}"
+             f"타이머 {self.timer_left_text(ctx['timer_left_min'])}"
              + (f", 대기 질문 {ctx['pending']}" if ctx["pending"] else ""))
         if self.rec is not None:
             self.rec.paused = True                                  # P2 뒷부분: LLM·ACK 끝날 때까지
@@ -414,6 +427,9 @@ class Hub:
             for w in (", 블라인드는 열림", ", 블라인드는 닫힘",     # 상태 문장 / 못 하는 요청 "조명과 블라인드, 타이머, …만" /
                       "과 블라인드", ", 블라인드"):                 # 인사 "조명, 블라인드, 타이머, …" (모델이 낸 원문은 로그 steps에 남는다)
                 say = say.replace(w, "")
+        sec = self.timer_left_sec_under_min()                       # 12/12 젯슨: 10초 타이머인데 "타이머는 1분 남았어요"라고 말함
+        if sec:                                                     # LLM 입력(timer_left_min)은 그대로 두고 말만 초로 바꾼다
+            say = re.sub(r"\d+분 남았어요", f"{sec}초 남았어요", say)
         self.mqtt.publish(self.topics["log"], say)                  # 7장 cube/log: 판단 이유·보고
         loop_ms = round((time.time() - (t_in or t0)) * 1000)
         echo(f"   말: {say}   (LLM {out.get('ms', '?')}ms · 전체 {loop_ms}ms)")
