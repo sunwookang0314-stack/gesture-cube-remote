@@ -69,7 +69,8 @@ cd final_model && sha256sum -c SHA256SUMS.txt
 - invlag가 놓친 3창은 전부 conf가 0.6에 못 미쳐 실행이 안 된 경우다. tap 1창(conf 0.55), 약하게 친 double_tap 1창(tap 0.40으로 읽음), rotate 1창(conf 0.58)
 - idle 1창을 tap 0.50으로 읽었다. 0.6 미만이라 실행은 안 된다
 - invlag의 INT8은 FP32와 95창 모두 같은 답을 냈다. base는 92창에서 같았다
-- 젯슨 TensorRT 숫자(FP32·FP16·INT8, 지연)는 12/10 측정 뒤에 채운다
+- 젯슨 TensorRT(12/10, TensorRT 10.3, MAXN_SUPER): FP32·FP16·INT8을 배치 1·8·32·128로 만든 엔진 12개가 전부 93창(97.9%)이고, 95창 모두 노트북 FP32와 같은 동작을 냈다. 틀린 두 창도 노트북과 같다(double_tap 1창과 idle 1창을 tap으로 읽음)
+- 배치 1의 GPU 시간 중앙값은 FP32 0.64ms, FP16 0.78ms, INT8 0.62ms다. `jetson_clocks`를 켜지 않고 잰 값이라 보고서에 넣을 지연은 다시 잰다. 결과는 젯슨 `~/jetson_kit/gesture/trt_results/results.json`에 있다
 
 ## 5. 다시 만드는 법
 
@@ -94,7 +95,7 @@ python prep_trt.py data/windows_notail.npz out/model.onnx --out trt_inputs
 - `realtime.py`가 엔진을 찾는 순서는 ① 레포 `gesture/trt_results/engines/fp16_b1.engine` ② `~/jetson_kit/gesture/trt_results/engines/fp16_b1.engine` ③ `gesture/out/model.onnx`다. 엔진 파일에는 어떤 ONNX로 만들었는지가 안 남는다. 그래서 ①에 예전 엔진이 남아 있으면 ②에 새 엔진을 만들어도 경고 없이 예전 엔진이 열린다
 - 그래서 엔진을 만들기 전에 두 폴더의 예전 `trt_results`를 모두 다른 이름으로 바꿔 둔다. 만든 뒤에는 `trt_results/results.json`의 `meta` 안 `onnx_sha256`이 `70e1a625c3ba3a59`인지 보고, `python3 hub/main.py --check`가 찍는 모델 경로가 방금 만든 엔진인지 확인한다
 - 허브는 sudo 없이 띄운다 (sudo면 `~`가 `/root`가 돼서 ②를 못 찾는다). `hub/config.json`의 `gesture_model`에 경로를 직접 쓸 때는 `~` 없이 절대경로로 쓴다
-- invlag는 TensorRT에서 아직 안 돌려 봤다. 노트북에서는 FP32, INT8(Q/DQ), FP16 흉내까지 93/95로 같았다. 시연은 FP16 엔진으로 하고, INT8은 결과 표에서 정확도가 떨어지는지만 본다
+- invlag는 12/10에 TensorRT 10.3으로 변환됐고 FP32, FP16, INT8 엔진이 모두 93/95다(4절). 시연은 FP16 배치 1 엔진(`fp16_b1.engine`)으로 한다
 - 변환이 안 되면 릴리스 `trt_inputs_base.zip`으로 같은 명령을 돌린다(`python3 bench_trt.py trt_inputs_base --out trt_results_base`). `realtime.py`는 이 폴더를 찾지 않으므로 `hub/config.json`의 `gesture_model`에 `trt_results_base/engines/fp16_b1.engine`의 절대경로를 적는다. 이 경우 tap은 시연에서 쓰지 않는다
 
 ## 7. 시연할 때
@@ -103,6 +104,9 @@ python prep_trt.py data/windows_notail.npz out/model.onnx --out trt_inputs
 - 동작과 동작 사이는 1.5초 넘게 띄운다. 빨리 이어서 하면 창 하나에 다음 동작이 같이 들어온다
 - double_tap은 두 번을 비슷한 세기로 친다. 둘 중 하나가 약하면 tap 쪽으로 읽히고 conf가 0.6 아래로 떨어진다
 - 큐브를 내려놓으면서 90° 비틀면 rotate로 읽혀 다이얼 모드가 켜진다. base 모델에서 conf 0.78~0.88로 확인했고 invlag로는 따로 확인하지 않았다. 놓을 때 비틀지 않는다
+- shake는 보통 세기로 흔든다. 12/10 실물 확인에서 일부러 세게 흔든 4번이 전부 double_tap으로 실행됐다(conf 0.93~0.99). 보통 세기로 흔든 8번은 전부 shake였다
+- rotate는 큐브를 수평으로 둔 채 돌린다. 돌리면서 기울였을 때 flip이 2번 실행됐다(conf 0.77, 0.84)
+- 큐브를 세게 내려놓지 않는다. 세게 내려놓아서 여러 번 튄 1번이 double_tap 0.99로 실행됐다
 
 ## 8. 숫자를 읽을 때
 
@@ -111,4 +115,17 @@ python prep_trt.py data/windows_notail.npz out/model.onnx --out trt_inputs
 - 시드: base는 시드 0~4로 학습했을 때 test가 80~83창(평균 86.3%)이었고, 릴리스에 넣은 시드 0은 83창이다. invlag는 test를 한 번만 쓰려고 시드 0만 봤다. test에서 창 하나가 1.05%p다
 - 뒤 동작이 들어온 창을 빼서 정확도가 올랐다고 쓰지 않는다. base에서 뺀 것과 안 뺀 것의 차이가 창 1개 안팎이었고, 빼기로 한 결정은 test 결과를 본 뒤에 했다. "빼도 나빠지지 않았다"까지만 말할 수 있다
 - invlag의 구조는 교차검증으로 골랐지만, 개선을 시작한 계기가 base의 test 결과(tap 실행 0)였다. 그래서 test 93창을 처음 보는 데이터에 대한 값으로 읽으면 안 된다
-- 실제 큐브로 새로 친 동작에 대한 확인(노트북이나 젯슨에서 실시간으로 돌려 보기)은 12/10 기준으로 아직 안 했다
+- 12/10부터 큐브에 든 Nano 33 BLE는 학습 데이터를 찍은 보드와 다른 보드다(펌웨어는 같다). 아래 실물 확인은 전부 새 보드로 했다
+- 실물 확인 1 (12/10 12:21, 노트북 onnxruntime, 선우): 단계마다 그 동작을 여러 번 하고 나온 결과를 셌다. 일부러 틀리게 한 시도(세게 흔들기, 약하게 치기, 돌리면서 기울이기, 세게 내려놓기)가 섞여 있다
+
+| 단계 | 그 동작으로 실행 | conf 0.6 미만이라 실행 안 됨 | 다른 동작으로 실행 |
+|---|---|---|---|
+| tap | 5 | 2 | 0 |
+| double_tap | 7 | 7 (4번은 tap으로 읽음) | 0 |
+| shake | 8 | 0 | 4 (double_tap) |
+| flip | 5 | 0 | 0 |
+| rotate | 8 | 5 (1번은 flip으로 읽음) | 2 (flip) |
+| idle | | 1 (flip으로 읽음) | 1 (double_tap) |
+
+- 이 기록을 젯슨 FP16 엔진에 다시 넣었을 때 창 80개 중 77개는 같은 위치에서 같은 답이 나왔고(conf 차이 0.01 이하), 3개는 창 위치가 1~2샘플 밀렸는데 답은 같았다. 실행된 것도 양쪽 다 40건이다
+- 실물 확인 2 (12/10 16시 반쯤, 젯슨 허브 `python3 hub/main.py --mqtt fake`, 두 번 합쳐 약 10분, 선우): 실행 38번(tap 5, double_tap 10, shake 4, flip 11, rotate 8), conf 0.6 미만이라 실행 안 된 게 19번(tap 6, double_tap 9, rotate 4)이다. 어떤 동작을 하려던 건지는 적어 두지 않아서 이 숫자로 정확도를 말할 수는 없다
