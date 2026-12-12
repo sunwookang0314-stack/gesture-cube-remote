@@ -4,13 +4,14 @@
 
   핀
     MPU6050(GY-521)  SDA A4, SCL A5, VCC 5V, GND   (I2C 0x68, AD0 미연결)
-    조도센서(CdS)     A0 (10kΩ 분압)
-    스위치           D2 (INPUT_PULLUP, 누르면 LOW)   ※ 11주차 배선의 D6에서 옮김
-    LED 램프          D6 (PWM) → 1kΩ → NPN 베이스, LED 6개(각 150Ω)는 컬렉터 쪽   ※ 무드등 = 이 램프 (C,LED,0~100)
-    부저(능동)        D8 (트랜지스터 구동 권장)
+    ★ 12/10 배선(트랜지스터 없음, LED 4개를 핀에 하나씩)에 맞춘 판 — 원본(v2)과 다른 곳은 LED·스위치·스피커 핀과 A0
+    조도센서(CdS)     A0 — 지금 배선엔 없음. LIGHT_SENSOR=false면 A0를 내부 풀업으로 묶어 늘 밝음(약 1023)으로 보냄
+    스위치           D7 (INPUT_PULLUP, 누르면 LOW)   ※ D2를 LED가 써서 옮김. 스위치는 나노 쪽이라 여긴 비어 있음 (늘 B,0)
+    LED 램프          D2·D3·D4·D5 → 저항 → LED 하나씩 → GND   ※ 무드등 = 이 램프 (C,LED,0~100, 네 개가 같이 밝아짐)
+    부저(능동)        D8 → 저항 → 부저 + , 부저 − → GND
     (서보는 뺐음 12/9 — 블라인드는 허브에서 상태만 바꾸는 가상 장치. D9 비어 있음, Servo 라이브러리도 필요 없음)
-    음성 스피커       D5 → 1kΩ → 스피커 RX, 스피커 TX → D4, BUSY → D3   (DFRobot DFR1173, UART 9600)
-                     ※ D4는 배선만 해 두고 읽지 않음 (SoftwareSerial 수신 인터럽트가 IMU 타이밍을 흔들지 않게)
+    음성 스피커       D12 → 1kΩ → 스피커 RX, 스피커 TX → D11, BUSY → D10   (DFRobot DFR1173, UART 9600)   ※ D3~D5를 LED가 써서 옮김. 지금 배선엔 없음
+                     ※ D11은 배선만 해 두고 읽지 않음 (SoftwareSerial 수신 인터럽트가 IMU 타이밍을 흔들지 않게)
 
   Serial 115200, 한 줄 = 한 메시지, 맨 앞 머리표로 종류 구분
     Arduino → PC
@@ -22,7 +23,7 @@
       E,대상,이유              오류 (ASCII)
       I,내용                   부팅·상태 정보 (2.6 표에 없는 추가 머리표, 사람이 보는 용도)
     PC → Arduino
-      C,LED,0~100              백업 LED 밝기
+      C,LED,0~100              LED 램프 밝기 (네 개 같이)
       C,BEEP,confirm|alert|off 부저 패턴
       C,VOICE,1~999|stop       음성 파일 재생(파일 번호) / 멈춤 → 스피커로 패킷을 다 보낸 뒤 A,VOICE (약 10ms, 재생 끝은 P,0으로 앎)
       C,VOL,0~30               스피커 음량 → 다 보낸 뒤 A,VOL
@@ -36,12 +37,13 @@
 
 // ---------------- 핀·설정 ----------------
 const uint8_t PIN_LIGHT = A0;
-const uint8_t PIN_SWITCH = 2;
-const uint8_t PIN_LED = 6;
+const bool LIGHT_SENSOR = false;           // 조도센서를 다시 달면 true (false면 A0가 떠서 값이 흔들리지 않게 내부 풀업 → 약 1023 = 밝음)
+const uint8_t PIN_SWITCH = 7;
+const uint8_t LED_MASK = 0b00111100;       // LED 핀 D2·D3·D4·D5 (UNO의 D0~D7 = PORTD 0~7번 비트). 핀을 바꾸면 이 비트만 고침
 const uint8_t PIN_BUZZER = 8;
-const uint8_t PIN_VOICE_BUSY = 3;          // 스피커 BUSY: 재생 중 LOW
-const uint8_t PIN_VOICE_RX = 4;            // ← 스피커 TX (읽지 않음)
-const uint8_t PIN_VOICE_TX = 5;            // → 1kΩ → 스피커 RX
+const uint8_t PIN_VOICE_BUSY = 10;         // 스피커 BUSY: 재생 중 LOW
+const uint8_t PIN_VOICE_RX = 11;           // ← 스피커 TX (읽지 않음)
+const uint8_t PIN_VOICE_TX = 12;           // → 1kΩ → 스피커 RX
 
 const uint8_t MPU_ADDR = 0x68;
 const uint32_t IMU_PERIOD_US = 10000;     // 100Hz
@@ -112,6 +114,26 @@ void imuStart(bool retry) {
     Serial.println(F("not_found"));
   }
   if (Wire.getWireTimeoutFlag()) Wire.clearWireTimeoutFlag();
+}
+
+// ---------------- LED 4개 밝기 (소프트웨어 PWM) ----------------
+// D2·D4는 PWM 핀이 아니라 analogWrite를 못 쓴다 → Timer2가 0.1ms마다 인터럽트를 걸고,
+// 100칸(10ms = 100Hz) 중 앞의 ledDuty칸 동안만 네 핀을 같이 켠다. loop가 바빠도 밝기가 안 흔들림
+// Timer2를 쓰는 다른 기능(D3·D11 analogWrite, tone())은 이 펌웨어에 없음 — 부저는 능동이라 digitalWrite
+volatile uint8_t ledDuty = 0;              // 0~100 (C,LED 값 그대로)
+
+ISR(TIMER2_COMPA_vect) {
+  static uint8_t tick = 0;
+  if (tick < ledDuty) PORTD |= LED_MASK; else PORTD &= ~LED_MASK;
+  if (++tick >= 100) tick = 0;
+}
+
+void ledBegin() {
+  DDRD |= LED_MASK;                        // 네 핀 출력
+  TCCR2A = _BV(WGM21);                     // CTC: OCR2A까지 세고 0으로
+  TCCR2B = _BV(CS21);                      // 분주 8 → 16MHz / 8 = 2MHz
+  OCR2A = 199;                             // 2MHz / 200 = 10kHz (0.1ms)
+  TIMSK2 = _BV(OCIE2A);
 }
 
 // ---------------- 부저 패턴 (비차단) ----------------
@@ -219,7 +241,7 @@ void handleCommand(char *line) {
     reply(F("A,"), "PING");
   } else if (strcmp(target, "LED") == 0) {
     if (!parseInt(arg, 0, 100, v)) { reply(F("E,"), "LED", F("RANGE")); return; }
-    analogWrite(PIN_LED, (int)(v * 255 / 100));
+    ledDuty = (uint8_t)v;
     reply(F("A,"), "LED");
   } else if (strcmp(target, "BEEP") == 0) {
     if (arg && strcmp(arg, "confirm") == 0) beepStart(PAT_CONFIRM);
@@ -279,9 +301,9 @@ uint32_t nextImu = 0, lastLight = 0;
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_SWITCH, INPUT_PULLUP);
-  pinMode(PIN_LED, OUTPUT);
+  if (!LIGHT_SENSOR) pinMode(PIN_LIGHT, INPUT_PULLUP);
+  ledBegin();
   pinMode(PIN_BUZZER, OUTPUT);
-  analogWrite(PIN_LED, 0);
   digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_VOICE_BUSY, INPUT_PULLUP);
   voice.begin(9600);
@@ -291,7 +313,7 @@ void setup() {
   Wire.setClock(100000);                // 큐브까지 1m 선이라 400kHz 대신 기본 100kHz (14바이트 약 1.6ms)
   Wire.setWireTimeout(3000, true);      // 3ms 안에 안 끝나면 버스 리셋 — 접촉 불량에 멈추지 않게 (2.5)
 
-  Serial.println(F("I,BOOT,cube_arduino v2"));
+  Serial.println(F("I,BOOT,cube_arduino v2-led4"));
   imuStart(false);                  // 부팅 때는 ok든 not_found든 한 번 찍음 (허브가 이 줄로 부팅 끝을 앎)
   swStable = swLast = digitalRead(PIN_SWITCH);
   Serial.print(F("B,"));
