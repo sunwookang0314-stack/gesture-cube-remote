@@ -656,7 +656,7 @@ def console_mic(hub, voice):
             return
         peak = wav_peak(wav)
         if peak < 500:                                           # 무음이면 Whisper가 "구독과 좋아요" 같은 글을 지어냄 (12/12)
-            echo(f"   소리가 거의 없다 (최대 {peak}) → 마이크 가까이에서 다시 mic")
+            echo(f"   소리가 거의 없다 (최대 {peak}) → 마이크 가까이에서 다시 v")
             return
         echo(f"   받아쓰는 중 ({voice['model'].stem.replace('ggml-', '')}) …")
         t0 = time.time()
@@ -668,7 +668,7 @@ def console_mic(hub, voice):
     sec = time.time() - t0
     hub.log("voice", text=text, stt_sec=round(sec, 1))
     if not text:
-        echo("   받아쓴 글이 비었다 → 다시 mic")
+        echo("   받아쓴 글이 비었다 → 다시 v")
         return
     echo(f"   받아쓴 글: {text!r}  ({sec:.1f}초) → 바로 실행")
     hub.put(PRIO_CMD, ("voice", text))                          # 확인(yes) 없이 폰 명령과 같은 길로
@@ -748,7 +748,7 @@ def main():
     ap.add_argument("--script", help="키보드 입력 대신 파일의 줄을 차례로 넣고 끝냄")
     ap.add_argument("--check", action="store_true", help="초기화·점검만 하고 끝")
     ap.add_argument("--whisper", default="base", metavar="MODEL",
-                    help="mic 음성 입력의 Whisper 모델 (build/whisper/ggml-MODEL.bin, 기본 base · 12/12 측정 4.4초)")
+                    help="v 음성 입력의 Whisper 모델 (build/whisper/ggml-MODEL.bin, 기본 base · 12/12 측정 4.4초)")
     ap.add_argument("--mic", help="녹음 장치 (기본: arecord -l 의 USB 마이크, 예 plughw:2,0)")
     a = ap.parse_args()
     voice = None
